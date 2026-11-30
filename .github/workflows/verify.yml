@@ -57,6 +57,17 @@ jobs:
         run: |
           bin/bundle-audit check --update
 
+      # Fails on high or critical advisories in any package, build tools included, and lists every advisory found.
+      # This reads yarn's JSON summary rather than its exit code: the exit code ignores --level, and a registry error
+      # exits with 1, the same as an info-level finding, so it would let an audit that never ran pass.
+      - name: Audit JavaScript packages
+        run: |
+          yarn audit --json > "$RUNNER_TEMP/yarn-audit.json" || true
+          jq -r 'select(.type == "auditAdvisory") | .data.advisory | "\(.severity)\t\(.module_name)\t\(.title)"' \
+            "$RUNNER_TEMP/yarn-audit.json" | sort -u
+          jq -e 'select(.type == "auditSummary") | .data.vulnerabilities | .high + .critical == 0' \
+            "$RUNNER_TEMP/yarn-audit.json"
+
       - name: Run rubocop on changed files
         run: |
           { git diff --name-only --diff-filter=d ${{ github.event.pull_request.base.sha }}...HEAD \

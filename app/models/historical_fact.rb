@@ -29,7 +29,7 @@ class HistoricalFact < ApplicationRecord
   include StateCountrySyncable
 
   strip_attributes collapse_spaces: true
-  strip_attributes only: [:phone, :emergency_phone], regex: /[^0-9|+]/
+  strip_attributes only: [:phone], regex: /[^0-9+]/
   capitalize_attributes :first_name, :last_name, :city, :emergency_contact
   has_paper_trail
 
@@ -40,6 +40,7 @@ class HistoricalFact < ApplicationRecord
   validates :last_name, presence: true
   validates :gender, presence: true
   validates :kind, presence: true
+  validates :phone, allow_blank: true, format: { with: VALID_PHONE_REGEX }
 
   before_save :fill_personal_info_hash
 

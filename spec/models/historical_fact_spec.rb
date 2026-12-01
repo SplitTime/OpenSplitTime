@@ -22,6 +22,35 @@ RSpec.describe HistoricalFact, type: :model do
     expect(duplicates).to be_empty, "Duplicate values found in `kind` enum: #{duplicates}"
   end
 
+  describe "phone" do
+    subject { historical_facts(:historical_fact_0001) }
+
+    it "strips formatting characters, including pipes" do
+      subject.phone = "(303) 555-1212|"
+      subject.validate
+
+      expect(subject.phone).to eq("3035551212")
+    end
+
+    it "rejects invalid phone numbers" do
+      %w[818031+11 0+0 +++123].each do |phone|
+        subject.phone = phone
+        subject.validate
+
+        expect(subject.errors[:phone]).to include("is invalid")
+      end
+    end
+
+    it "accepts valid phone numbers" do
+      %w[3035551212 +13035551212 ++442345678].each do |phone|
+        subject.phone = phone
+        subject.validate
+
+        expect(subject.errors[:phone]).to be_empty
+      end
+    end
+  end
+
   describe "callbacks" do
     subject { build(:historical_fact) }
 

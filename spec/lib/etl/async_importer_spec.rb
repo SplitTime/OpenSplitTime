@@ -172,8 +172,9 @@ RSpec.describe Etl::AsyncImporter do
     end
 
     it "assigns expected attributes" do
+      existing_ids = ::HistoricalFact.ids
       subject.import!
-      expect(::HistoricalFact.pluck(:organization_id)).to all eq(organization.id)
+      expect(::HistoricalFact.where.not(id: existing_ids).pluck(:organization_id)).to all eq(organization.id)
       hf_1 = ::HistoricalFact.find_by(first_name: "Antony", last_name: "Grady", kind: :dns)
 
       expect(hf_1).to be_present

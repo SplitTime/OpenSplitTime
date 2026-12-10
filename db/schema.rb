@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_20_162536) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_004904) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -1129,6 +1129,75 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_162536) do
        JOIN people p ON ((ef.person_id = p.id)))
     WHERE ((ef.finished = true) AND (eg.concealed = false))
     GROUP BY cg.id, p.id;
+  SQL
+  create_view "lotteries_calculations_bear_2027s", sql_definition: <<-SQL
+      WITH applicants AS (
+           SELECT historical_facts.organization_id,
+              historical_facts.person_id,
+              any_value(historical_facts.external_id) AS external_id,
+              any_value(historical_facts.gender) AS gender
+             FROM historical_facts
+            WHERE ((historical_facts.kind = 11) AND (historical_facts.year = 2026))
+            GROUP BY historical_facts.organization_id, historical_facts.person_id
+          ), bear_efforts AS (
+           SELECT event_groups.organization_id,
+              efforts.person_id,
+              EXTRACT(year FROM events.scheduled_start_time) AS year,
+              efforts.started,
+              efforts.finished
+             FROM ((efforts
+               JOIN events ON ((events.id = efforts.event_id)))
+               JOIN event_groups ON ((event_groups.id = events.event_group_id)))
+            WHERE ((event_groups.organization_id, efforts.person_id) IN ( SELECT applicants.organization_id,
+                      applicants.person_id
+                     FROM applicants))
+          ), finishers AS (
+           SELECT DISTINCT bear_efforts.organization_id,
+              bear_efforts.person_id
+             FROM bear_efforts
+            WHERE bear_efforts.finished
+          ), starters_2026 AS (
+           SELECT DISTINCT bear_efforts.organization_id,
+              bear_efforts.person_id
+             FROM bear_efforts
+            WHERE (bear_efforts.started AND (bear_efforts.year = (2026)::numeric))
+          ), applicants_2025 AS (
+           SELECT DISTINCT historical_facts.organization_id,
+              historical_facts.person_id
+             FROM historical_facts
+            WHERE ((historical_facts.kind = 11) AND (historical_facts.year = 2025) AND (historical_facts.person_id IS NOT NULL))
+          ), all_flags AS (
+           SELECT applicants.organization_id,
+              applicants.person_id,
+              applicants.external_id,
+              applicants.gender,
+              (finishers.person_id IS NOT NULL) AS finisher,
+              (applicants_2025.person_id IS NOT NULL) AS applied_2026_lottery,
+              (starters_2026.person_id IS NOT NULL) AS started_2026
+             FROM (((applicants
+               LEFT JOIN finishers USING (organization_id, person_id))
+               LEFT JOIN applicants_2025 USING (organization_id, person_id))
+               LEFT JOIN starters_2026 USING (organization_id, person_id))
+          )
+   SELECT row_number() OVER (ORDER BY organization_id, person_id) AS id,
+      organization_id,
+      person_id,
+      external_id,
+      gender,
+      'Full Pool'::text AS division,
+      finisher,
+      applied_2026_lottery,
+      started_2026,
+      (
+          CASE
+              WHEN finisher THEN 2
+              ELSE 1
+          END *
+          CASE
+              WHEN (applied_2026_lottery AND (NOT started_2026)) THEN 2
+              ELSE 1
+          END) AS ticket_count
+     FROM all_flags;
   SQL
   create_view "lotteries_calculations_hardrock_2025s", sql_definition: <<-SQL
       WITH applicants AS (

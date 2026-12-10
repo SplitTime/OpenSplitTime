@@ -1910,3 +1910,120 @@ historical_fact_0091:
   state_code: MT
   state_name: Montana
   year: 2024
+dirty_30_lottery_application_2026_alfreda_cruickshank:
+  organization: dirty_30_running
+  person: alfreda_cruickshank
+  external_id: '900001'
+  first_name: Alfreda
+  gender: 1
+  kind: 11
+  last_name: Cruickshank
+  year: 2026
+dirty_30_lottery_application_2026_antony_grady:
+  organization: dirty_30_running
+  person: antony_grady
+  external_id: '900002'
+  first_name: Antony
+  gender: 0
+  kind: 11
+  last_name: Grady
+  year: 2026
+dirty_30_lottery_application_2025_antony_grady:
+  organization: dirty_30_running
+  person: antony_grady
+  external_id: '800002'
+  first_name: Antony
+  gender: 0
+  kind: 11
+  last_name: Grady
+  year: 2025
+dirty_30_lottery_application_2025_beryl_kutch:
+  organization: dirty_30_running
+  person: beryl_kutch
+  external_id: '800003'
+  first_name: Beryl
+  gender: 1
+  kind: 11
+  last_name: Kutch
+  year: 2025
+dirty_30_lottery_application_2026_progress_aid4:
+  organization: dirty_30_running
+  person: progress_aid4
+  external_id: '900004'
+  first_name: Progress
+  gender: 1
+  kind: 11
+  last_name: Aid4
+  year: 2026
+dirty_30_lottery_application_2025_progress_aid4:
+  organization: dirty_30_running
+  person: progress_aid4
+  external_id: '800004'
+  first_name: Progress
+  gender: 1
+  kind: 11
+  last_name: Aid4
+  year: 2025
+dirty_30_lottery_application_2026_slow_finisher:
+  organization: dirty_30_running
+  person: slow_finisher
+  external_id: '900005'
+  first_name: Slow
+  gender: 0
+  kind: 11
+  last_name: Finisher
+  year: 2026
+dirty_30_lottery_application_2026_series_finisher:
+  organization: dirty_30_running
+  person: series_finisher
+  external_id: '900006'
+  first_name: Series
+  gender: 0
+  kind: 11
+  last_name: Finisher
+  year: 2026
+dirty_30_lottery_application_2025_series_finisher:
+  organization: dirty_30_running
+  person: series_finisher
+  external_id: '800006'
+  first_name: Series
+  gender: 0
+  kind: 11
+  last_name: Finisher
+  year: 2025
+dirty_30_lottery_application_2026_bad_finish:
+  organization: dirty_30_running
+  person: bad_finish
+  external_id: '900007'
+  first_name: Bad
+  gender: 0
+  kind: 11
+  last_name: Finish
+  year: 2026
+dirty_30_lottery_application_2025_bad_finish:
+  organization: dirty_30_running
+  person: bad_finish
+  external_id: '800007'
+  first_name: Bad
+  gender: 0
+  kind: 11
+  last_name: Finish
+  year: 2025
+dirty_30_lottery_application_2026_not_started:
+  organization: dirty_30_running
+  person: not_started
+  external_id: '900008'
+  first_name: Not
+  gender: 0
+  kind: 11
+  last_name: Started
+  year: 2026
+dirty_30_lottery_application_2025_not_started:
+  organization: dirty_30_running
+  person: not_started
+  external_id: '800008'
+  first_name: Not
+  gender: 0
+  kind: 11
+  last_name: Started
+  year: 2025

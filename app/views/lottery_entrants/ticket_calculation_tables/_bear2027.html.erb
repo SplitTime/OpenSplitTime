@@ -1,0 +1,24 @@
+<%# locals: (presenter:) %>
+
+<% calculation = presenter.calculation %>
+<% doubled = calculation.applied_2026_lottery && !calculation.started_2026 %>
+<p>Your ticket count is calculated as follows:</p>
+
+<div class="mx-4">
+  <table class="table table-sm">
+    <tbody>
+    <tr>
+      <td><%= calculation.finisher ? 2 : 1 %></td>
+      <td>Base tickets: <%= calculation.finisher ? "2 as a previous Bear 100 finisher" : "1 with no previous Bear 100 finish" %></td>
+    </tr>
+    <tr>
+      <td>x <%= doubled ? 2 : 1 %></td>
+      <td><%= doubled ? "Doubled because you applied in the 2026 lottery and did not start the 2026 race" : "Not doubled (first-year applicant, or started the 2026 race)" %></td>
+    </tr>
+    <tr class="fw-bold">
+      <td><%= calculation.ticket_count %></td>
+      <td>Total Ticket Count</td>
+    </tr>
+    </tbody>
+  </table>
+</div>

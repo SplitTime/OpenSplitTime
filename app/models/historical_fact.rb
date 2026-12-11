@@ -22,6 +22,19 @@ class HistoricalFact < ApplicationRecord
     ticket_count_reported: 19
   }
 
+  # These mirror the partial unique indexes on historical_facts
+  UNIQUE_PER_PERSON_KINDS = %w[volunteer_multi].freeze
+  UNIQUE_PER_PERSON_YEAR_KINDS = %w[
+    dns
+    dnf
+    finished
+    lottery_application
+    volunteer_year
+    volunteer_year_major
+    lottery_ticket_count_legacy
+    lottery_division_legacy
+  ].freeze
+
   include CapitalizeAttributes
   include Matchable
   include PersonalInfo

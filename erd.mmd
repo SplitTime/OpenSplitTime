@@ -125,6 +125,11 @@ erDiagram
 	CrewPassage {
 		datetime passed_at
 	}
+	DuplicatePersonPair {
+		datetime reviewed_at
+		integer status
+		integer tier
+	}
 	Effort {
 		integer age
 		string beacon_url
@@ -714,6 +719,8 @@ erDiagram
 	Course ||--}o BestEffortSegment : ""
 	Effort ||--}o BestEffortSegment : ""
 	Person ||--}o BestEffortSegment : ""
+	Person ||--}o DuplicatePersonPair : ""
+	User o|--}o DuplicatePersonPair : ""
 	User o|--}o AsyncTask : ""
 	LotteryEntrant ||--|o "Lotteries::EntrantServiceDetail" : ""
 	"Lotteries::EntrantServiceDetail" o|..|o "ActiveStorage::Blob" : ""

@@ -12,6 +12,7 @@
           <div class="dropdown-divider"></div>
           <%= link_to "Admin Area", madmin_root_path, class: "dropdown-item" %>
           <%= link_to "List Users", users_path, class: "dropdown-item" %>
+          <%= link_to "Duplicate People", admin_duplicate_person_pairs_path, class: "dropdown-item" %>
         <% end %>
         <div class="dropdown-divider"></div>
         <%= button_to "Log Out", destroy_user_session_path, method: :delete, class: "dropdown-item", data: { turbo: false } %>

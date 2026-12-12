@@ -1,6 +1,8 @@
 class DuplicatePersonPairsPresenter < BasePresenter
   include PagyPresenter
 
+  Paginated = Data.define(:pagy, :records)
+
   attr_reader :tier
 
   def initialize(pairs_scope, view_context)
@@ -11,10 +13,7 @@ class DuplicatePersonPairsPresenter < BasePresenter
   end
 
   def pairs
-    return @pairs if defined?(@pairs)
-
-    @pagy, @pairs = pagy_from_scope(filtered_scope, limit: per_page, page: page)
-    @pairs = @pairs.to_a
+    paginated.records
   end
 
   def person(id)
@@ -40,8 +39,14 @@ class DuplicatePersonPairsPresenter < BasePresenter
   end
 
   def pagy
-    pairs
-    @pagy
+    paginated.pagy
+  end
+
+  def paginated
+    @paginated ||= begin
+      pagy, records = pagy_from_scope(filtered_scope, limit: per_page, page: page)
+      Paginated.new(pagy:, records: records.to_a)
+    end
   end
 
   def people_by_id

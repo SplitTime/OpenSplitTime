@@ -16,9 +16,14 @@ module Interactors
     end
 
     def perform!
-      Interactors::PullAttributes.perform(target, survivor, PERSONAL_ATTRIBUTES)
-      Interactors::PullGeoAttributes.perform(target, survivor)
-      save_changes
+      if claimed_by_different_users?
+        errors << people_claimed_by_different_users_error(survivor, target)
+      else
+        Interactors::PullAttributes.perform(target, survivor, PERSONAL_ATTRIBUTES)
+        Interactors::PullGeoAttributes.perform(target, survivor)
+        survivor.user_id ||= target.user_id
+        save_changes
+      end
       Interactors::Response.new(errors, response_message, { survivor: survivor })
     end
 
@@ -26,8 +31,14 @@ module Interactors
 
     attr_reader :survivor, :target, :errors
 
+    def claimed_by_different_users?
+      survivor.user_id.present? && target.user_id.present?
+    end
+
     def save_changes
       ActiveRecord::Base.transaction do
+        # people.user_id is unique, so the target must let go of its claim before the survivor takes it.
+        target.update_columns(user_id: nil) if target.user_id.present?
         if survivor.save
           move_efforts
           move_historical_facts

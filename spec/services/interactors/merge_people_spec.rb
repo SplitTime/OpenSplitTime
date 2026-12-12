@@ -73,6 +73,58 @@ RSpec.describe Interactors::MergePeople do
       end
     end
 
+    context "when only the target is claimed" do
+      let(:user) { users(:third_user) }
+
+      before { target.update_columns(user_id: user.id) }
+
+      it "moves the claim to the survivor" do
+        expect(response).to be_successful
+        expect(survivor.reload.claimant).to eq(user)
+      end
+    end
+
+    context "when only the survivor is claimed" do
+      let(:user) { users(:third_user) }
+
+      before { survivor.update_columns(user_id: user.id) }
+
+      it "keeps the survivor's claim" do
+        expect(response).to be_successful
+        expect(survivor.reload.claimant).to eq(user)
+      end
+    end
+
+    context "when the survivor and target are claimed by different users" do
+      before do
+        survivor.update_columns(user_id: users(:third_user).id)
+        target.update_columns(user_id: users(:fourth_user).id)
+      end
+
+      it "merges nothing and keeps both claims" do
+        expect(response).not_to be_successful
+        expect(response.errors.first[:title]).to eq("People are claimed by different users")
+        expect(target.reload.claimant).to eq(users(:fourth_user))
+        expect(survivor.reload.claimant).to eq(users(:third_user))
+        expect(target.efforts.size).to eq(1)
+      end
+    end
+
+    context "when the target is claimed and an effort cannot be moved" do
+      let(:user) { users(:third_user) }
+
+      before do
+        target.update_columns(user_id: user.id)
+        target.efforts.first.update_columns(first_name: nil)
+      end
+
+      it "leaves the claim with the target" do
+        expect(response).not_to be_successful
+        expect(Person.find(target.id).claimant).to eq(user)
+        expect(survivor.reload.claimant).to be_nil
+      end
+    end
+
     context "when an effort cannot be moved" do
       before { target.efforts.first.update_columns(first_name: nil) }
 

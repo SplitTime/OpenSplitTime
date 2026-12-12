@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_004904) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_030848) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -184,6 +184,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_004904) do
   end
 
   create_table "data_migrations", primary_key: "version", id: :string, force: :cascade do |t|
+  end
+
+  create_table "duplicate_person_pairs", force: :cascade do |t|
+    t.integer "person_a_id", null: false
+    t.integer "person_b_id", null: false
+    t.integer "tier", null: false
+    t.integer "status", default: 0, null: false
+    t.integer "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["person_a_id", "person_b_id"], name: "index_duplicate_person_pairs_on_person_a_id_and_person_b_id", unique: true
+    t.index ["person_a_id"], name: "index_duplicate_person_pairs_on_person_a_id"
+    t.index ["person_b_id"], name: "index_duplicate_person_pairs_on_person_b_id"
+    t.index ["reviewed_by_id"], name: "index_duplicate_person_pairs_on_reviewed_by_id"
+    t.index ["status", "tier"], name: "index_duplicate_person_pairs_on_status_and_tier"
+    t.check_constraint "person_a_id < person_b_id", name: "duplicate_person_pairs_ordered"
   end
 
   create_table "effort_segments", id: false, force: :cascade do |t|
@@ -1006,6 +1023,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_004904) do
   add_foreign_key "credentials", "users"
   add_foreign_key "crew_passages", "efforts"
   add_foreign_key "crew_passages", "gating_locations"
+  add_foreign_key "duplicate_person_pairs", "people", column: "person_a_id", on_delete: :cascade
+  add_foreign_key "duplicate_person_pairs", "people", column: "person_b_id", on_delete: :cascade
+  add_foreign_key "duplicate_person_pairs", "users", column: "reviewed_by_id", on_delete: :nullify
   add_foreign_key "efforts", "events"
   add_foreign_key "efforts", "people"
   add_foreign_key "event_groups", "organizations"

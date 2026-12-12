@@ -1,22 +1,20 @@
 namespace :maintenance do
-  desc "Deletes people who have no efforts"
+  desc "Deletes people with no efforts, facts, entrants or claim (COMMIT=true)"
   task delete_orphaned_people: :environment do
-    puts "Attempting to delete all orphaned person records from the database"
+    commit = ENV["COMMIT"] == "true"
+    orphaned_people = ::Person.where.missing(:efforts, :historical_facts, :lottery_entrants).where(user_id: nil)
+    orphan_count = orphaned_people.count
+
+    puts "Found #{orphan_count} orphaned people"
+    next puts("Dry run: nothing was deleted. Set COMMIT=true to delete them.") unless commit
 
     ActiveJob::Base.logger.silence do
-      orphaned_people = ::Person.left_joins(:efforts, :historical_facts)
-                                .where(efforts: { person_id: nil }, historical_facts: { person_id: nil })
-                                .distinct
-      orphan_count = orphaned_people.count
-
-      puts "Found #{orphan_count} orphaned people"
-
       progress_bar = ::ProgressBar.new(orphan_count)
 
       orphaned_people.find_each do |person|
         progress_bar.increment!
         person.destroy
-      rescue ActiveRecordError => e
+      rescue ActiveRecord::ActiveRecordError => e
         puts "Could not destroy person #{person.id}:"
         puts e
       end

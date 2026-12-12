@@ -37,6 +37,21 @@ RSpec.describe "Admin::DuplicatePersonPairsController" do
       expect(response.body).not_to include("dismiss_pair_#{pair.id}")
     end
 
+    it "shows a pending count badge in the nav" do
+      login_as admin, scope: :user
+      get admin_duplicate_person_pairs_path
+
+      expect(response.body).to include("Possible duplicate people waiting for review")
+    end
+
+    it "shows no badge when nothing is pending" do
+      pair.dismiss!(admin)
+      login_as admin, scope: :user
+      get admin_duplicate_person_pairs_path
+
+      expect(response.body).not_to include("Possible duplicate people waiting for review")
+    end
+
     it "denies a non-admin" do
       login_as non_admin, scope: :user
       get admin_duplicate_person_pairs_path

@@ -4,6 +4,9 @@
     <div class="dropdown">
       <a href="#" id="nav-dropdown-auth" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
         <%= current_user.email %><%= " (admin)" if current_user.admin? %>
+        <% if current_user.admin? && pending_duplicate_person_pairs_count.positive? %>
+          <%= badge_with_text(pending_duplicate_person_pairs_count, color: :warning, tooltip_text: "Possible duplicate people waiting for review") %>
+        <% end %>
         <span class="caret"></span>
       </a>
       <div class="dropdown-menu" data-bs-theme="dark" aria-labelledby="nav-dropdown-auth">
@@ -12,7 +15,12 @@
           <div class="dropdown-divider"></div>
           <%= link_to "Admin Area", madmin_root_path, class: "dropdown-item" %>
           <%= link_to "List Users", users_path, class: "dropdown-item" %>
-          <%= link_to "Duplicate People", admin_duplicate_person_pairs_path, class: "dropdown-item" %>
+          <%= link_to admin_duplicate_person_pairs_path, class: "dropdown-item" do %>
+            Duplicate People
+            <% if pending_duplicate_person_pairs_count.positive? %>
+              <%= badge_with_text(pending_duplicate_person_pairs_count, color: :warning) %>
+            <% end %>
+          <% end %>
         <% end %>
         <div class="dropdown-divider"></div>
         <%= button_to "Log Out", destroy_user_session_path, method: :delete, class: "dropdown-item", data: { turbo: false } %>

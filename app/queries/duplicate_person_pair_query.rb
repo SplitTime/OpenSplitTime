@@ -3,8 +3,13 @@ class DuplicatePersonPairQuery < BaseQuery
   # race director's contact entered for every entrant, or a placeholder, than a personal identifier.
   MAX_PEOPLE_SHARING_CONTACT = 3
 
-  # Candidate pairs come from equi-joins (same last name and gender; same first name and state for
-  # women who may have changed their last name; same full name with middle names shifted; same email;
+  # The same-first-name-and-state rule finds women whose last name changed with marriage or divorce,
+  # when no email or phone links the records. It only means something for a first name that is rare
+  # among women in that state; with a common name it pairs strangers.
+  MAX_WOMEN_SHARING_FIRST_NAME_IN_STATE = 10
+
+  # Candidate pairs come from equi-joins (same last name and gender; same uncommon first name and
+  # state for women who may have changed their last name; same full name with middle names shifted; same email;
   # same phone), so no person is compared against the whole table. The CASE then assigns each
   # candidate a tier, or none. A shared email or phone is at least a possible match unless the
   # birthdates conflict, since couples and parents entering for children often share contacts.
@@ -42,7 +47,8 @@ class DuplicatePersonPairQuery < BaseQuery
         SELECT id, gender, first, last, full_name,
                CASE WHEN COUNT(*) OVER (PARTITION BY email) <= #{MAX_PEOPLE_SHARING_CONTACT} THEN email END AS email,
                CASE WHEN COUNT(*) OVER (PARTITION BY phone) <= #{MAX_PEOPLE_SHARING_CONTACT} THEN phone END AS phone,
-               birthdate, state_code, age
+               birthdate, state_code, age,
+               COUNT(*) OVER (PARTITION BY gender, first, state_code) <= #{MAX_WOMEN_SHARING_FIRST_NAME_IN_STATE} AS rare_first_in_state
         FROM people_raw
       ),
       candidates AS (
@@ -52,7 +58,7 @@ class DuplicatePersonPairQuery < BaseQuery
         UNION
         SELECT a.id, b.id
         FROM people_norm a JOIN people_norm b ON b.first = a.first AND b.state_code = a.state_code AND b.id > a.id
-        WHERE a.gender = 1 AND b.gender = 1 AND a.first <> ''
+        WHERE a.gender = 1 AND b.gender = 1 AND a.first <> '' AND a.rare_first_in_state
         UNION
         SELECT a.id, b.id
         FROM people_norm a JOIN people_norm b ON b.full_name = a.full_name AND b.id > a.id
@@ -73,7 +79,8 @@ class DuplicatePersonPairQuery < BaseQuery
                (a.first <> '' AND b.first <> '' AND
                  (LEVENSHTEIN(LEFT(a.first, 255), LEFT(b.first, 255)) <= LEAST(2, LEAST(LENGTH(a.first), LENGTH(b.first)) / 3)
                   OR DMETAPHONE(a.first) = DMETAPHONE(b.first))) AS first_similar,
-               (a.gender = 1 AND b.gender = 1 AND a.first <> '' AND a.first = b.first AND a.state_code = b.state_code) AS same_first_and_state,
+               (a.gender = 1 AND b.gender = 1 AND a.first <> '' AND a.first = b.first AND a.state_code = b.state_code
+                 AND a.rare_first_in_state) AS same_first_and_state,
                (a.full_name = b.full_name) AS same_full_name,
                COALESCE(a.email = b.email OR a.phone = b.phone, FALSE) AS same_contact,
                COALESCE(a.email = b.email OR a.phone = b.phone OR a.birthdate = b.birthdate, FALSE) AS same_identifier,

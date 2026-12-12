@@ -159,6 +159,31 @@ RSpec.describe DuplicatePersonPairScanner do
     end
   end
 
+  context "when two women of the same age share an uncommon first name and a state but not a last name" do
+    before do
+      reshape(person_1, first_name: "Zinnia", last_name: "Quillfeather", gender: 1, birthdate: "1980-05-05")
+      reshape(person_2, first_name: "Zinnia", last_name: "Marrowby", gender: 1, birthdate: "1980-05-05")
+    end
+
+    it "flags them as a possible pair" do
+      result
+      expect(pair_for(person_1, person_2)).to have_attributes(tier: "possible")
+    end
+  end
+
+  context "when two women of the same age share a common first name and a state but not a last name" do
+    before do
+      reshape(person_1, first_name: "Jennifer", last_name: "Quillfeather", gender: 1, birthdate: "1980-05-05")
+      reshape(person_2, first_name: "Jennifer", last_name: "Marrowby", gender: 1, birthdate: "1980-05-05")
+      Person.where.not(id: [person_1.id, person_2.id]).limit(9).update_all(first_name: "Jennifer", gender: 1, state_code: "CO")
+    end
+
+    it "does not flag them" do
+      result
+      expect(pair_for(person_1, person_2)).to be_nil
+    end
+  end
+
   context "when the scan runs again" do
     before do
       reshape(person_1, first_name: "Gregory", last_name: "Testerson", email: "greg@example.com")

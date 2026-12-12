@@ -53,6 +53,12 @@ module Interactors
         detail: { messages: ["An active #{job_class} task already exists for this context"] } }
     end
 
+    def people_claimed_by_different_users_error(survivor, target)
+      message = "#{survivor.full_name} and #{target.full_name} are claimed by different users and cannot be merged"
+      { title: "People are claimed by different users",
+        detail: { messages: [message] } }
+    end
+
     def efforts_not_provided_error
       { title: "Efforts not provided",
         detail: { messages: ["No efforts were provided"] } }

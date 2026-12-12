@@ -1,0 +1,69 @@
+<% content_for :title do %>
+  <% "OpenSplitTime: Duplicate people" %>
+<% end %>
+
+<header class="ost-header">
+  <div class="container">
+    <div class="ost-heading row">
+      <div class="col">
+        <div class="ost-title">
+          <h1><strong>Duplicate People</strong></h1>
+          <ul class="breadcrumb breadcrumb-ost">
+            <li class="breadcrumb-item"><%= link_to "People", people_path %></li>
+            <li class="breadcrumb-item active">Duplicates</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<aside class="ost-toolbar">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col">
+        <div class="btn-group btn-group-ost">
+          <%= link_to "All (#{@presenter.pending_counts_by_tier.values.sum})",
+                      admin_duplicate_person_pairs_path,
+                      class: "btn btn-outline-secondary #{'active' if @presenter.tier.nil?}" %>
+          <% DuplicatePersonPair.tiers.each_key do |tier| %>
+            <%= link_to "#{tier.titleize} (#{@presenter.pending_counts_by_tier.fetch(tier, 0)})",
+                        admin_duplicate_person_pairs_path(tier: tier),
+                        class: "btn btn-outline-secondary #{'active' if @presenter.tier == tier}" %>
+          <% end %>
+        </div>
+      </div>
+      <div class="col-auto">
+        <%= button_to "Run scan now",
+                      scan_admin_duplicate_person_pairs_path,
+                      method: :post,
+                      class: "btn btn-outline-primary" %>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<article class="ost-article container">
+  <% if @presenter.pairs.present? %>
+    <table class="table table-striped">
+      <thead>
+      <tr>
+        <th>Tier</th>
+        <th>Person</th>
+        <th></th>
+        <th>Person</th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody id="duplicate_person_pairs_list">
+      <%= render partial: "pair_row",
+                 collection: @presenter.pairs,
+                 as: :pair,
+                 locals: { view_object: @presenter } %>
+      </tbody>
+    </table>
+    <%= render "shared/pager", next_page_url: @presenter.next_page_url %>
+  <% else %>
+    <h4>No likely duplicates are waiting for review.</h4>
+  <% end %>
+</article>

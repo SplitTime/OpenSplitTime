@@ -1,0 +1,9 @@
+<%= turbo_stream.append "duplicate_person_pairs_list",
+                        partial: "pair_row",
+                        collection: @presenter.pairs,
+                        as: :pair,
+                        locals: { view_object: @presenter } %>
+
+<%= turbo_stream.replace "pager",
+                         partial: "shared/pager",
+                         locals: { next_page_url: @presenter.next_page_url } %>

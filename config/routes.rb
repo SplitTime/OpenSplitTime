@@ -294,6 +294,11 @@ Rails.application.routes.draw do
   namespace :admin do
     post "impersonate/start/:id", to: "impersonate#start", as: "impersonate_start"
     post "impersonate/stop", to: "impersonate#stop", as: "impersonate_stop"
+
+    resources :duplicate_person_pairs, only: [:index] do
+      member { patch :dismiss }
+      collection { post :scan }
+    end
   end
 
   namespace :live do

@@ -159,6 +159,22 @@ RSpec.describe DuplicatePersonPairScanner do
     end
   end
 
+  context "when a definitive pair has efforts in the same event" do
+    let(:person_1) { people(:tuan_jacobs) }
+    let(:person_2) { people(:major_green) }
+
+    before do
+      reshape(person_1, first_name: "Gregory", last_name: "Testerson", email: "greg@example.com")
+      reshape(person_2, first_name: "Greg", last_name: "Testerson", email: "greg@example.com")
+      person_2.efforts.first.update_columns(event_id: person_1.efforts.first.event_id)
+    end
+
+    it "does not flag them" do
+      result
+      expect(pair_for(person_1, person_2)).to be_nil
+    end
+  end
+
   context "when the scan runs again" do
     before do
       reshape(person_1, first_name: "Gregory", last_name: "Testerson", email: "greg@example.com")

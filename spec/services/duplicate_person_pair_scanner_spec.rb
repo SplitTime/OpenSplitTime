@@ -107,6 +107,58 @@ RSpec.describe DuplicatePersonPairScanner do
     end
   end
 
+  context "when two people with unrelated names share an email" do
+    before do
+      reshape(person_1, first_name: "Ann", last_name: "Quillfeather", gender: 1, email: "family@example.com")
+      reshape(person_2, first_name: "Bob", last_name: "Marrowby", email: "Family@Example.com")
+    end
+
+    it "flags them as a possible pair" do
+      result
+      expect(pair_for(person_1, person_2)).to have_attributes(tier: "possible")
+    end
+  end
+
+  context "when two people with unrelated names share a phone written differently and have different emails" do
+    before do
+      reshape(person_1, first_name: "Ann", last_name: "Quillfeather", phone: "+1 (303) 555-0147", email: "ann@example.com")
+      reshape(person_2, first_name: "Bob", last_name: "Marrowby", phone: "303.555.0147", email: "bob@example.com")
+    end
+
+    it "flags them as a possible pair" do
+      result
+      expect(pair_for(person_1, person_2)).to have_attributes(tier: "possible")
+    end
+  end
+
+  context "when two people share a phone but have different birthdates" do
+    before do
+      reshape(person_1, first_name: "Ann", last_name: "Quillfeather", phone: "3035550147", birthdate: "1970-01-01")
+      reshape(person_2, first_name: "Bob", last_name: "Quillfeather", phone: "3035550147", birthdate: "2005-01-01")
+    end
+
+    it "does not flag them" do
+      result
+      expect(pair_for(person_1, person_2)).to be_nil
+    end
+  end
+
+  context "when an email is shared by more people than the limit" do
+    let(:others) { [people(:tuan_jacobs), people(:major_green)] }
+
+    before do
+      reshape(person_1, first_name: "Ann", last_name: "Quillfeather", email: "director@example.com")
+      reshape(person_2, first_name: "Bob", last_name: "Marrowby", email: "director@example.com")
+      reshape(others.first, first_name: "Cal", last_name: "Thistlewood", email: "director@example.com")
+      reshape(others.last, first_name: "Dee", last_name: "Brackenridge", email: "director@example.com")
+    end
+
+    it "does not flag them" do
+      result
+      expect(pair_for(person_1, person_2)).to be_nil
+    end
+  end
+
   context "when the scan runs again" do
     before do
       reshape(person_1, first_name: "Gregory", last_name: "Testerson", email: "greg@example.com")

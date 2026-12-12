@@ -1,8 +1,13 @@
 class DuplicatePersonPairQuery < BaseQuery
-  # Candidate pairs come from three equi-joins (same last name and gender; same first name and
-  # state for women who may have changed their last name; same full name with middle names shifted),
-  # so no person is compared against the whole table. The CASE then assigns each candidate a tier,
-  # or none.
+  # An email or phone shared by more people than this is treated as unknown: it is more likely a
+  # race director's contact entered for every entrant, or a placeholder, than a personal identifier.
+  MAX_PEOPLE_SHARING_CONTACT = 3
+
+  # Candidate pairs come from equi-joins (same last name and gender; same first name and state for
+  # women who may have changed their last name; same full name with middle names shifted; same email;
+  # same phone), so no person is compared against the whole table. The CASE then assigns each
+  # candidate a tier, or none. A shared email or phone is at least a possible match unless the
+  # birthdates conflict, since couples and parents entering for children often share contacts.
   #
   # The delete and the upsert run in one statement and see the same snapshot. They never touch the
   # same row: one removes pending pairs absent from found, the other writes pairs present in found.
@@ -17,19 +22,28 @@ class DuplicatePersonPairQuery < BaseQuery
         WHERE efforts.person_id IS NOT NULL AND efforts.age IS NOT NULL
         GROUP BY efforts.person_id
       ),
-      people_norm AS (
+      people_raw AS (
         SELECT people.id,
                people.gender,
                LOWER(REGEXP_REPLACE(people.first_name, '[^a-zA-Z]+', '', 'g')) AS first,
                LOWER(REGEXP_REPLACE(people.last_name, '[^a-zA-Z]+', '', 'g')) AS last,
                LOWER(REGEXP_REPLACE(people.first_name || people.last_name, '[^a-zA-Z0-9]+', '', 'g')) AS full_name,
                NULLIF(LOWER(TRIM(people.email)), '') AS email,
-               NULLIF(REGEXP_REPLACE(COALESCE(people.phone, ''), '[^0-9]+', '', 'g'), '') AS phone,
+               CASE WHEN LENGTH(REGEXP_REPLACE(COALESCE(people.phone, ''), '[^0-9]+', '', 'g')) >= 10
+                    THEN RIGHT(REGEXP_REPLACE(people.phone, '[^0-9]+', '', 'g'), 10)
+               END AS phone,
                people.birthdate,
                NULLIF(UPPER(people.state_code), '') AS state_code,
                COALESCE(DATE_PART('year', AGE(people.birthdate))::integer, effort_ages.age) AS age
         FROM people
         LEFT JOIN effort_ages ON effort_ages.person_id = people.id
+      ),
+      people_norm AS (
+        SELECT id, gender, first, last, full_name,
+               CASE WHEN COUNT(*) OVER (PARTITION BY email) <= #{MAX_PEOPLE_SHARING_CONTACT} THEN email END AS email,
+               CASE WHEN COUNT(*) OVER (PARTITION BY phone) <= #{MAX_PEOPLE_SHARING_CONTACT} THEN phone END AS phone,
+               birthdate, state_code, age
+        FROM people_raw
       ),
       candidates AS (
         SELECT a.id AS a_id, b.id AS b_id
@@ -43,6 +57,12 @@ class DuplicatePersonPairQuery < BaseQuery
         SELECT a.id, b.id
         FROM people_norm a JOIN people_norm b ON b.full_name = a.full_name AND b.id > a.id
         WHERE a.full_name <> ''
+        UNION
+        SELECT a.id, b.id
+        FROM people_norm a JOIN people_norm b ON b.email = a.email AND b.id > a.id
+        UNION
+        SELECT a.id, b.id
+        FROM people_norm a JOIN people_norm b ON b.phone = a.phone AND b.id > a.id
       ),
       comparisons AS (
         SELECT c.a_id,
@@ -55,6 +75,7 @@ class DuplicatePersonPairQuery < BaseQuery
                   OR DMETAPHONE(a.first) = DMETAPHONE(b.first))) AS first_similar,
                (a.gender = 1 AND b.gender = 1 AND a.first <> '' AND a.first = b.first AND a.state_code = b.state_code) AS same_first_and_state,
                (a.full_name = b.full_name) AS same_full_name,
+               COALESCE(a.email = b.email OR a.phone = b.phone, FALSE) AS same_contact,
                COALESCE(a.email = b.email OR a.phone = b.phone OR a.birthdate = b.birthdate, FALSE) AS same_identifier,
                COALESCE(a.birthdate <> b.birthdate, FALSE) AS birthdate_conflict,
                COALESCE(a.email <> b.email, FALSE) AS email_conflict,
@@ -68,6 +89,7 @@ class DuplicatePersonPairQuery < BaseQuery
                b_id,
                CASE
                  WHEN same_last AND first_overlap AND same_identifier AND NOT birthdate_conflict THEN 0
+                 WHEN same_contact AND NOT birthdate_conflict THEN 2
                  WHEN birthdate_conflict OR email_conflict THEN NULL
                  WHEN same_last AND same_first AND COALESCE(age_close, FALSE) THEN 1
                  WHEN same_last AND (first_overlap OR first_similar) AND COALESCE(age_close, TRUE) THEN 2

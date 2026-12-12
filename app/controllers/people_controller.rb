@@ -71,7 +71,7 @@ class PeopleController < ApplicationController
     target = Person.friendly.find(params[:target_id])
     response = Interactors::MergePeople.perform!(@person, target)
     set_flash_message(response)
-    redirect_to person_path(@person)
+    redirect_to url_from(params[:return_to]) || person_path(@person)
   end
 
   private

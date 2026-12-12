@@ -1,0 +1,32 @@
+<%# locals: (pair:, view_object:) -%>
+
+<% person_a = view_object.person(pair.person_a_id) %>
+<% person_b = view_object.person(pair.person_b_id) %>
+<% return_to = admin_duplicate_person_pairs_path(tier: view_object.tier) %>
+
+<tr id="<%= dom_id(pair) %>" class="align-middle">
+  <td><%= pair.tier.titleize %></td>
+  <td><%= render partial: "person_summary", locals: { person: person_a } %></td>
+  <td class="text-center">
+    <%= button_to "<< Keep",
+                  combine_person_path(person_a, target_id: person_b, return_to: return_to),
+                  method: :put,
+                  id: "keep_person_a_#{pair.id}",
+                  class: "btn btn-sm btn-success mb-1",
+                  data: { turbo_confirm: "Merge #{person_b.display_full_name_non_obscured} into #{person_a.display_full_name_non_obscured}? The record on the right will be deleted." } %>
+    <%= button_to "Keep >>",
+                  combine_person_path(person_b, target_id: person_a, return_to: return_to),
+                  method: :put,
+                  id: "keep_person_b_#{pair.id}",
+                  class: "btn btn-sm btn-success",
+                  data: { turbo_confirm: "Merge #{person_a.display_full_name_non_obscured} into #{person_b.display_full_name_non_obscured}? The record on the left will be deleted." } %>
+  </td>
+  <td><%= render partial: "person_summary", locals: { person: person_b } %></td>
+  <td>
+    <%= button_to "Not a duplicate",
+                  dismiss_admin_duplicate_person_pair_path(pair),
+                  method: :patch,
+                  id: "dismiss_pair_#{pair.id}",
+                  class: "btn btn-sm btn-outline-secondary" %>
+  </td>
+</tr>

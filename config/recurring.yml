@@ -29,6 +29,10 @@ production:
     class: Sweepers::EventSubscriptionsAndTopicsJob
     queue: default
     schedule: every Sunday at 4:30am
+  find_duplicate_people:
+    class: FindDuplicatePeopleJob
+    queue: default
+    schedule: every Sunday at 5am
 <%# Staging's IAM user lacks the sms-voice opt-out permissions; running there only fails hourly %>
 <% unless OstConfig.credentials_env == "staging" %>
   reconcile_sms_carrier_opt_outs:

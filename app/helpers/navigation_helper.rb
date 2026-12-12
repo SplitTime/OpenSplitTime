@@ -1,4 +1,8 @@
 module NavigationHelper
+  def pending_duplicate_person_pairs_count
+    @pending_duplicate_person_pairs_count ||= DuplicatePersonPair.pending.count
+  end
+
   def link_to_refresh
     tooltip_title = "Refresh [Ctrl-R]"
     link_to fa_icon(:rotate_right),

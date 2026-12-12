@@ -1,0 +1,24 @@
+<%# locals: (person:) -%>
+
+<div>
+  <strong><%= link_to person.display_full_name_non_obscured, person_path(person), target: "_blank", rel: "noopener" %></strong>
+</div>
+<div class="small">
+  <div><%= [person.gender&.titleize, person.current_age_non_obscured].compact.join(", ") %></div>
+  <% if person.birthdate %>
+    <div><%= "Born #{person.birthdate}" %></div>
+  <% end %>
+  <% if person.flexible_geolocation.present? %>
+    <div><%= person.flexible_geolocation %></div>
+  <% end %>
+  <% if person.email.present? %>
+    <div><%= person.email %></div>
+  <% end %>
+  <% if person.phone.present? %>
+    <div><%= person.phone %></div>
+  <% end %>
+  <div>
+    <%= pluralize(person.effort_count, "effort") %>
+    <%= " • claimed" if person.user_id.present? %>
+  </div>
+</div>

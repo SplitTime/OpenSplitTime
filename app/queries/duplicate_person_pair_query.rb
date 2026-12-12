@@ -12,6 +12,8 @@ class DuplicatePersonPairQuery < BaseQuery
   # The delete and the upsert run in one statement and see the same snapshot. They never touch the
   # same row: one removes pending pairs absent from found, the other writes pairs present in found.
   # Dismissed rows are left alone by both, so a dismissed pair stays dismissed.
+  #
+  # Two people with efforts in the same event are never the same person, whatever their tier.
   def self.scan
     <<~SQL.squish
       WITH effort_ages AS (
@@ -102,6 +104,12 @@ class DuplicatePersonPairQuery < BaseQuery
         SELECT a_id AS person_a_id, b_id AS person_b_id, tier
         FROM tiered
         WHERE tier IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1
+            FROM efforts ea
+            JOIN efforts eb ON eb.event_id = ea.event_id
+            WHERE ea.person_id = tiered.a_id AND eb.person_id = tiered.b_id
+          )
       ),
       removed AS (
         DELETE FROM duplicate_person_pairs

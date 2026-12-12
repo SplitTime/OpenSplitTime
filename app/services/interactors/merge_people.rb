@@ -43,7 +43,9 @@ module Interactors
           move_efforts
           move_historical_facts
           target.lottery_entrants.update_all(person_id: survivor.id)
+          move_slug_history
           errors << resource_error_object(target) if errors.empty? && !target.destroy
+          adopt_simpler_slug if errors.empty?
         else
           errors << resource_error_object(survivor)
         end
@@ -56,6 +58,26 @@ module Interactors
       target.efforts.each do |effort|
         errors << resource_error_object(effort) unless effort.update(person: survivor)
       end
+    end
+
+    # The target's URLs keep working by redirecting to the survivor. Its current slug is recorded too, since
+    # records older than slug history have no history row for it. Skipped for an obscured survivor, so a slug
+    # revealing the full name never resolves to that person.
+    def move_slug_history
+      return if survivor.obscure_name?
+
+      target.slugs.update_all(sluggable_id: survivor.id)
+      survivor.slugs.find_or_create_by!(slug: target.slug)
+    end
+
+    # When the target's slug was shorter (say "jane-doe" against "jane-doe-co-us"), the target is gone now,
+    # so regenerating gives the survivor the simplest slug its name allows. Its old slug stays in history,
+    # recorded by friendly_id when the survivor was saved above.
+    def adopt_simpler_slug
+      return unless target.slug.length < survivor.slug.length
+
+      survivor.slug = nil
+      errors << resource_error_object(survivor) unless survivor.save
     end
 
     def move_historical_facts

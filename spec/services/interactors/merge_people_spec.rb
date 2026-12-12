@@ -73,6 +73,53 @@ RSpec.describe Interactors::MergePeople do
       end
     end
 
+    context "when the target has the simpler slug for the same name" do
+      before do
+        target.update!(first_name: "Jane", last_name: "Doe")
+        survivor.update!(first_name: "Jane", last_name: "Doe")
+      end
+
+      it "gives the survivor the simpler slug and keeps both old slugs working" do
+        expect(target.slug).to eq("jane-doe")
+        survivor_old_slug = survivor.slug
+        expect(survivor_old_slug).to start_with("jane-doe-")
+
+        expect(response).to be_successful
+        expect(survivor.reload.slug).to eq("jane-doe")
+        expect(Person.friendly.find(survivor_old_slug)).to eq(survivor)
+      end
+
+      it "keeps the survivor's old slug working when it had no history row" do
+        survivor_old_slug = survivor.slug
+        survivor.slugs.delete_all
+
+        expect(response).to be_successful
+        expect(Person.friendly.find(survivor_old_slug)).to eq(survivor)
+      end
+    end
+
+    context "when the target's slug is for a different name" do
+      let!(:target_slug) { target.slug }
+      let!(:survivor_slug) { survivor.slug }
+
+      it "keeps the survivor's slug and redirects the target's to it" do
+        expect(response).to be_successful
+        expect(survivor.reload.slug).to eq(survivor_slug)
+        expect(Person.friendly.find(target_slug)).to eq(survivor)
+      end
+    end
+
+    context "when the survivor's name is obscured" do
+      let!(:target_slug) { target.slug }
+
+      before { survivor.update!(obscure_name: true) }
+
+      it "does not let the target's slug resolve to the survivor" do
+        expect(response).to be_successful
+        expect { Person.friendly.find(target_slug) }.to raise_error(ActiveRecord::RecordNotFound)
+      end
+    end
+
     context "when only the target is claimed" do
       let(:user) { users(:third_user) }
 

@@ -27,7 +27,7 @@ class LotteryDraw < ApplicationRecord
 
   delegate :entrant, :reference_number, to: :ticket
   delegate :first_name, :last_name, :gender, :birthdate, :city, :state_code, :state_name, :country_code, :country_name,
-           :bio, :flexible_geolocation, :full_name, to: :entrant, prefix: true
+           :bio, :flexible_geolocation, :full_name, :display_full_name, to: :entrant, prefix: true
   delegate :number_of_tickets, to: :entrant
 
   def entrant_division_name

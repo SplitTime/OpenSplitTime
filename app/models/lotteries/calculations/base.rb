@@ -1,27 +1,31 @@
-class Lotteries::Calculations::Base < ApplicationRecord
-  include PgSearch::Model
+module Lotteries
+  module Calculations
+    class Base < ApplicationRecord
+      include PgSearch::Model
 
-  self.abstract_class = true
+      self.abstract_class = true
 
-  enum :gender, {
-    male: 0,
-    female: 1,
-    nonbinary: 2,
-  }
+      enum :gender, {
+        male: 0,
+        female: 1,
+        nonbinary: 2,
+      }
 
-  pg_search_scope :person_search,
-                  associated_against: {
-                    person: [:first_name, :last_name, :city, :state_name, :country_name]
-                  }
+      pg_search_scope :person_search,
+                      associated_against: {
+                        person: [:first_name, :last_name, :city, :state_name, :country_name]
+                      }
 
-  belongs_to :organization
-  belongs_to :person
+      belongs_to :organization
+      belongs_to :person
 
-  delegate :bio, :flexible_geolocation, :name, to: :person
+      delegate :bio, :flexible_geolocation, :name, :display_full_name_conditionally_obscured, to: :person
 
-  def self.search_default_none(param)
-    return none unless param && param.size > 2
+      def self.search_default_none(param)
+        return none unless param && param.size > 2
 
-    person_search(param)
+        person_search(param)
+      end
+    end
   end
 end

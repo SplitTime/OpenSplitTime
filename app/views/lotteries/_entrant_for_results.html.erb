@@ -1,4 +1,4 @@
-<li><%= "#{entrant.name} (#{entrant.flexible_geolocation})" %>
+<li><%= "#{entrant.display_full_name_conditionally_obscured(current_user)} (#{entrant.flexible_geolocation})" %>
   <% if !entrant.withdrawn? && entrant.service_completed? %>
     <span class="text-success px-2"><%= fa_icon("circle-check", text: "Service Form Accepted", type: :solid, class: "text-success") %></span>
   <% end %>

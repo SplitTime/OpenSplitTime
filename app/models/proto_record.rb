@@ -1,5 +1,4 @@
 require "etl"
-require "ostruct"
 
 class ProtoRecord
   include Etl::Transformable
@@ -11,14 +10,24 @@ class ProtoRecord
     @record_type = args[:record_type]&.to_sym
     @record_action = args[:record_action]&.to_sym
     @children = Array.wrap(args[:children]) || []
-    @attributes = OpenStruct.new(args.to_h.except(nil, :record_type, :record_action, :children)) # rubocop:disable Style/OpenStructUse
+    @attributes = args.to_h.symbolize_keys.except(nil, :record_type, :record_action, :children)
     validate_setup
   end
 
-  delegate :[]=, :to_h, :delete_field, to: :attributes
-
   def [](key)
-    key.nil? ? nil : attributes[key]
+    key.nil? ? nil : attributes[key.to_sym]
+  end
+
+  def []=(key, value)
+    attributes[key.to_sym] = value
+  end
+
+  def delete_field(key)
+    attributes.delete(key.to_sym) { raise NameError, "no field '#{key}' in #{self}" }
+  end
+
+  def to_h
+    attributes.dup
   end
 
   def ==(other)
@@ -31,7 +40,7 @@ class ProtoRecord
   def deep_dup
     new_proto_record = ProtoRecord.new(record_type: record_type, record_action: record_action)
 
-    attributes.to_h.each do |key, value|
+    attributes.each do |key, value|
       new_proto_record[key] = value.deep_dup
     end
 
@@ -43,12 +52,12 @@ class ProtoRecord
   end
 
   def key?(key)
-    attributes.to_h.key?(key)
+    attributes.key?(key)
   end
   alias has_key? key?
 
   def keys
-    attributes.to_h.keys
+    attributes.keys
   end
 
   def record_class

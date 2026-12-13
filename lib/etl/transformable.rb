@@ -114,7 +114,7 @@ module Etl
     end
 
     def map_event_name_key!
-      return unless attributes.respond_to?(:distance) && !attributes.respond_to?(:event_name)
+      return unless key?(:distance) && !key?(:event_name)
 
       self[:event_name] =
         delete_field(:distance)
@@ -122,7 +122,7 @@ module Etl
 
     def map_keys!(map)
       map.each do |old_key, new_key|
-        self[new_key] = delete_field(old_key) if attributes.respond_to?(old_key)
+        self[new_key] = delete_field(old_key) if key?(old_key)
       end
     end
 

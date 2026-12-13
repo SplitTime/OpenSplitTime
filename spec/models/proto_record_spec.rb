@@ -4,7 +4,7 @@ RSpec.describe ProtoRecord, type: :model do
   it_behaves_like "transformable"
 
   describe "#[]" do
-    let(:pr) { ProtoRecord.new(first_name: "Joe", age: 20, gender: "male") }
+    let(:pr) { described_class.new(first_name: "Joe", age: 20, gender: "male") }
     let(:result) { pr[key] }
     context "when given nil" do
       let(:key) { nil }
@@ -44,7 +44,7 @@ RSpec.describe ProtoRecord, type: :model do
 
   describe "#[]=" do
     it "may be used to add a key to an existing proto_record" do
-      pr = ProtoRecord.new(first_name: "Joe", age: 21, gender: "male")
+      pr = described_class.new(first_name: "Joe", age: 21, gender: "male")
       pr[:id] = 1
       expect(pr[:id]).to eq(1)
     end
@@ -52,7 +52,7 @@ RSpec.describe ProtoRecord, type: :model do
 
   describe "==" do
     subject do
-      ProtoRecord.new(
+      described_class.new(
         record_type: "Effort",
         record_action: nil,
         first_name: "Joe",
@@ -63,7 +63,7 @@ RSpec.describe ProtoRecord, type: :model do
     end
 
     let(:other) do
-      ProtoRecord.new(
+      described_class.new(
         record_type: other_record_type,
         record_action: other_record_action,
         first_name: other_first_name,
@@ -105,27 +105,27 @@ RSpec.describe ProtoRecord, type: :model do
     context "when children exist" do
       let(:subject_children) do
         [
-          ProtoRecord.new(first_name: "Joe"),
-          ProtoRecord.new(first_name: "Jill")
+          described_class.new(first_name: "Joe"),
+          described_class.new(first_name: "Jill")
         ]
       end
 
-      context "and all children are the same" do
+      context "when all children are the same" do
         let(:other_children) do
           [
-            ProtoRecord.new(first_name: "Joe"),
-            ProtoRecord.new(first_name: "Jill")
+            described_class.new(first_name: "Joe"),
+            described_class.new(first_name: "Jill")
           ]
         end
 
         it { expect(result).to eq(true) }
       end
 
-      context "and any child is different" do
+      context "when any child is different" do
         let(:other_children) do
           [
-            ProtoRecord.new(first_name: "Joe"),
-            ProtoRecord.new(first_name: "Nancy")
+            described_class.new(first_name: "Joe"),
+            described_class.new(first_name: "Nancy")
           ]
         end
 
@@ -136,19 +136,19 @@ RSpec.describe ProtoRecord, type: :model do
 
   describe "#attributes" do
     it "may be set during initialization" do
-      pr = ProtoRecord.new(first_name: "Joe", age: 21, gender: "male")
+      pr = described_class.new(first_name: "Joe", age: 21, gender: "male")
       attributes = pr.attributes
-      expect(attributes).to eq(OpenStruct.new({ first_name: "Joe", age: 21, gender: "male" }))
+      expect(attributes).to eq({ first_name: "Joe", age: 21, gender: "male" })
     end
 
     it "responds to symbols or strings as keys indifferently" do
-      pr = ProtoRecord.new(first_name: "Joe", age: 21, gender: "male")
+      pr = described_class.new(first_name: "Joe", age: 21, gender: "male")
       expect(pr[:first_name]).to eq("Joe")
       expect(pr["first_name"]).to eq("Joe")
     end
 
     it "sets attributes using symbols or strings indifferently" do
-      pr = ProtoRecord.new
+      pr = described_class.new
       pr[:first_name] = "Joe"
       expect(pr["first_name"]).to eq("Joe")
       pr["first_name"] = "Joe"
@@ -158,25 +158,25 @@ RSpec.describe ProtoRecord, type: :model do
 
   describe "#children" do
     it "can be set at initialization with a single child record" do
-      child = ProtoRecord.new(first_name: "Joe", age: 21, gender: "male")
-      pr = ProtoRecord.new(first_name: "Fred", children: child)
+      child = described_class.new(first_name: "Joe", age: 21, gender: "male")
+      pr = described_class.new(first_name: "Fred", children: child)
       expect(pr.children).to eq([child])
       expect(pr.attributes).not_to respond_to(:children)
       expect(pr.to_h).to eq({ first_name: "Fred" })
     end
 
     it "can be set at initialization with an array of child records" do
-      child1 = ProtoRecord.new(first_name: "Joe")
-      child2 = ProtoRecord.new(first_name: "Jill")
-      pr = ProtoRecord.new(age: 99, children: [child1, child2])
+      child1 = described_class.new(first_name: "Joe")
+      child2 = described_class.new(first_name: "Jill")
+      pr = described_class.new(age: 99, children: [child1, child2])
       expect(pr.children).to eq([child1, child2])
       expect(pr.attributes).not_to respond_to(:children)
       expect(pr.to_h).to eq({ age: 99 })
     end
 
     it "can be added to using the << operator" do
-      child = ProtoRecord.new(first_name: "Joe", age: 21, gender: "male")
-      pr = ProtoRecord.new(favorite_color: "Red")
+      child = described_class.new(first_name: "Joe", age: 21, gender: "male")
+      pr = described_class.new(favorite_color: "Red")
       pr.children << child
       expect(pr.children).to eq([child])
       expect(pr.attributes).not_to respond_to(:children)
@@ -185,8 +185,8 @@ RSpec.describe ProtoRecord, type: :model do
   end
 
   describe "#deep_dup" do
-    let(:subject) do
-      ProtoRecord.new(
+    subject do
+      described_class.new(
         record_type: "Person",
         record_action: "destroy",
         first_name: "Joe",
@@ -199,7 +199,7 @@ RSpec.describe ProtoRecord, type: :model do
     let(:result) { subject.deep_dup }
 
     it "returns a ProtoRecord object" do
-      expect(result).to be_a(ProtoRecord)
+      expect(result).to be_a(described_class)
     end
 
     it "duplicates record_type and record_action correctly" do
@@ -213,12 +213,12 @@ RSpec.describe ProtoRecord, type: :model do
       end
     end
 
-    it "creates a new OpenStruct for the attributes" do
+    it "creates a new hash for the attributes" do
       expect(result.attributes.object_id).not_to eq(subject.attributes.object_id)
     end
 
     it "creates new object ids for non-numeric values" do
-      result.attributes.to_h.each do |key, _|
+      result.attributes.to_h.each_key do |key|
         next if result[key].is_a?(Numeric)
 
         expect(result[key].object_id).not_to eq(subject[key].object_id)
@@ -227,14 +227,14 @@ RSpec.describe ProtoRecord, type: :model do
 
     context "when children are present" do
       subject do
-        ProtoRecord.new(
+        described_class.new(
           record_type: "Effort",
           children: [
-            ProtoRecord.new(
+            described_class.new(
               record_type: "SplitTime",
               absolute_time: "2024-04-01 06:00:00"
             ),
-            ProtoRecord.new(
+            described_class.new(
               record_type: "SplitTime",
               absolute_time: "2024-04-01 06:30:00"
             ),
@@ -250,41 +250,48 @@ RSpec.describe ProtoRecord, type: :model do
 
   describe "#record_class" do
     it "returns the class of the record_type" do
-      pr = ProtoRecord.new(record_type: :effort)
+      pr = described_class.new(record_type: :effort)
       expect(pr.record_class).to eq(Effort)
     end
 
     it "returns nil when record_type is nil" do
-      pr = ProtoRecord.new
+      pr = described_class.new
       expect(pr.record_class).to be_nil
     end
   end
 
   describe "#params_class" do
     it "returns the class of the record_type" do
-      pr = ProtoRecord.new(record_type: :effort)
+      pr = described_class.new(record_type: :effort)
       expect(pr.params_class).to eq(EffortParameters)
     end
 
     it "returns nil when record_type is nil" do
-      pr = ProtoRecord.new
+      pr = described_class.new
       expect(pr.params_class).to be_nil
     end
   end
 
   describe "#to_h" do
     it "returns a hash of the attributes" do
-      pr = ProtoRecord.new(first_name: "Joe", age: 21, gender: "male")
+      pr = described_class.new(first_name: "Joe", age: 21, gender: "male")
       hash = pr.to_h
       expect(hash).to eq({ first_name: "Joe", age: 21, gender: "male" })
+    end
+
+    it "is not shadowed by an attribute named to_h" do
+      pr = described_class.new(first_name: "Joe")
+      pr[:to_h] = { event_id: 202 }
+      pr[:event_id] = 101
+      expect(pr.to_h).to eq({ first_name: "Joe", to_h: { event_id: 202 }, event_id: 101 })
     end
   end
 
   describe "#transform_as" do
-    let(:pr) { ProtoRecord.new(attributes) }
+    let(:pr) { described_class.new(attributes) }
     before { pr.transform_as(model, options) }
 
-    context "for an effort" do
+    context "with an effort" do
       let(:model) { :effort }
       let(:attributes) { { sex: gender, country: "United States", state: "California", birthdate: "09/01/66" }.merge(start_time_attributes).merge(start_offset_attributes) }
       let(:gender) { "M" }
@@ -300,7 +307,7 @@ RSpec.describe ProtoRecord, type: :model do
         expect(pr.to_h).to eq({ gender: "male", country_code: "US", state_code: "CA", birthdate: "1966-09-01", event_id: event.id, scheduled_start_time: event.scheduled_start_time })
       end
 
-      context "for a runner listed as non-binary" do
+      context "when the runner is listed as non-binary" do
         let(:gender) { "N" }
 
         it "sets the record type and normalizes data" do
@@ -310,13 +317,13 @@ RSpec.describe ProtoRecord, type: :model do
       end
 
       context "when scheduled start time is not provided" do
-        context "and start offset is not provided" do
+        context "without a start offset" do
           it "sets scheduled start time to that of the event" do
             expect(pr[:scheduled_start_time]).to eq(event.scheduled_start_time)
           end
         end
 
-        context "and start offset is provided" do
+        context "with a start offset" do
           let(:start_offset_attributes) { { start_offset: "0:30:00" } }
           it "sets scheduled start time using the start offset" do
             expect(pr[:scheduled_start_time]).to eq(event.scheduled_start_time + 30.minutes)
@@ -326,13 +333,13 @@ RSpec.describe ProtoRecord, type: :model do
 
       context "when scheduled start time is provided as a standard datetime" do
         let(:start_time_attributes) { { scheduled_start_time_local: "2018-06-30 09:00:00" } }
-        context "and start offset is not provided" do
+        context "without a start offset" do
           it "uses the scheduled start time" do
             expect(pr[:scheduled_start_time]).to eq(event.scheduled_start_time + 1.hour)
           end
         end
 
-        context "and start offset is provided" do
+        context "with a start offset" do
           let(:start_offset_attributes) { { start_offset: "0:30:00" } }
           it "ignores the start offset and uses the scheduled start time" do
             expect(pr[:scheduled_start_time]).to eq(event.scheduled_start_time + 1.hour)
@@ -348,7 +355,7 @@ RSpec.describe ProtoRecord, type: :model do
       end
     end
 
-    context "for a split" do
+    context "with a split" do
       let(:model) { :split }
       let(:attributes) { { distance: distance, kind: kind } }
       let(:baseline_split) { Split.new(distance: distance) }

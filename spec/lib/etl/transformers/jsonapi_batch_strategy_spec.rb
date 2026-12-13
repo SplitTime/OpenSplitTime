@@ -77,5 +77,21 @@ RSpec.describe Etl::Transformers::JsonapiBatchStrategy do
         expect(first_proto_record[:scheduled_start_offset]).to eq("900")
       end
     end
+
+    context "when attributes include a to_h key pointing at another event" do
+      let(:parsed_structs) do
+        [
+          OpenStruct.new(
+            { type: "efforts",
+              attributes: { "first_name" => "Schuyler",
+                            "to_h" => { event_id: 202, first_name: "Schuyler" } } }
+          )
+        ]
+      end
+
+      it "keeps the effort under the parent event" do
+        expect(first_proto_record.to_h).to eq({ first_name: "Schuyler", event_id: 1 })
+      end
+    end
   end
 end

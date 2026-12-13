@@ -19,6 +19,7 @@ class HistoricalFactReconciler
     historical_facts.each do |fact|
       ::Interactors::PullAttributes.perform(fact, person, PERSONAL_ATTRIBUTES)
       ::Interactors::PullGeoAttributes.perform(fact, person)
+      ::Interactors::RefreshContactAttributes.perform(fact, person)
 
       person.historical_facts << fact
       person.save!

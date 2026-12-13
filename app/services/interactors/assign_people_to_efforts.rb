@@ -16,8 +16,8 @@ module Interactors
 
     def perform!
       id_hash.each do |effort_id, person_id|
-        pull_response = find_and_pull_attributes(effort_id, person_id)
-        save_and_categorize(effort: pull_response.resources[:source], person: pull_response.resources[:destination])
+        effort, person = find_and_pull_attributes(effort_id, person_id)
+        save_and_categorize(effort: effort, person: person)
       end
       Interactors::Response.new(errors, response_message, resources)
     end
@@ -32,6 +32,8 @@ module Interactors
       effort.person = person
       Interactors::PullAttributes.perform(effort, person, PERSONAL_ATTRIBUTES)
       Interactors::PullGeoAttributes.perform(effort, person)
+      Interactors::RefreshContactAttributes.perform(effort, person)
+      [effort, person]
     end
 
     def people

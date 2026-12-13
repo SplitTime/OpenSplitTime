@@ -99,11 +99,11 @@ RSpec.describe Lotteries::SyncCalculations do
               first_name: "Antony",
               email: "antony.new@example.com",
               phone: "3035551234",
-              birthdate: "1980-02-03",
               city: "Salt Lake City",
               state_code: "UT",
               state_name: "Utah",
             )
+            expect(entrant.birthdate.to_s).to eq("1980-02-03")
           end
 
           context "when the application leaves fields blank" do

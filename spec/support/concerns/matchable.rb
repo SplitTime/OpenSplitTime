@@ -97,6 +97,13 @@ RSpec.shared_examples_for "matchable" do
       ]
       verify_definitive_matching_person_by_birthdate(subject_attributes, matching_attributes, differing_attributes)
     end
+
+    it "returns a record whose first name is a shortened form of the subject's first name" do
+      subject_attributes = { first_name: "Gregory", last_name: "Jetson", gender: "male", birthdate: "1967-07-01" }
+      matching_attributes = { first_name: "Greg", last_name: "Jetson", gender: "male", birthdate: "1967-07-01" }
+      differing_attributes = [{ first_name: "Grant", last_name: "Jetson", gender: "male", birthdate: "1967-07-01" }]
+      verify_definitive_matching_person_by_birthdate(subject_attributes, matching_attributes, differing_attributes)
+    end
   end
 
   describe "#definitive_matching_person_by_email" do
@@ -110,6 +117,30 @@ RSpec.shared_examples_for "matchable" do
         { first_name: "Jane", last_name: "Gleason", gender: "female", email: "jane@jetson.com" },
         { first_name: "Jane", last_name: "Jetson", gender: "male", email: "jane@jetson.com" },
         { first_name: "Jane", last_name: "Jetson", gender: "female", email: "jane@gmail.com" },
+      ]
+      verify_definitive_matching_person_by_email(subject_attributes, matching_attributes, differing_attributes)
+    end
+
+    it "returns a record whose first name is a shortened form of the subject's first name" do
+      subject_attributes = { first_name: "Gregory", last_name: "Jetson", gender: "male", email: "greg@jetson.com" }
+      matching_attributes = { first_name: "Greg", last_name: "Jetson", gender: "male", email: "greg@jetson.com" }
+      differing_attributes = [{ first_name: "Grant", last_name: "Jetson", gender: "male", email: "greg@jetson.com" }]
+      verify_definitive_matching_person_by_email(subject_attributes, matching_attributes, differing_attributes)
+    end
+
+    it "returns a record whose first name is a longer form of the subject's first name" do
+      subject_attributes = { first_name: "Greg", last_name: "Jetson", gender: "male", email: "greg@jetson.com" }
+      matching_attributes = { first_name: "Gregory", last_name: "Jetson", gender: "male", email: "greg@jetson.com" }
+      differing_attributes = [{ first_name: "Grant", last_name: "Jetson", gender: "male", email: "greg@jetson.com" }]
+      verify_definitive_matching_person_by_email(subject_attributes, matching_attributes, differing_attributes)
+    end
+
+    it "returns nil if more than one record matches the first name either way" do
+      subject_attributes = { first_name: "Greg", last_name: "Jetson", gender: "male", email: "greg@jetson.com" }
+      matching_attributes = nil
+      differing_attributes = [
+        { first_name: "Gregory", last_name: "Jetson", gender: "male", email: "greg@jetson.com" },
+        { first_name: "Gregg", last_name: "Jetson", gender: "male", email: "greg@jetson.com" },
       ]
       verify_definitive_matching_person_by_email(subject_attributes, matching_attributes, differing_attributes)
     end
@@ -127,6 +158,13 @@ RSpec.shared_examples_for "matchable" do
         { first_name: "Jane", last_name: "Jetson", gender: "male", phone: "3035551212" },
         { first_name: "Jane", last_name: "Jetson", gender: "female", phone: "8887776666" },
       ]
+      verify_definitive_matching_person_by_phone(subject_attributes, matching_attributes, differing_attributes)
+    end
+
+    it "returns a record whose first name is a shortened form of the subject's first name" do
+      subject_attributes = { first_name: "Gregory", last_name: "Jetson", gender: "male", phone: "3035551212" }
+      matching_attributes = { first_name: "Greg", last_name: "Jetson", gender: "male", phone: "3035551212" }
+      differing_attributes = [{ first_name: "Grant", last_name: "Jetson", gender: "male", phone: "3035551212" }]
       verify_definitive_matching_person_by_phone(subject_attributes, matching_attributes, differing_attributes)
     end
   end

@@ -2,6 +2,7 @@
   <% "OpenSplitTime: Organization Historical Facts - #{@presenter.name}" %>
 <% end %>
 
+<%= turbo_stream_from @presenter.organization %>
 <header class="ost-header">
   <div class="container">
     <%= render "organizations/organization_heading", presenter: @presenter %>

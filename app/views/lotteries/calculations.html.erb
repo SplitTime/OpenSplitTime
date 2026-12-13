@@ -28,7 +28,15 @@
                  detail_paragraphs: [
                    "Click on the Setup tab to see the Divisions and Tickets that have been set up for your Lottery. To transfer the Divisions and tickets from this Preview page to your lottery, click the button to the right.",
                  ],
-                 link: (link_to "Accept calculations", setup_organization_lottery_path(@presenter.organization, @presenter.lottery), class: "btn btn-outline-danger")
+                 link: (button_to "Accept calculations",
+                                  sync_calculations_organization_lottery_path(@presenter.organization, @presenter.lottery),
+                                  class: "btn btn-outline-danger",
+                                  form: {
+                                    data: {
+                                      turbo_confirm: "This will update entrants and ticket counts in #{@presenter.name} to match these calculations, " \
+                                                     "and remove any entrants who no longer appear in them. Proceed?",
+                                    },
+                                  })
                } %>
   </div>
 </aside>

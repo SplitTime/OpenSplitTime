@@ -337,6 +337,6 @@ class EffortsController < ApplicationController
 
   def set_effort
     @effort = policy_scope(Effort).friendly.find(params[:id])
-    redirect_numeric_to_friendly(@effort, params[:id]) if request.format.html?
+    redirect_numeric_to_friendly(@effort, params[:id]) if request.format.html? || request.format == Mime::ALL
   end
 end

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -e
+
+if [ -n "$CRON" ]; then
+  bin/rails data:migrate
+fi

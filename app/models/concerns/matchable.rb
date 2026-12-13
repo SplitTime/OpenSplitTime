@@ -21,7 +21,7 @@ module Matchable
   def definitive_matching_person_by_email
     return if email.blank?
 
-    definitive_matches = potential_matches.first_name_matches(first_name).email_matches(email)
+    definitive_matches = potential_matches.first_name_matches_either_way(first_name).email_matches(email)
     definitive_matches.one? ? definitive_matches.first : nil
   end
 
@@ -29,7 +29,7 @@ module Matchable
   def definitive_matching_person_by_phone
     return if phone.blank?
 
-    definitive_matches = potential_matches.first_name_matches(first_name).phone_matches(phone)
+    definitive_matches = potential_matches.first_name_matches_either_way(first_name).phone_matches(phone)
     definitive_matches.one? ? definitive_matches.first : nil
   end
 
@@ -37,7 +37,7 @@ module Matchable
   def definitive_matching_person_by_birthdate
     return if birthdate.blank?
 
-    definitive_matches = potential_matches.first_name_matches(first_name).where(birthdate: birthdate)
+    definitive_matches = potential_matches.first_name_matches_either_way(first_name).where(birthdate: birthdate)
     definitive_matches.one? ? definitive_matches.order(:id).first : nil
   end
 

@@ -21,6 +21,7 @@ module Interactors
       else
         Interactors::PullAttributes.perform(target, survivor, PERSONAL_ATTRIBUTES)
         Interactors::PullGeoAttributes.perform(target, survivor)
+        Interactors::RefreshContactAttributes.perform(target, survivor)
         survivor.user_id ||= target.user_id
         save_changes
       end

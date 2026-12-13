@@ -39,6 +39,30 @@ RSpec.describe Interactors::MergePeople do
       expect(Person.find_by(id: target.id)).to be_nil
     end
 
+    context "when both people have contact details" do
+      before do
+        survivor.update!(email: "survivor@example.com")
+        target.update!(email: "target@example.com")
+      end
+
+      it "keeps the survivor's email when the survivor raced more recently" do
+        response
+
+        expect(survivor.reload.email).to eq("survivor@example.com")
+      end
+
+      context "when the target raced more recently" do
+        let!(:survivor) { people(:major_green) }
+        let!(:target) { people(:tuan_jacobs) }
+
+        it "takes the target's email" do
+          response
+
+          expect(survivor.reload.email).to eq("target@example.com")
+        end
+      end
+    end
+
     context "when the target has historical facts and lottery entrants" do
       let(:target_fact_ids) { [historical_facts(:historical_fact_0003).id, historical_facts(:historical_fact_0004).id] }
       let(:target_entrant_ids) { [lottery_entrants(:lottery_entrant_0001).id, lottery_entrants(:lottery_entrant_0002).id] }

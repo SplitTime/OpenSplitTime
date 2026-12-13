@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe Lotteries::SyncCalculations do
   subject { described_class.new(lottery) }
+
   let(:lottery) { lotteries(:lottery_without_tickets) }
   let(:organization) { lottery.organization }
 
@@ -52,7 +53,7 @@ RSpec.describe Lotteries::SyncCalculations do
         end
 
         it "creates lottery entrants" do
-          expect { subject.perform! }.to change { LotteryEntrant.count }.by(10)
+          expect { subject.perform! }.to change(LotteryEntrant, :count).by(10)
         end
 
         context "when lottery entrants exist and have a matching person_id" do
@@ -72,6 +73,52 @@ RSpec.describe Lotteries::SyncCalculations do
             subject.perform!
 
             expect(entrant.reload).to have_attributes(first_name: "Antony", number_of_tickets: 2)
+          end
+        end
+
+        context "when the application has newer contact details than the person" do
+          let(:fact) { historical_facts(:historical_fact_0041) }
+          let(:entrant) { lottery.entrants.find_by(person: people(:antony_grady)) }
+
+          before do
+            fact.update!(
+              external_id: "123",
+              email: "antony.new@example.com",
+              phone: "3035551234",
+              birthdate: "1980-02-03",
+              city: "Salt Lake City",
+              state_code: "UT",
+              country_code: "US",
+            )
+          end
+
+          it "takes contact details and location from the application" do
+            subject.perform!
+
+            expect(entrant).to have_attributes(
+              first_name: "Antony",
+              email: "antony.new@example.com",
+              phone: "3035551234",
+              birthdate: "1980-02-03",
+              city: "Salt Lake City",
+              state_code: "UT",
+              state_name: "Utah",
+            )
+          end
+
+          context "when the application leaves fields blank" do
+            before { fact.update!(email: nil, phone: nil, birthdate: nil, country_code: nil, state_code: nil, city: nil) }
+
+            it "falls back to the person" do
+              subject.perform!
+
+              expect(entrant).to have_attributes(
+                email: "dominica@rau.info",
+                phone: "7797152514",
+                city: "Bednarshire",
+                state_code: "VA",
+              )
+            end
           end
         end
 

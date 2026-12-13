@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_030848) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_052120) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -481,7 +481,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_030848) do
   end
 
   create_table "lottery_entrants", force: :cascade do |t|
-    t.string "birthdate"
+    t.date "birthdate"
     t.string "city"
     t.string "country_code"
     t.string "country_name"

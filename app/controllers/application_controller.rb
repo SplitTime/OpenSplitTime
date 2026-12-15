@@ -44,10 +44,18 @@ class ApplicationController < ActionController::Base
   protected
 
   def after_sign_in_path_for(resource)
-    request.env["omniauth.origin"] ||
+    (stored_location_for(resource) if pending_oauth_authorization_path) ||
+      request.env["omniauth.origin"] ||
       stored_location_for(resource) ||
       (devise_controller? ? root_path : request.referrer) ||
       root_path
+  end
+
+  # The OAuth authorize step a signed-out user was sent away from, if that's where
+  # they should return after signing in. Read without consuming it.
+  def pending_oauth_authorization_path
+    path = session["user_return_to"]
+    path if path.is_a?(String) && path.start_with?("#{oauth_authorization_path}?")
   end
 
   def after_sign_out_path_for(resource)

@@ -49,6 +49,17 @@ Rails.application.routes.draw do
     get :service_requirements
   end
 
+  # OAuth sign-in for MCP clients such as Claude. Clients register through Client
+  # ID Metadata Documents, so Doorkeeper's application management pages are not used.
+  use_doorkeeper do
+    skip_controllers :applications, :authorized_applications, :token_info
+    controllers authorizations: "oauth/authorizations", tokens: "oauth/tokens"
+  end
+  get "/.well-known/oauth-authorization-server", to: "oauth/metadata#show", as: :oauth_authorization_server_metadata
+  get "/.well-known/oauth-protected-resource/mcp", to: "oauth/protected_resource_metadata#show",
+                                                   as: :mcp_protected_resource_metadata
+  get "/.well-known/oauth-protected-resource", to: "oauth/protected_resource_metadata#show"
+
   namespace :webhooks do
     resources :mailgun_events, only: [:create]
     resources :sns_inbound, only: [:create]
@@ -66,6 +77,7 @@ Rails.application.routes.draw do
     resources :api_tokens, only: [:index, :create] do
       patch :revoke, on: :member
     end
+    resources :connected_apps, only: [:index, :destroy]
   end
 
   devise_for :users, controllers: {

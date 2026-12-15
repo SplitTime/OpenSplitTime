@@ -1,0 +1,36 @@
+<%# locals: (connected_apps:, user:) -%>
+
+<% if connected_apps.empty? %>
+  <p class="text-body-secondary mb-0">You haven't connected any apps.</p>
+<% else %>
+  <div class="table-responsive">
+    <table class="table table-striped" id="connected_apps">
+      <thead>
+      <tr>
+        <th>App</th>
+        <th>From</th>
+        <th>Access</th>
+        <th>Last connected</th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody>
+      <% connected_apps.each do |app| %>
+        <tr id="<%= dom_id(app) %>">
+          <td><%= app.name %></td>
+          <td><%= app.client_host %></td>
+          <td><%= app.write_access?(user) ? "Read and write" : "Read only" %></td>
+          <td><%= l(app.last_authorized_at(user).to_date, format: :long) %></td>
+          <td class="text-end">
+            <%= button_to "Disconnect",
+                          user_settings_connected_app_path(app),
+                          method: :delete,
+                          class: "btn btn-sm btn-outline-danger",
+                          form: { data: { turbo_confirm: "Disconnect #{app.name}? It will lose access at once." } } %>
+          </td>
+        </tr>
+      <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

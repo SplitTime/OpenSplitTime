@@ -1,0 +1,23 @@
+<% content_for :title do %>
+  <% "OpenSplitTime: Connected Apps" %>
+<% end %>
+
+<%= render partial: "user_settings/header", locals: { title: "Connected Apps" } %>
+
+<article class="ost-article container">
+  <div class="row flex-nowrap">
+    <%= render partial: "user_settings/sidebar" %>
+    <div class="col" style="min-width: 0;">
+      <div class="card mb-4">
+        <div class="card-header">
+          <h4 class="card-title fw-bold mt-1">Connected Apps</h4>
+        </div>
+        <div class="card-body">
+          <p class="card-text"><%= t(".intro") %></p>
+          <%= render partial: "user_settings/connected_apps/connected_apps_table",
+                     locals: { connected_apps: @connected_apps, user: current_user } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>

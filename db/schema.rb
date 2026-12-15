@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_052120) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_024454) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -1204,7 +1204,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_052120) do
       person_id,
       external_id,
       gender,
-      'Full Pool'::text AS division,
+      'General Lottery'::text AS division,
       finisher,
       applied_2026_lottery,
       started_2026,

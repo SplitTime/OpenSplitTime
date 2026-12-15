@@ -121,6 +121,19 @@ en:
       hint: "US or Canada mobile number only"
 
   user_settings:
+    api_tokens:
+      access_choices:
+        read: "Read only"
+        read_write: "Read and write"
+      created_token:
+        copy_now: "Copy this token now. OpenSplitTime stores only a fingerprint of it, so it cannot be shown again."
+      expiry_choices:
+        30d: "30 days"
+        90d: "90 days"
+        1y: "1 year"
+        never: "Never"
+      index:
+        intro: "An API token lets a tool such as Claude Code reach OpenSplitTime as you, without your password. Give each tool its own token, so you can revoke one without affecting the others."
     update:
       email_change_requested: "You have requested that your email address be changed. Please check your email to confirm your new address."
     credentials:

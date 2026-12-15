@@ -1,0 +1,35 @@
+<% content_for :title do %>
+  <% "OpenSplitTime: API Tokens" %>
+<% end %>
+
+<%= render partial: "user_settings/header", locals: { title: "API Tokens" } %>
+
+<article class="ost-article container">
+  <div class="row flex-nowrap">
+    <%= render partial: "user_settings/sidebar" %>
+    <div class="col" style="min-width: 0;">
+      <% if @created_token %>
+        <%= render partial: "user_settings/api_tokens/created_token", locals: { api_token: @created_token } %>
+      <% end %>
+
+      <div class="card mb-4">
+        <div class="card-header">
+          <h4 class="card-title fw-bold mt-1">New API Token</h4>
+        </div>
+        <div class="card-body">
+          <p class="card-text"><%= t(".intro") %></p>
+          <%= render partial: "user_settings/api_tokens/form", locals: { api_token: @api_token } %>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header">
+          <h4 class="card-title fw-bold mt-1">Your API Tokens</h4>
+        </div>
+        <div class="card-body">
+          <%= render partial: "user_settings/api_tokens/api_tokens_table", locals: { api_tokens: @api_tokens } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>

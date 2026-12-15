@@ -53,6 +53,7 @@ end
 RSpec.configure do |config|
   config.global_fixtures = [
     :aid_stations,
+    :api_tokens,
     :async_tasks,
     :connections,
     :course_groups,

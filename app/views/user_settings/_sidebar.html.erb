@@ -17,7 +17,7 @@
       </li>
       <% if policy(::ApiToken).index? %>
         <li class="nav-item border-sidebar w-100 mb-3 <%= controller_name == "api_tokens" ? "active" : nil %>">
-          <%= render "shared/sidebar_item", title: "API Tokens", icon: "link", link: user_settings_api_tokens_path %>
+          <%= render "shared/sidebar_item", title: "API Tokens", icon: "code", link: user_settings_api_tokens_path %>
         </li>
       <% end %>
     </ul>

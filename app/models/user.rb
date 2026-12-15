@@ -7,6 +7,12 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :trackable, :validatable
   devise :omniauthable, omniauth_providers: [:facebook, :google_oauth2]
 
+  # skip keeps secrets out of versions.object, which stores every other column
+  has_paper_trail on: %i[update destroy],
+                  only: [:role],
+                  skip: %i[encrypted_password reset_password_token confirmation_token phone_confirmation_token
+                           current_sign_in_ip last_sign_in_ip]
+
   enum :role, { :user => 0, :admin => 1 }
   enum :pref_distance_unit, { :miles => 0, :kilometers => 1 }
   enum :pref_elevation_unit, { :feet => 0, :meters => 1 }

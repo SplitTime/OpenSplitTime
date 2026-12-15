@@ -5,14 +5,16 @@ class LotteryEntrant < ApplicationRecord
   include Delegable
   include CapitalizeAttributes
 
+  has_paper_trail
+
   belongs_to :person, optional: true
   belongs_to :division, class_name: "LotteryDivision", foreign_key: "lottery_division_id", touch: true
   has_many :tickets, class_name: "LotteryTicket", dependent: :destroy
   has_many :historical_facts, ->(entrant) { where(organization: entrant.organization) }, through: :person
   has_one :lottery, through: :division
   has_one :organization, through: :lottery
-  has_one :division_ranking, class_name: "Lotteries::DivisionRanking"
-  has_one :service_detail, class_name: "Lotteries::EntrantServiceDetail"
+  has_one :division_ranking, class_name: "Lotteries::DivisionRanking", dependent: nil
+  has_one :service_detail, class_name: "Lotteries::EntrantServiceDetail", dependent: nil
 
   strip_attributes collapse_spaces: true
   capitalize_attributes :first_name, :last_name, :city
@@ -20,39 +22,44 @@ class LotteryEntrant < ApplicationRecord
   scope :belonging_to_user, ->(user) { where(email: user.email).or(where.not(person: nil).where(person: user.avatar)) }
   scope :accepted, -> { joins(:division_ranking).where(lotteries_division_rankings: { draw_status: :accepted }) }
   scope :waitlisted, -> { joins(:division_ranking).where(lotteries_division_rankings: { draw_status: :waitlisted }) }
-  scope :drawn_beyond_waitlist, -> { joins(:division_ranking).where(lotteries_division_rankings: { draw_status: :drawn_beyond_waitlist }) }
+  scope :drawn_beyond_waitlist, lambda {
+    joins(:division_ranking).where(lotteries_division_rankings: { draw_status: :drawn_beyond_waitlist })
+  }
   scope :not_drawn, -> { where(drawn_at: nil) }
   scope :drawn, -> { where.not(drawn_at: nil) }
   scope :not_withdrawn, -> { where(withdrawn: [false, nil]) }
   scope :withdrawn, -> { where(withdrawn: true) }
 
-  scope :having_mismatched_tickets, -> do
+  scope :having_mismatched_tickets, lambda {
     from(left_joins(:tickets)
       .select("lottery_entrants.*, COUNT(lottery_tickets.id) AS generated_tickets_count")
       .group("lottery_entrants.id")
       .having("COUNT(lottery_tickets.id) != lottery_entrants.number_of_tickets"), :lottery_entrants)
-  end
+  }
 
-  scope :pending_completed_form_review, -> do
+  scope :pending_completed_form_review, lambda {
     joins(service_detail: :completed_form_attachment)
       .not_withdrawn
       .where(lotteries_entrant_service_details: { form_accepted_at: nil, form_rejected_at: nil })
-  end
+  }
   scope :ordered, -> { joins(:division_ranking).order("lotteries_division_rankings.division_rank") }
-  scope :ordered_for_export, -> { with_division_name.order("division_name, last_name") }
+  scope :ordered_for_export, -> { with_division_name.order(:division_name, :last_name) }
   scope :pre_selected, -> { where(pre_selected: true) }
-  scope :with_division_name, -> { from(select("lottery_entrants.*, lottery_divisions.name as division_name").joins(:division), :lottery_entrants) }
+  scope :with_division_name, lambda {
+    from(select("lottery_entrants.*, lottery_divisions.name as division_name").joins(:division), :lottery_entrants)
+  }
   scope :with_policy_scope_attributes, lambda {
-    from(select("lottery_entrants.*, organizations.concealed, organizations.id as organization_id").joins(division: { lottery: :organization }), :lottery_entrants)
+    from(select("lottery_entrants.*, organizations.concealed, organizations.id as organization_id")
+           .joins(division: { lottery: :organization }), :lottery_entrants)
   }
 
-  validates_presence_of :first_name, :last_name, :gender, :number_of_tickets
+  validates :first_name, :last_name, :gender, :number_of_tickets, presence: true
   validates_with ::LotteryEntrantUniqueValidator
 
   # @param [String] param
   # @return [ActiveRecord::Relation<LotteryEntrant>]
   def self.search(param)
-    return all unless param.present?
+    return all if param.blank?
     return none unless param.size > 2
 
     search_names_and_locations(param)

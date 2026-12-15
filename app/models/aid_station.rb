@@ -1,6 +1,8 @@
 class AidStation < ApplicationRecord
   include UrlAccessible
 
+  has_paper_trail
+
   belongs_to :event, touch: true
   belongs_to :split
   has_many :gating_location_events_as_gating, class_name: "GatingLocationEvent", foreign_key: :gating_aid_station_id,

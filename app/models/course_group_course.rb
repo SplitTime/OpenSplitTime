@@ -1,6 +1,6 @@
 class CourseGroupCourse < ApplicationRecord
+  has_paper_trail
+
   belongs_to :course_group
   belongs_to :course
-
-  validates_presence_of :course_group, :course
 end

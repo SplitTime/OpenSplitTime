@@ -4,13 +4,14 @@ class ResultsCategory < ApplicationRecord
   INF = 1.0 / 0
 
   friendly_id :organization_genders_ages, use: [:sequentially_slugged, :history]
+  has_paper_trail
 
   belongs_to :organization, optional: true
   has_many :template_categories, dependent: :destroy, class_name: "ResultsTemplateCategory"
   has_many :templates, through: :template_categories, class_name: "ResultsTemplate"
 
-  validates_presence_of :name
-  validates_uniqueness_of :name, scope: :organization
+  validates :name, presence: true
+  validates :name, uniqueness: { scope: :organization } # rubocop:disable Rails/UniqueValidationWithoutIndex
   validate :gender_present?
 
   attr_accessor :efforts
@@ -23,12 +24,12 @@ class ResultsCategory < ApplicationRecord
   attribute :fixed_position, :boolean
 
   def self.invalid_category(attributes = {})
-    standard_attributes = {name: "Invalid Efforts", male: true, female: true, invalid_efforts: true}
+    standard_attributes = { name: "Invalid Efforts", male: true, female: true, invalid_efforts: true }
     new(standard_attributes.merge(attributes))
   end
 
   def best_performance
-    return "0" unless efforts.present?
+    return "0" if efforts.blank?
 
     efforts.first.overall_performance
   end
@@ -56,12 +57,12 @@ class ResultsCategory < ApplicationRecord
   def age_description
     if all_ages?
       "all ages"
-    elsif age_range.begin == 0
+    elsif age_range.begin.zero?
       "up to #{high_age}"
     elsif age_range.end == INF
       "#{low_age} and up"
     elsif low_age == high_age
-      "#{low_age}"
+      low_age.to_s
     else
       "#{low_age} to #{high_age}"
     end

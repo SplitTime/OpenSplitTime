@@ -1,4 +1,6 @@
 class LotteryDraw < ApplicationRecord
+  has_paper_trail
+
   belongs_to :division, class_name: "LotteryDivision", foreign_key: :lottery_division_id, touch: true
   belongs_to :ticket, class_name: "LotteryTicket", foreign_key: :lottery_ticket_id
   has_one :lottery, through: :division

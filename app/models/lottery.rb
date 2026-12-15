@@ -5,10 +5,13 @@ class Lottery < ApplicationRecord
   include CapitalizeAttributes
   include Partnerable
 
+  has_paper_trail
+
   belongs_to :organization
   has_many :divisions, class_name: "LotteryDivision", dependent: :destroy
   has_many :entrants, through: :divisions
-  has_many :entrant_service_details, through: :entrants, class_name: "Lotteries::EntrantServiceDetail", source: :service_detail
+  has_many :entrant_service_details, through: :entrants, class_name: "Lotteries::EntrantServiceDetail",
+                                     source: :service_detail
   has_many :tickets, class_name: "LotteryTicket", dependent: :destroy
   has_many :simulation_runs, class_name: "LotterySimulationRun", dependent: :destroy
 
@@ -19,10 +22,10 @@ class Lottery < ApplicationRecord
   friendly_id :name, use: [:slugged, :history]
 
   attribute :concealed, default: -> { true }
-  enum :status, [:preview, :live, :finished], default: :preview
+  enum :status, { :preview => 0, :live => 1, :finished => 2 }, default: :preview
 
-  validates_presence_of :name, :scheduled_start_date
-  validates_uniqueness_of :name, case_sensitive: false, scope: :organization
+  validates :name, :scheduled_start_date, presence: true
+  validates :name, uniqueness: { case_sensitive: false, scope: :organization } # rubocop:disable Rails/UniqueValidationWithoutIndex
   validates :service_form,
             content_type: { in: %w[application/pdf], message: "must be a pdf file" },
             size: { less_than: 2.megabytes, message: "must be less than 2 MB" }
@@ -66,7 +69,9 @@ class Lottery < ApplicationRecord
     tickets.delete_all
 
     sql = LotteryTicketQuery.insert_lottery_tickets
-    sanitized_sql = ActiveRecord::Base.sanitize_sql([sql, { lottery_id: id, beginning_reference_number: beginning_reference_number }])
+    sanitized_sql = ActiveRecord::Base.sanitize_sql([sql,
+                                                     { lottery_id: id,
+                                                       beginning_reference_number: beginning_reference_number }])
     ActiveRecord::Base.connection.execute(sanitized_sql, "LotteryTicket Bulk Insert")
   end
 

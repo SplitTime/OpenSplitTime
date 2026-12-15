@@ -155,6 +155,43 @@ RSpec.describe EnrichRawTimeRow do
       end
     end
 
+    context "with an in-only split" do
+      let(:event) { events(:ggd30_50k) }
+      let(:split) { course.splits.find_by(base_name: "Aid #1") }
+      let(:raw_time_1) { RawTime.new(event_group: event_group, bib_number: bib_number, entered_time: "08:00:00", split_name: base_name, sub_split_kind: "in", stopped_here: in_stop) }
+      let(:raw_time_2) { RawTime.new(event_group: event_group, bib_number: bib_number, entered_time: "08:05:00", split_name: base_name, sub_split_kind: "out", stopped_here: out_stop) }
+
+      context "when the stop is set on the in raw_time" do
+        let(:in_stop) { true }
+        let(:out_stop) { false }
+
+        it "leaves the stop on the in raw_time" do
+          result_row = subject.perform
+          expect(result_row.raw_times.map(&:stopped_here)).to eq([true, false])
+        end
+      end
+
+      context "when the stop is set on the out raw_time" do
+        let(:in_stop) { false }
+        let(:out_stop) { true }
+
+        it "moves the stop to the in raw_time" do
+          result_row = subject.perform
+          expect(result_row.raw_times.map(&:stopped_here)).to eq([true, false])
+        end
+      end
+
+      context "when only an out raw_time has time data" do
+        let(:raw_time_1) { build_stubbed(:raw_time, event_group: event_group, bib_number: bib_number, entered_time: nil, absolute_time: nil, split_name: base_name, sub_split_kind: "in", stopped_here: false) }
+        let(:out_stop) { true }
+
+        it "leaves the stop on the out raw_time" do
+          result_row = subject.perform
+          expect(result_row.raw_times.map(&:stopped_here)).to eq([false, true])
+        end
+      end
+    end
+
     context "with a multi-lap event group" do
       let(:event) { events(:rufa_2017_24h) }
       let(:split) { course.splits.find_by(base_name: "Finish") }

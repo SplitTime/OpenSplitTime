@@ -24,8 +24,17 @@ RSpec.describe Lotteries::SyncCalculations do
     before { lottery.update(calculation_class: "Hardrock2025") }
 
     context "when division names do not match" do
-      it "raises an error" do
-        expect { subject.perform! }.to raise_error ArgumentError, /Calculated division names were not all found/
+      it "raises a setup error naming the expected and existing divisions" do
+        expect { subject.perform! }.to raise_error(
+          described_class::SetupError,
+          "Calculated division names were not all found in the lottery. The calculation expects " \
+          "Female Finishers, Female Nevers, Male Finishers, and Male Nevers; " \
+          "the lottery's divisions are Fast People and Slow People."
+        )
+      end
+
+      it "is reported by setup_error without raising" do
+        expect(described_class.setup_error(lottery)).to start_with("Calculated division names were not all found")
       end
     end
 
@@ -54,6 +63,34 @@ RSpec.describe Lotteries::SyncCalculations do
 
         it "creates lottery entrants" do
           expect { subject.perform! }.to change(LotteryEntrant, :count).by(10)
+        end
+
+        it "has no setup error" do
+          expect(described_class.setup_error(lottery)).to be_nil
+        end
+
+        it "returns counts for the synced lottery" do
+          expected_tickets = Lotteries::Calculations::Hardrock2025.where(organization: organization).sum(:ticket_count)
+
+          expect(subject.perform!).to have_attributes(
+            entrants_count: 10,
+            tickets_count: expected_tickets,
+            added_count: 10,
+            removed_count: 0,
+          )
+        end
+
+        context "when saving an entrant fails partway through" do
+          let(:last_synced_person) do
+            Lotteries::Calculations::Hardrock2025.where(organization: organization).find_each.to_a.last.person
+          end
+
+          before { last_synced_person.update_column(:last_name, "") }
+
+          it "leaves the lottery's entrants unchanged" do
+            expect { subject.perform! }.to raise_error(ActiveRecord::RecordInvalid)
+              .and not_change(LotteryEntrant, :count)
+          end
         end
 
         context "when lottery entrants exist and have a matching person_id" do

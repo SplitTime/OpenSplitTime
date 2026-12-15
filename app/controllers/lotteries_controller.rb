@@ -71,13 +71,16 @@ class LotteriesController < ApplicationController
 
   # POST /organizations/:organization_id/lotteries/:id/sync_calculations
   def sync_calculations
-    if @lottery.calculation_class?
-      Lotteries::SyncCalculationsJob.perform_later(@lottery, current_user: current_user)
-      redirect_to setup_organization_lottery_path(@organization, @lottery), notice: "Sync in progress"
+    setup_error = Lotteries::SyncCalculations.setup_error(@lottery)
+
+    if setup_error
+      flash[:danger] = "Sync could not start: #{setup_error}"
     else
-      redirect_to setup_organization_lottery_path(@organization, @lottery),
-                  alert: "Lottery does not have a calculations_class"
+      Lotteries::SyncCalculationsJob.perform_later(@lottery, current_user: current_user)
+      flash[:success] = "Sync in progress. This page will show a message when it finishes."
     end
+
+    redirect_to setup_organization_lottery_path(@organization, @lottery)
   end
 
   # GET /organizations/:organization_id/lotteries/:id/draw_tickets

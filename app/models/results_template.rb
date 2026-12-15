@@ -1,19 +1,21 @@
 class ResultsTemplate < ApplicationRecord
   extend FriendlyId
 
-  enum :aggregation_method, [:inclusive, :strict]
+  enum :aggregation_method, { :inclusive => 0, :strict => 1 }
   friendly_id :name, use: [:slugged, :history]
+  has_paper_trail
 
   belongs_to :organization, optional: true
-  has_many :template_categories, -> { order(position: :asc) }, dependent: :destroy, class_name: "ResultsTemplateCategory"
+  has_many :template_categories, -> { order(position: :asc) },
+           dependent: :destroy, class_name: "ResultsTemplateCategory"
   has_many :categories, through: :template_categories, class_name: "ResultsCategory"
 
   scope :standard, lambda {
                      select("results_templates.*, count(results_categories.id) as category_count")
-                         .joins(:categories).where(organization: nil).group(:id).order("category_count")
+                       .joins(:categories).where(organization: nil).group(:id).order(:category_count)
                    }
 
-  validates_presence_of :name, :aggregation_method
+  validates :name, :aggregation_method, presence: true
 
   # @return [ResultsTemplate]
   def self.default
@@ -32,7 +34,7 @@ class ResultsTemplate < ApplicationRecord
 
   # @return [Boolean]
   def includes_nonbinary?
-    categories.where(nonbinary: true).exists?
+    categories.exists?(nonbinary: true)
   end
 
   private

@@ -2,6 +2,8 @@ class LotteryDivision < ApplicationRecord
   include Delegable
   include CapitalizeAttributes
 
+  has_paper_trail
+
   belongs_to :lottery, touch: true
   has_many :draws, class_name: "LotteryDraw", dependent: :destroy
   has_many :entrants, class_name: "LotteryEntrant", dependent: :destroy
@@ -10,12 +12,13 @@ class LotteryDivision < ApplicationRecord
   strip_attributes collapse_spaces: true
   capitalize_attributes :name
 
-  validates_presence_of :maximum_entries, :name
-  validates_uniqueness_of :name, case_sensitive: false, scope: :lottery
+  validates :maximum_entries, :name, presence: true
+  validates :name, uniqueness: { case_sensitive: false, scope: :lottery } # rubocop:disable Rails/UniqueValidationWithoutIndex
 
   scope :ordered_by_name, -> { order(:name) }
   scope :with_policy_scope_attributes, lambda {
-    from(select("lottery_divisions.*, organizations.concealed, organizations.id as organization_id").joins(lottery: :organization), :lottery_divisions)
+    from(select("lottery_divisions.*, organizations.concealed, organizations.id as organization_id")
+           .joins(lottery: :organization), :lottery_divisions)
   }
 
   delegate :organization, to: :lottery
@@ -38,7 +41,10 @@ class LotteryDivision < ApplicationRecord
     # Start with LotteryTicket.where(lottery_division_id: id) instead of using tickets.where(...).
     # Starting with #tickets results in a query that relies on lottery_entrants.lottery_division_id,
     # which doesn't take advantage of the index on lottery_tickets (lottery_division_id, reference_number)
-    eligible_tickets = LotteryTicket.joins(:entrant).where(lottery_tickets: { lottery_division_id: id }, lottery_entrants: { drawn_at: nil, withdrawn: false })
+    eligible_tickets = LotteryTicket.joins(:entrant).where(lottery_tickets: { lottery_division_id: id },
+                                                           lottery_entrants: {
+                                                             drawn_at: nil, withdrawn: false
+                                                           })
     selected_ticket_index = rand(eligible_tickets.count)
     selected_ticket = eligible_tickets.ordered_by_reference_number.offset(selected_ticket_index).first
 

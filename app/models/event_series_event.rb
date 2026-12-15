@@ -1,6 +1,6 @@
 class EventSeriesEvent < ApplicationRecord
-  belongs_to :event_series, optional: false
-  belongs_to :event, optional: false
+  has_paper_trail
 
-  validates_presence_of :event_series, :event
+  belongs_to :event_series
+  belongs_to :event
 end

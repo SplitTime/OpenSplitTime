@@ -1,4 +1,6 @@
 class GatingLocationEvent < ApplicationRecord
+  has_paper_trail
+
   belongs_to :gating_location
   belongs_to :event
   belongs_to :gating_aid_station, class_name: "AidStation"

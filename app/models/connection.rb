@@ -1,4 +1,6 @@
 class Connection < ApplicationRecord
+  has_paper_trail
+
   belongs_to :destination, polymorphic: true
 
   attribute :source_name, :string

@@ -26,6 +26,20 @@ RSpec.describe Lotteries::DrawAllTicketsJob do
       expect { perform_enqueued_jobs { job } }.to(change { division.draws.count })
       expect(division.full? || division.all_entrants_drawn?).to eq(true)
     end
+
+    context "when a current user is given", :versioning do
+      subject(:job) { described_class.perform_later(division, current_user: user) }
+
+      let(:user) { users(:admin_user) }
+
+      it "records the user as whodunnit on the draws" do
+        perform_enqueued_jobs { job }
+
+        whodunnits = PaperTrail::Version.where(item_type: "LotteryDraw", event: "create").pluck(:whodunnit)
+        expect(whodunnits).to be_present
+        expect(whodunnits).to all(eq(user.id.to_s))
+      end
+    end
   end
 
   context "when the division is already full" do

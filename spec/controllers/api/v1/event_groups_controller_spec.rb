@@ -457,6 +457,40 @@ RSpec.describe Api::V1::EventGroupsController do
           end
         end
       end
+
+      context "when the same batch is posted twice with the documented unique_key" do
+        via_login_and_jwt do
+          let(:unique_key) { %w[source bib_number split_name bitkey entered_time] }
+
+          it "creates no new raw_times and enqueues no processing job on the resend" do
+            post :import, params: request_params
+            expect(response.status).to eq(201)
+
+            allow(ProcessImportedRawTimesJob).to receive(:perform_later)
+
+            expect { make_request }.not_to change(RawTime, :count)
+            expect(response.status).to eq(201)
+            expect(response.parsed_body["data"]).to eq([])
+            expect(ProcessImportedRawTimesJob).not_to have_received(:perform_later)
+          end
+
+          context "when a resent raw_time differs in a field outside the unique_key" do
+            let(:resent_data) do
+              data.map(&:deep_dup).tap { |records| records.first[:attributes][:stoppedHere] = "true" }
+            end
+
+            it "updates the stored raw_time instead of creating a new one" do
+              post :import, params: request_params
+              raw_time = RawTime.last(2).first
+              expect(raw_time.stopped_here).to be(false)
+
+              expect { post :import, params: request_params.merge(data: resent_data) }.not_to change(RawTime, :count)
+              expect(response.status).to eq(201)
+              expect(raw_time.reload.stopped_here).to be(true)
+            end
+          end
+        end
+      end
     end
   end
 

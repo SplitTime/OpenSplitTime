@@ -175,16 +175,22 @@ The body of your POST should look something like this:
     }
   ],
   "data_format": "jsonapi_batch",
+  "unique_key": ["source", "bib_number", "split_name", "bitkey", "entered_time"],
   "limited_response": "true"
 }
 ```
 
 ## Attributes
 
+The `data_format` field must be set to `"jsonapi_batch"`.
+
+The `unique_key` field is optional but strongly recommended. It is an array of attribute names that together identify
+a raw time. When it is present, OpenSplitTime looks for an existing raw time in the Event Group with the same values
+for those attributes before saving, so posting the same raw time twice does not create a duplicate. See
+[Safe Retries with unique_key](#safe-retries-with-unique_key) below.
+
 The `limited_response` field is optional. If set to `"true"`, the response
 will include no body. Otherwise, the response will include a body with the posted Raw Time records.
-
-The `data_format` field must be set to `"jsonapi_batch"`.
 
 For the attributes, the following rules apply:
 
@@ -197,4 +203,39 @@ For the attributes, the following rules apply:
 | `split_name` | Yes | Must be a string. Must exactly match the name of a split that is used in the Event Group. |
 | `bib_number` | Yes | Must be a string. This should match the bib number of an existing participant in the Event Group, but any number will be accepted. May include only digits 0-9 or `"*"`. |
 | `stopped_here` | No | Must be one of `"true"` or `"false"`. |
+
+## Safe Retries with unique_key
+
+Connections drop, and a device often cannot tell whether a batch it sent was received. Posting with a `unique_key`
+makes it safe to send that batch again.
+
+For raw times, we recommend this `unique_key`:
+
+```json
+"unique_key": ["source", "bib_number", "split_name", "bitkey", "entered_time"]
+```
+
+The Event Group is always added to the key, so a lookup never matches raw times in another Event Group.
+
+The lookup runs against the columns OpenSplitTime stores, not against the attributes you post. Use `bitkey` in the
+key, not `sub_split_kind`: OpenSplitTime converts `sub_split_kind` into a stored `bitkey` when it saves the raw time,
+so `bitkey` is the column the lookup can match. You still send `sub_split_kind` in each record's attributes, as shown
+above. If any attribute named in the key is missing or blank on a record, that record is saved as a new raw time.
+
+When you resend a batch, each raw time in it is handled like this:
+
+- **No stored raw time matches the key.** OpenSplitTime saves it as a new raw time.
+- **A stored raw time matches the key, and every other posted attribute is the same.** OpenSplitTime does nothing
+  with it. It is not saved again and is not processed again, and it does not appear in the response body.
+- **A stored raw time matches the key, but another posted attribute differs** (for example, `stopped_here` or
+  `with_pacer`). OpenSplitTime overwrites the stored raw time with the posted values and processes it again, as if it
+  were new. This overwrites any edits made in OpenSplitTime to the fields included in your payload.
+
+Because of that last case, when you retry, resend the original batch exactly as you first sent it. Do not rebuild it
+from your device's current data. A rebuilt batch can differ from the original in small ways, such as a corrected
+flag or a time in a different format. If a field outside the key differs, the stored raw time is overwritten, which
+can undo corrections made in OpenSplitTime. If a field in the key differs, such as an `entered_time` with a different
+format, no stored raw time matches and a duplicate is created.
+
+Without a `unique_key`, every post creates new raw times, and resending a batch creates duplicates.
 

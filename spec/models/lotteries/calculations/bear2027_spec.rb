@@ -45,10 +45,10 @@ RSpec.describe Lotteries::Calculations::Bear2027 do
     expect(calculation_for(:bad_finish).ticket_count).to eq(2)
   end
 
-  it "places everyone in the Full Pool division and keeps the 2026 external id" do
+  it "places everyone in the General Lottery division and keeps the 2026 external id" do
     calculation = calculation_for(:series_finisher)
 
-    expect(calculation.division).to eq("Full Pool")
+    expect(calculation.division).to eq("General Lottery")
     expect(calculation.external_id).to eq("900006")
   end
 end

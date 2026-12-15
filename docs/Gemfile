@@ -5,6 +5,9 @@ source "https://rubygems.org"
 gem "jekyll", "~> 4.3"
 gem "just-the-docs"
 
+# liquid 4 requires bigdecimal without declaring it, and it left the default gems in Ruby 3.4
+gem "bigdecimal"
+
 # Jekyll plugins
 group :jekyll_plugins do
   gem "jekyll-sitemap"

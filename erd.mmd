@@ -48,6 +48,14 @@ erDiagram
 		datetime received_at
 		string sns_message_id
 	}
+	ApiToken {
+		datetime expires_at
+		datetime last_used_at
+		string name
+		datetime revoked_at
+		string scopes
+		string token_digest
+	}
 	AsyncTask {
 		string context_key
 		string description
@@ -716,6 +724,8 @@ erDiagram
 	Effort ||--}o ProjectionAssessment : ""
 	Lottery ||--}o LotteryDivisionTicketStat : ""
 	User ||--}o Credential : ""
+	User ||--}o ApiToken : ""
+	EventGroup o|--}o ApiToken : ""
 	Course ||--}o BestEffortSegment : ""
 	Effort ||--}o BestEffortSegment : ""
 	Person ||--}o BestEffortSegment : ""

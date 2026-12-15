@@ -15,6 +15,11 @@
       <li class="nav-item border-sidebar w-100 mb-3 <%= action_name == "credentials" ? "active" : nil %>">
         <%= render "shared/sidebar_item", title: "Credentials", icon: "key", link: user_settings_credentials_path %>
       </li>
+      <% if policy(::ApiToken).index? %>
+        <li class="nav-item border-sidebar w-100 mb-3 <%= controller_name == "api_tokens" ? "active" : nil %>">
+          <%= render "shared/sidebar_item", title: "API Tokens", icon: "code", link: user_settings_api_tokens_path %>
+        </li>
+      <% end %>
     </ul>
   </div>
 </div>

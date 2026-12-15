@@ -1,0 +1,36 @@
+<%# locals: (api_token:) -%>
+
+<%= form_with(model: api_token, url: user_settings_api_tokens_path, scope: :api_token, data: { controller: "form-disable-submit" }) do |f| %>
+  <% if api_token.errors.any? %>
+    <div id="error_explanation" class="alert alert-danger">
+      <ul class="mb-0">
+        <% api_token.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="mb-3">
+    <%= f.label :name, "Name", class: "form-label" %>
+    <%= f.text_field :name, class: "form-control", maxlength: 100, placeholder: "e.g. Claude Code on my laptop" %>
+  </div>
+
+  <div class="mb-3">
+    <%= f.label :expires_in, "Expires after", class: "form-label" %>
+    <%= f.select :expires_in,
+                 ::ApiToken::EXPIRY_CHOICES.keys.map { |code| [t("user_settings.api_tokens.expiry_choices.#{code}"), code] },
+                 {},
+                 class: "form-select" %>
+  </div>
+
+  <div class="mb-3">
+    <%= f.label :access, "Access", class: "form-label" %>
+    <%= f.select :access,
+                 ::ApiToken::ACCESS_CHOICES.keys.map { |code| [t("user_settings.api_tokens.access_choices.#{code}"), code] },
+                 {},
+                 class: "form-select" %>
+  </div>
+
+  <%= f.submit "Create Token", class: "btn btn-primary" %>
+<% end %>

@@ -1,0 +1,9 @@
+<%# locals: (api_token:) -%>
+
+<%# data-turbo-temporary keeps the token out of the snapshot Turbo saves for the Back button. %>
+<div class="alert alert-success mb-4" role="alert" id="created_api_token" data-turbo-temporary>
+  <h5 class="alert-heading">Created "<%= api_token.name %>"</h5>
+  <p><%= t("user_settings.api_tokens.created_token.copy_now") %></p>
+  <%= render partial: "shared/copyable_field",
+             locals: { label: "Your new token", value: api_token.plaintext_token, field_id: "created_api_token_value" } %>
+</div>

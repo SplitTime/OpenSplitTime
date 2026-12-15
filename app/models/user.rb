@@ -28,6 +28,7 @@ class User < ApplicationRecord
   has_many :export_jobs, dependent: :destroy
   has_many :import_jobs, dependent: :destroy
   has_many :credentials, dependent: :destroy
+  has_many :api_tokens, dependent: :destroy
   has_many_attached :exports
   has_one :avatar, class_name: "Person", dependent: :nullify
   alias_attribute :sms, :phone

@@ -1,0 +1,22 @@
+admin_laptop:
+  user: admin_user
+  name: Admin laptop
+  token_digest: <%= OpenSSL::Digest::SHA256.hexdigest("ost_adminLaptopFixtureToken") %>
+  scopes: ["read"]
+  created_at: <%= 2.days.ago.to_fs(:db) %>
+  updated_at: <%= 2.days.ago.to_fs(:db) %>
+
+admin_revoked:
+  user: admin_user
+  name: Old admin token
+  token_digest: <%= OpenSSL::Digest::SHA256.hexdigest("ost_adminRevokedFixtureToken") %>
+  scopes: ["read", "write"]
+  revoked_at: <%= 1.hour.ago.to_fs(:db) %>
+  created_at: <%= 1.hour.ago.to_fs(:db) %>
+  updated_at: <%= 1.hour.ago.to_fs(:db) %>
+
+third_user_laptop:
+  user: third_user
+  name: Third user laptop
+  token_digest: <%= OpenSSL::Digest::SHA256.hexdigest("ost_thirdUserFixtureToken") %>
+  scopes: ["read"]

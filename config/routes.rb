@@ -62,6 +62,10 @@ Rails.application.routes.draw do
     get :credentials_new_service
     get :sms_messaging
     put :update
+
+    resources :api_tokens, only: [:index, :create] do
+      patch :revoke, on: :member
+    end
   end
 
   devise_for :users, controllers: {

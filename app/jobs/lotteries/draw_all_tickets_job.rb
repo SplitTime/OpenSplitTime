@@ -2,7 +2,9 @@ module Lotteries
   class DrawAllTicketsJob < ApplicationJob
     queue_as :default
 
-    def perform(division)
+    def perform(division, current_user: nil)
+      set_current_user(current_user: current_user)
+
       loop do
         break if division.full? || division.all_entrants_drawn?
 

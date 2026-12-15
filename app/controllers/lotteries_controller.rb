@@ -167,7 +167,7 @@ class LotteriesController < ApplicationController
   # POST /organizations/:organization_id/lotteries/:id/draw_all
   def draw_all
     division = @lottery.divisions.find(params[:division_id])
-    Lotteries::DrawAllTicketsJob.perform_later(division)
+    Lotteries::DrawAllTicketsJob.perform_later(division, current_user: current_user)
 
     redirect_to draw_tickets_organization_lottery_path(@organization, @lottery),
                 notice: "Drawing all remaining tickets for #{division.name}..."

@@ -54,7 +54,6 @@ gem "pundit"
 gem "ruby-vips"
 gem "scenic", ">= 1.5.4"
 gem "scout_apm"
-gem "scout_apm_logging"
 gem "shortener"
 gem "sitemap_generator"
 gem "smarter_csv", require: false

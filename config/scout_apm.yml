@@ -10,8 +10,6 @@ common: &defaults
   # - Default: 'info'
   # - Valid Options: debug, info, warn, error
   log_level: info
-  logs_monitor: true
-  logs_ingest_key: <%= ::OstConfig.scout_apm_logs_ingest_key %>
 
   # use_prepend: Use the newer `prepend` instrumentation method. In some cases, gems
   #              that use `alias_method` can conflict with gems that use `prepend`.
@@ -48,13 +46,11 @@ production:
 development:
   <<: *defaults
   monitor: false
-  logs_monitor: false
   errors_enabled: false
 
 test:
   <<: *defaults
   monitor: false
-  logs_monitor: false
   errors_enabled: false
 
 staging:

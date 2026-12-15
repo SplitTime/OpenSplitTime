@@ -5,6 +5,8 @@ module Oauth
   module McpResource
     PATH = "/mcp".freeze
     PRODUCTION_HOSTS = %w[www.opensplittime.org opensplittime.org].freeze
+    # Hosts /mcp answers on besides loopback, which the MCP transport always allows.
+    SERVED_HOSTS = [*PRODUCTION_HOSTS, "staging.opensplittime.org"].freeze
 
     # @param request [ActionDispatch::Request]
     # @return [String] the MCP endpoint on the host the request arrived at

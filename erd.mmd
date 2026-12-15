@@ -405,6 +405,24 @@ erDiagram
 		string subject
 		string topic_resource_key
 	}
+	OauthAccessToken {
+		integer expires_in
+		string previous_refresh_token
+		string refresh_token
+		integer resource_owner_id
+		datetime revoked_at
+		string scopes
+		string token
+	}
+	OauthApplication {
+		boolean confidential
+		datetime metadata_fetched_at
+		string name
+		text redirect_uri
+		string scopes
+		string secret
+		string uid
+	}
 	Organization {
 		boolean concealed
 		text description

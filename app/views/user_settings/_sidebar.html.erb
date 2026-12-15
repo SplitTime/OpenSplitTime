@@ -19,6 +19,9 @@
         <li class="nav-item border-sidebar w-100 mb-3 <%= controller_name == "api_tokens" ? "active" : nil %>">
           <%= render "shared/sidebar_item", title: "API Tokens", icon: "code", link: user_settings_api_tokens_path %>
         </li>
+        <li class="nav-item border-sidebar w-100 mb-3 <%= controller_name == "connected_apps" ? "active" : nil %>">
+          <%= render "shared/sidebar_item", title: "Connected Apps", icon: "plug", link: user_settings_connected_apps_path %>
+        </li>
       <% end %>
     </ul>
   </div>

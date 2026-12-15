@@ -30,6 +30,12 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  doorkeeper:
+    scopes:
+      read: "See OpenSplitTime information, as your account allows."
+      write: "Make changes in OpenSplitTime, as your account allows. It will show you each change before saving it."
+      offline_access: "Stay connected until you disconnect it, or until it goes unused for 30 days."
+
   nicknames:
     england: "GB"
     scotland: "GB"

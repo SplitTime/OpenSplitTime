@@ -120,7 +120,20 @@ en:
     phone:
       hint: "US or Canada mobile number only"
 
+  oauth:
+    authorizations:
+      new:
+        loopback_warning: "This connection finishes on your own computer, as Claude Code does. Allow it only if you just started connecting from an app you trust: any program on this computer could be waiting for the reply."
+        shared_link_warning: "Only allow this if you started connecting just now, from your own %{client_name} account. If someone sent you this link, choose Deny: allowing it could connect their account to yours."
+
+  users:
+    sessions:
+      oauth_sign_in_required: "Log in to finish connecting an app to OpenSplitTime."
+
   user_settings:
+    connected_apps:
+      index:
+        intro: "Apps you've allowed to use OpenSplitTime as you by signing in, such as Claude. Disconnecting one ends its access at once; it has to ask you again to reconnect."
     api_tokens:
       access_choices:
         read: "Read only"

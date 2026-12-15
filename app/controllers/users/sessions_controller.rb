@@ -2,6 +2,7 @@ module Users
   class SessionsController < Devise::SessionsController
     REASON_ALERTS = {
       "subscribe" => "subscriptions.toggle.sign_in_required",
+      "oauth" => "users.sessions.oauth_sign_in_required",
     }.freeze
 
     SUBSCRIBE_GID_PURPOSE = "subscribe_after_signin".freeze
@@ -59,6 +60,7 @@ module Users
     #    fired). Same as no intent at all.
     def post_signin_streams
       navbar_stream = turbo_stream.replace("ost_navbar", partial: "layouts/navigation")
+      return navbar_stream + visit_stream(stored_location_for(:user)) if pending_oauth_authorization_path
       return navbar_stream unless subscribe_intent_present?
 
       subscribable = pending_subscribable

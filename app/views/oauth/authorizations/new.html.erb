@@ -1,0 +1,71 @@
+<%# The forms skip Turbo: Allow and Deny answer with a redirect to the client's own
+    site, which a Turbo fetch would try to follow across origins and the browser would block. %>
+<% content_for :title do %>
+  <% "OpenSplitTime: Connect an App" %>
+<% end %>
+
+<% client = @pre_auth.client.application %>
+<% redirect_uri = URI.parse(@pre_auth.redirect_uri) %>
+
+<article class="ost-article container">
+  <div class="d-flex justify-content-center">
+    <div class="card mt-4 w-100" style="max-width: 640px;">
+      <div class="card-header">
+        <h4 class="card-title fw-bold mt-1">Connect <%= client.name %> to OpenSplitTime?</h4>
+      </div>
+      <div class="card-body">
+        <p>
+          <strong><%= client.name %></strong> is asking to use OpenSplitTime as you,
+          <strong><%= current_user.full_name %></strong>.
+        </p>
+
+        <p class="mb-1">It will be able to:</p>
+        <ul>
+          <% ((::Doorkeeper.config.default_scopes.to_a | @pre_auth.scopes.to_a) - ["write"]).each do |scope| %>
+            <li><%= t("doorkeeper.scopes.#{scope}") %></li>
+          <% end %>
+        </ul>
+
+        <p>After you choose, you'll be sent to <strong><%= redirect_uri.host %></strong>.</p>
+
+        <% if OauthApplication.loopback_redirect?(redirect_uri) %>
+          <div class="alert alert-warning">
+            <%= fa_icon("triangle-exclamation") %>
+            <%= t(".loopback_warning") %>
+          </div>
+        <% else %>
+          <div class="alert alert-info">
+            <%= fa_icon("circle-info") %>
+            <%= t(".shared_link_warning", client_name: client.name) %>
+          </div>
+        <% end %>
+
+        <p class="text-body-secondary small">
+          You can disconnect it at any time under
+          <%= link_to "User Settings > Connected Apps", user_settings_connected_apps_path, target: "_blank", rel: "noopener" %>.
+        </p>
+
+        <%# The checkbox sits above both buttons but belongs to the Allow form, through its form attribute. %>
+        <div class="form-check mb-3">
+          <%= check_box_tag :allow_write, "1", @pre_auth.scopes.exists?("write"), form: "allow_form", class: "form-check-input" %>
+          <%= label_tag :allow_write, class: "form-check-label" do %>
+            <%= fa_icon("pen-to-square") %>
+            Also let it <%= t("doorkeeper.scopes.write").sub(/\A./, &:downcase) %>
+            Leave this unticked to keep it read only.
+          <% end %>
+        </div>
+
+        <div class="d-flex gap-2">
+          <%= form_tag oauth_authorization_path, method: :post, id: "allow_form", data: { turbo: false } do %>
+            <%= render partial: "oauth/authorizations/pre_auth_fields", locals: { pre_auth: @pre_auth, resource: params[:resource] } %>
+            <%= submit_tag "Allow", class: "btn btn-primary" %>
+          <% end %>
+          <%= form_tag oauth_authorization_path, method: :delete, data: { turbo: false } do %>
+            <%= render partial: "oauth/authorizations/pre_auth_fields", locals: { pre_auth: @pre_auth, resource: params[:resource] } %>
+            <%= submit_tag "Deny", class: "btn btn-outline-secondary" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>

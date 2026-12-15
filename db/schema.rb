@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_024454) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_150004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -99,6 +99,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_024454) do
     t.index ["origination_number"], name: "index_analytics_sms_inbound_messages_on_origination_number"
     t.index ["received_at"], name: "index_analytics_sms_inbound_messages_on_received_at"
     t.index ["sns_message_id"], name: "index_analytics_sms_inbound_messages_on_sns_message_id", unique: true
+  end
+
+  create_table "api_tokens", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "event_group_id"
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "scopes", default: ["read"], null: false, array: true
+    t.datetime "last_used_at"
+    t.datetime "expires_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_group_id"], name: "index_api_tokens_on_event_group_id"
+    t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_api_tokens_on_user_id"
   end
 
   create_table "async_tasks", force: :cascade do |t|
@@ -575,6 +591,51 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_024454) do
     t.index ["effort_id"], name: "index_notifications_on_effort_id"
   end
 
+  create_table "oauth_access_grants", force: :cascade do |t|
+    t.integer "resource_owner_id", null: false
+    t.bigint "application_id", null: false
+    t.string "token", null: false
+    t.integer "expires_in", null: false
+    t.text "redirect_uri", null: false
+    t.string "scopes", default: "", null: false
+    t.string "code_challenge"
+    t.string "code_challenge_method"
+    t.datetime "created_at", null: false
+    t.datetime "revoked_at"
+    t.index ["application_id"], name: "index_oauth_access_grants_on_application_id"
+    t.index ["resource_owner_id"], name: "index_oauth_access_grants_on_resource_owner_id"
+    t.index ["token"], name: "index_oauth_access_grants_on_token", unique: true
+  end
+
+  create_table "oauth_access_tokens", force: :cascade do |t|
+    t.integer "resource_owner_id"
+    t.bigint "application_id", null: false
+    t.string "token", null: false
+    t.string "refresh_token"
+    t.integer "expires_in"
+    t.string "scopes"
+    t.datetime "created_at", null: false
+    t.datetime "revoked_at"
+    t.string "previous_refresh_token", default: "", null: false
+    t.index ["application_id"], name: "index_oauth_access_tokens_on_application_id"
+    t.index ["refresh_token"], name: "index_oauth_access_tokens_on_refresh_token", unique: true
+    t.index ["resource_owner_id"], name: "index_oauth_access_tokens_on_resource_owner_id"
+    t.index ["token"], name: "index_oauth_access_tokens_on_token", unique: true
+  end
+
+  create_table "oauth_applications", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "uid", null: false
+    t.string "secret"
+    t.text "redirect_uri", null: false
+    t.string "scopes", default: "", null: false
+    t.boolean "confidential", default: true, null: false
+    t.datetime "metadata_fetched_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["uid"], name: "index_oauth_applications_on_uid", unique: true
+  end
+
   create_table "organizations", id: :serial, force: :cascade do |t|
     t.boolean "concealed", default: true
     t.datetime "created_at", precision: nil, null: false
@@ -1016,6 +1077,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_024454) do
   add_foreign_key "aid_stations", "events"
   add_foreign_key "aid_stations", "splits"
   add_foreign_key "analytics_file_downloads", "users"
+  add_foreign_key "api_tokens", "event_groups", on_delete: :cascade
+  add_foreign_key "api_tokens", "users", on_delete: :cascade
   add_foreign_key "course_group_courses", "course_groups"
   add_foreign_key "course_group_courses", "courses"
   add_foreign_key "course_groups", "organizations"
@@ -1056,6 +1119,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_024454) do
   add_foreign_key "lottery_tickets", "lottery_entrants"
   add_foreign_key "monetary_donations", "organizations"
   add_foreign_key "notifications", "efforts"
+  add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id", on_delete: :cascade
+  add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id", on_delete: :cascade
   add_foreign_key "people", "users"
   add_foreign_key "projection_assessment_runs", "events"
   add_foreign_key "projection_assessments", "efforts"

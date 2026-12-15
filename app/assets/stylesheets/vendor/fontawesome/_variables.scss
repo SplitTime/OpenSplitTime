@@ -63,6 +63,7 @@ $fa-var-long-arrow-right: \f178;
 $fa-var-arrow-up: \f062;
 $fa-var-arrow-up-long: \f176;
 $fa-var-long-arrow-up: \f176;
+$fa-var-asterisk: \2a;
 $fa-var-badge-check: \f336;
 $fa-var-calendar: \f133;
 $fa-var-calendar-check: \f274;
@@ -105,7 +106,14 @@ $fa-var-circle-xmark: \f057;
 $fa-var-times-circle: \f057;
 $fa-var-xmark-circle: \f057;
 $fa-var-clipboard-list-check: \f737;
+$fa-var-cloud-arrow-down: \f0ed;
+$fa-var-cloud-download: \f0ed;
+$fa-var-cloud-download-alt: \f0ed;
+$fa-var-cloud-arrow-up: \f0ee;
+$fa-var-cloud-upload: \f0ee;
+$fa-var-cloud-upload-alt: \f0ee;
 $fa-var-cloud-plus: \e35e;
+$fa-var-code: \f121;
 $fa-var-download: \f019;
 $fa-var-ellipsis: \f141;
 $fa-var-ellipsis-h: \f141;
@@ -130,6 +138,7 @@ $fa-var-hand: \f256;
 $fa-var-hand-paper: \f256;
 $fa-var-handshake: \f2b5;
 $fa-var-image: \f03e;
+$fa-var-key: \f084;
 $fa-var-link: \f0c1;
 $fa-var-chain: \f0c1;
 $fa-var-link-slash: \f127;
@@ -152,13 +161,20 @@ $fa-var-memo-circle-check: \e1d9;
 $fa-var-message-sms: \e1e5;
 $fa-var-minus: \f068;
 $fa-var-subtract: \f068;
+$fa-var-mobile-screen-button: \f3cd;
+$fa-var-mobile-alt: \f3cd;
 $fa-var-not-equal: \f53e;
+$fa-var-pen-to-square: \f044;
+$fa-var-edit: \f044;
 $fa-var-pencil: \f303;
 $fa-var-pencil-alt: \f303;
 $fa-var-people-group: \e533;
+$fa-var-plug: \f1e6;
 $fa-var-plug-circle-plus: \e55f;
 $fa-var-plus: \2b;
 $fa-var-add: \2b;
+$fa-var-rectangle-list: \f022;
+$fa-var-list-alt: \f022;
 $fa-var-right-from-bracket: \f2f5;
 $fa-var-sign-out-alt: \f2f5;
 $fa-var-right-to-bracket: \f2f6;
@@ -188,6 +204,7 @@ $fa-var-star-sharp-half: \e28c;
 $fa-var-star-sharp-half-stroke: \e28d;
 $fa-var-star-sharp-half-alt: \e28d;
 $fa-var-stopwatch: \f2f2;
+$fa-var-terminal: \f120;
 $fa-var-thumbs-down: \f165;
 $fa-var-thumbs-up: \f164;
 $fa-var-trash: \f1f8;
@@ -196,6 +213,7 @@ $fa-var-exclamation-triangle: \f071;
 $fa-var-warning: \f071;
 $fa-var-user: \f007;
 $fa-var-user-magnifying-glass: \e5c5;
+$fa-var-user-shield: \f505;
 $fa-var-xmark: \f00d;
 $fa-var-close: \f00d;
 $fa-var-multiply: \f00d;
@@ -219,6 +237,7 @@ $fa-icons: (
   "arrow-up": $fa-var-arrow-up,
   "arrow-up-long": $fa-var-arrow-up-long,
   "long-arrow-up": $fa-var-long-arrow-up,
+  "asterisk": $fa-var-asterisk,
   "badge-check": $fa-var-badge-check,
   "calendar": $fa-var-calendar,
   "calendar-check": $fa-var-calendar-check,
@@ -261,7 +280,14 @@ $fa-icons: (
   "times-circle": $fa-var-times-circle,
   "xmark-circle": $fa-var-xmark-circle,
   "clipboard-list-check": $fa-var-clipboard-list-check,
+  "cloud-arrow-down": $fa-var-cloud-arrow-down,
+  "cloud-download": $fa-var-cloud-download,
+  "cloud-download-alt": $fa-var-cloud-download-alt,
+  "cloud-arrow-up": $fa-var-cloud-arrow-up,
+  "cloud-upload": $fa-var-cloud-upload,
+  "cloud-upload-alt": $fa-var-cloud-upload-alt,
   "cloud-plus": $fa-var-cloud-plus,
+  "code": $fa-var-code,
   "download": $fa-var-download,
   "ellipsis": $fa-var-ellipsis,
   "ellipsis-h": $fa-var-ellipsis-h,
@@ -286,6 +312,7 @@ $fa-icons: (
   "hand-paper": $fa-var-hand-paper,
   "handshake": $fa-var-handshake,
   "image": $fa-var-image,
+  "key": $fa-var-key,
   "link": $fa-var-link,
   "chain": $fa-var-chain,
   "link-slash": $fa-var-link-slash,
@@ -308,13 +335,20 @@ $fa-icons: (
   "message-sms": $fa-var-message-sms,
   "minus": $fa-var-minus,
   "subtract": $fa-var-subtract,
+  "mobile-screen-button": $fa-var-mobile-screen-button,
+  "mobile-alt": $fa-var-mobile-alt,
   "not-equal": $fa-var-not-equal,
+  "pen-to-square": $fa-var-pen-to-square,
+  "edit": $fa-var-edit,
   "pencil": $fa-var-pencil,
   "pencil-alt": $fa-var-pencil-alt,
   "people-group": $fa-var-people-group,
+  "plug": $fa-var-plug,
   "plug-circle-plus": $fa-var-plug-circle-plus,
   "plus": $fa-var-plus,
   "add": $fa-var-add,
+  "rectangle-list": $fa-var-rectangle-list,
+  "list-alt": $fa-var-list-alt,
   "right-from-bracket": $fa-var-right-from-bracket,
   "sign-out-alt": $fa-var-sign-out-alt,
   "right-to-bracket": $fa-var-right-to-bracket,
@@ -344,6 +378,7 @@ $fa-icons: (
   "star-sharp-half-stroke": $fa-var-star-sharp-half-stroke,
   "star-sharp-half-alt": $fa-var-star-sharp-half-alt,
   "stopwatch": $fa-var-stopwatch,
+  "terminal": $fa-var-terminal,
   "thumbs-down": $fa-var-thumbs-down,
   "thumbs-up": $fa-var-thumbs-up,
   "trash": $fa-var-trash,
@@ -352,6 +387,7 @@ $fa-icons: (
   "warning": $fa-var-warning,
   "user": $fa-var-user,
   "user-magnifying-glass": $fa-var-user-magnifying-glass,
+  "user-shield": $fa-var-user-shield,
   "xmark": $fa-var-xmark,
   "close": $fa-var-close,
   "multiply": $fa-var-multiply,

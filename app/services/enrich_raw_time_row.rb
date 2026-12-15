@@ -59,7 +59,14 @@ class EnrichRawTimeRow
     return unless raw_time_pair.any?(&:stopped_here)
 
     raw_time_pair.each { |raw_time| raw_time.stopped_here = false }
-    raw_time_pair.select(&:time_data?).last&.assign_attributes(stopped_here: true)
+    timed_raw_times = raw_time_pair.select(&:time_data?)
+    stop_target = timed_raw_times.select { |raw_time| recordable_at_split?(raw_time) }.last || timed_raw_times.last
+    stop_target&.assign_attributes(stopped_here: true)
+  end
+
+  # An Out raw time at an In-only split never becomes a split time, so a stop placed on it would be lost
+  def recordable_at_split?(raw_time)
+    split&.bitkeys&.include?(raw_time.bitkey)
   end
 
   def add_attributes_and_verify

@@ -30,12 +30,14 @@ jobs:
 
           response=$(curl --silent --show-error --fail-with-body --max-time 30 \
             --header "X-SCOUT-API: $SCOUT_API_KEY" \
-            "https://scoutapm.com/api/v0/apps/$SCOUT_APP_ID") || {
+            "https://scoutapm.com/api/v0/apps") || {
             echo "::error::Scout API request failed: $response"
             exit 1
           }
 
-          last_reported_at=$(echo "$response" | jq -r '.results.app.last_reported_at // empty')
+          # The single-app endpoint (/apps/:id) omits last_reported_at; only the list includes it.
+          last_reported_at=$(echo "$response" | jq -r --argjson id "$SCOUT_APP_ID" \
+            '.results.apps[] | select(.id == $id) | .last_reported_at // empty')
           if [ -z "$last_reported_at" ]; then
             echo "::error::Scout API response has no last_reported_at: $response"
             exit 1

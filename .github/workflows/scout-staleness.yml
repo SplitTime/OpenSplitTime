@@ -1,0 +1,50 @@
+name: Scout APM staleness check
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_staleness_minutes:
+        description: "Fail if Scout's last report is older than this (0 forces a failure)"
+        default: "120"
+
+permissions: {}
+
+jobs:
+  check:
+    name: Production is reporting to Scout
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SCOUT_API_KEY: ${{ secrets.SCOUT_API_KEY }}
+      SCOUT_APP_ID: "356008"
+      MAX_STALENESS_MINUTES: ${{ inputs.max_staleness_minutes || '120' }}
+    steps:
+      - name: Check last_reported_at
+        run: |
+          if [ -z "$SCOUT_API_KEY" ]; then
+            echo "::error::SCOUT_API_KEY secret is not set"
+            exit 1
+          fi
+
+          response=$(curl --silent --show-error --fail-with-body --max-time 30 \
+            --header "X-SCOUT-API: $SCOUT_API_KEY" \
+            "https://scoutapm.com/api/v0/apps/$SCOUT_APP_ID") || {
+            echo "::error::Scout API request failed: $response"
+            exit 1
+          }
+
+          last_reported_at=$(echo "$response" | jq -r '.results.app.last_reported_at // empty')
+          if [ -z "$last_reported_at" ]; then
+            echo "::error::Scout API response has no last_reported_at: $response"
+            exit 1
+          fi
+
+          age_minutes=$(( ($(date -u +%s) - $(date -u -d "$last_reported_at" +%s)) / 60 ))
+          echo "Last reported at $last_reported_at ($age_minutes minutes ago)"
+
+          if [ "$age_minutes" -ge "$MAX_STALENESS_MINUTES" ]; then
+            echo "::error::Scout has received nothing from production for $age_minutes minutes (limit $MAX_STALENESS_MINUTES). Check the scout_apm agent."
+            exit 1
+          fi

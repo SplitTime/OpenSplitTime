@@ -7,7 +7,7 @@ on:
     inputs:
       max_staleness_minutes:
         description: "Fail if Scout's last report is older than this (0 forces a failure)"
-        default: "120"
+        default: "30"
 
 permissions: {}
 
@@ -19,7 +19,7 @@ jobs:
     env:
       SCOUT_API_KEY: ${{ secrets.SCOUT_API_KEY }}
       SCOUT_APP_ID: "356008"
-      MAX_STALENESS_MINUTES: ${{ inputs.max_staleness_minutes || '120' }}
+      MAX_STALENESS_MINUTES: ${{ inputs.max_staleness_minutes || '30' }}
     steps:
       - name: Check last_reported_at
         run: |

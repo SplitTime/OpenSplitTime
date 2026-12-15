@@ -1,24 +1,48 @@
 module Lotteries
   class SyncCalculations
+    class SetupError < ArgumentError; end
+
+    Result = Data.define(:entrants_count, :tickets_count, :added_count, :removed_count)
+
     def self.perform!(lottery)
       new(lottery).perform!
     end
 
+    # @return [String, nil]
+    def self.setup_error(lottery)
+      new(lottery)
+      nil
+    rescue SetupError => e
+      e.message
+    end
+
     def initialize(lottery)
       @lottery = lottery
-      @errors = []
+      @added_count = 0
+      @removed_count = 0
 
       validate_setup
     end
 
+    # @return [Result]
     def perform!
-      upsert_lottery_entrants
-      delete_obsolete_entrants
+      ActiveRecord::Base.transaction do
+        upsert_lottery_entrants
+        delete_obsolete_entrants
+      end
+
+      Result.new(
+        entrants_count: entrants.count,
+        tickets_count: entrants.sum(:number_of_tickets),
+        added_count: added_count,
+        removed_count: removed_count,
+      )
     end
 
     private
 
-    attr_reader :errors, :lottery
+    attr_reader :lottery
+    attr_accessor :added_count, :removed_count
 
     delegate :calculation_class, :divisions, :entrants, :organization, to: :lottery, private: true
 
@@ -44,6 +68,7 @@ module Lotteries
           phone: application&.phone.presence || person.phone,
         )
 
+        self.added_count += 1 if entrant.new_record?
         entrant.save!
       end
     end
@@ -61,7 +86,10 @@ module Lotteries
     def delete_obsolete_entrants
       obsolete_person_ids = lottery_person_ids - calculation_person_ids
 
-      entrants.where(person_id: obsolete_person_ids).find_each(&:destroy)
+      entrants.where(person_id: obsolete_person_ids).find_each do |entrant|
+        entrant.destroy!
+        self.removed_count += 1
+      end
     end
 
     # @return [Hash<String, LotteryDivision>]
@@ -95,21 +123,25 @@ module Lotteries
     end
 
     def validate_setup
-      raise ArgumentError, "Lottery does not have a calculation class" unless calculation_class
+      raise SetupError, "Lottery does not have a calculation class" unless calculation_class
       if lotteries_calculation_class.blank?
-        raise ArgumentError,
-              "Calculation class does not exist: Lotteries::Calculations::#{calculation_class}"
+        raise SetupError, "Calculation class does not exist: Lotteries::Calculations::#{calculation_class}"
       end
 
-      non_existent_names = (calculated_division_names - indexed_divisions.keys)
-
-      if non_existent_names.present?
-        raise ArgumentError, "Calculated division names were not all found in the lottery: #{non_existent_names}"
-      end
+      missing_names = calculated_division_names - indexed_divisions.keys
+      raise SetupError, missing_divisions_message(missing_names) if missing_names.present?
 
       return unless lottery_calculation.where(person_id: nil).any?
 
-      raise ArgumentError, "Some historical facts underlying the lottery calculation are not reconciled."
+      raise SetupError, "Some historical facts underlying the lottery calculation are not reconciled."
+    end
+
+    def missing_divisions_message(missing_names)
+      existing_names = indexed_divisions.keys.sort
+      existing = existing_names.present? ? existing_names.to_sentence : "none"
+
+      "Calculated division names were not all found in the lottery. " \
+        "The calculation expects #{missing_names.sort.to_sentence}; the lottery's divisions are #{existing}."
     end
   end
 end

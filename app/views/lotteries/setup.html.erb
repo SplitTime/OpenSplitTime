@@ -3,6 +3,7 @@
 <% end %>
 
 <%= render "lotteries/header", presenter: @presenter, breadcrumbs: ["Setup"] %>
+<%= turbo_stream_from @presenter.lottery, :sync_calculations %>
 
 <aside class="ost-toolbar">
   <div class="container">

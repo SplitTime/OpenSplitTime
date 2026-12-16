@@ -53,6 +53,11 @@ module Interactors
         detail: { messages: ["An active #{job_class} task already exists for this context"] } }
     end
 
+    def merge_refused_error(survivor, target, messages)
+      { title: "#{target.full_name} could not be merged into #{survivor.full_name}",
+        detail: { messages: messages } }
+    end
+
     def people_claimed_by_different_users_error(survivor, target)
       message = "#{survivor.full_name} and #{target.full_name} are claimed by different users and cannot be merged"
       { title: "People are claimed by different users",

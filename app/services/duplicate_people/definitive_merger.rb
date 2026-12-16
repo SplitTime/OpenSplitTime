@@ -51,9 +51,8 @@ module DuplicatePeople
       merge(pair, survivor, target)
     end
 
-    # The claimed person survives, then the one with more efforts, then the lower id.
     def survivor_and_target(person_a, person_b)
-      [person_a, person_b].sort_by { |person| [person.user_id ? 0 : 1, -person.effort_count, person.id] }
+      MergePlan.default_survivor(person_a, person_b).first(2)
     end
 
     # Each person is merged at most once a run. A person in a second pair is picked up after the next scan.

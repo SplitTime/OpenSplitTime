@@ -27,6 +27,11 @@ module DuplicatePeople
         }
       end
 
+      # @return [Array<ContactHistory::Value>] the person's values that are neither filler nor shared by many people
+      def usable(history)
+        values(history).select { |value| status(value) == :present }
+      end
+
       private
 
       attr_reader :history_a, :history_b, :index
@@ -64,10 +69,6 @@ module DuplicatePeople
                          .min_by do |match|
           [relations.index(match.relation), -([match.value_a.last_used, match.value_b.last_used].compact.max&.jd || 0)]
         end
-      end
-
-      def usable(history)
-        values(history).select { |value| status(value) == :present }
       end
 
       def status(value)

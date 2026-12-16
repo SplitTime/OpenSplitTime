@@ -33,6 +33,27 @@ module DuplicatePeople
       }
     end
 
+    # What a merge may take from a person: the emails and phones they have given that are neither filler nor shared
+    # by many people, and the places that give at least a country.
+    #
+    # @param person [Person]
+    # @param field [Symbol] :email, :phone or :location
+    # @return [Array<ContactHistory::Value>]
+    def usable(person, field)
+      history = history(person)
+      case field
+      when :email then EmailComparison.new(history, history, index).usable(history)
+      when :phone then PhoneComparison.new(history, history, index).usable(history)
+      when :location then history.places.select { |value| value.key.first }
+      else raise ArgumentError, "no usable values for #{field}"
+      end
+    end
+
+    # @return [ContactHistory]
+    def history(person)
+      histories.fetch(person.id)
+    end
+
     # The part of the evidence that fits in a list of many pairs: each field's closest relation and whether each
     # person has a usable value, and whether their ages fit.
     #

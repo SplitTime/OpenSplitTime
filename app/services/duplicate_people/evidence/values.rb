@@ -56,7 +56,7 @@ module DuplicatePeople
       end
 
       # @param birthdate [Date]
-      # @param event_dates [Array<Date>] the dates of the person's own races
+      # @param event_dates [Array<Date>] the event dates of the person's own efforts
       def placeholder_birthdate?(birthdate, event_dates)
         (birthdate.month == 1 && birthdate.day == 1) ||
           (birthdate.month == 12 && birthdate.day == 31) ||

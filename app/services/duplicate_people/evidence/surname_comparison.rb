@@ -1,7 +1,7 @@
 module DuplicatePeople
   class Evidence
     # Says whether each person gave the other person's surname, or a surname belonging to neither, on any of their
-    # records: a race entered under a maiden name is the usual way one runner ends up with two surnames.
+    # records: an effort entered under a maiden name is the usual way one runner ends up with two surnames.
     class SurnameComparison
       MIN_SURNAME_LENGTH = EmailComparison::MIN_SURNAME_LENGTH
 

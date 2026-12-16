@@ -1,7 +1,7 @@
 module DuplicatePeople
   class Evidence
-    # Compares when two people could have been born, judging from their ages at their races and any birthdates
-    # they gave. Each race bounds a birth date to a year-long window; a person's windows should all overlap.
+    # Compares when two people could have been born, judging from their ages at their efforts and any birthdates
+    # they gave. Each effort bounds a birth date to a year-long window; a person's windows should all overlap.
     class AgeComparison
       Window = Data.define(:from, :to, :consistent) do
         def days

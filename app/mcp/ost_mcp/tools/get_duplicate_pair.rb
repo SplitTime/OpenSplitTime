@@ -26,13 +26,13 @@ module OstMcp
         none@ email), which is left out of the comparison. value_count is how many usable values a person has given;
         matched gives the kinds of record holding the matched value (person, effort, lottery_entrant, historical_fact,
         or user: the claiming account, the surest contact) and how many records in all (uses): a value given across
-        many races is stronger than one on a single record. Email and phone also give when each matched value was last
+        many efforts is stronger than one on a single record. Email and phone also give when each matched value was last
         used, how many other people hold it (others_sharing) and whether each person record holds the most recent
         value (current, stale or unknown); email says whether each person's emails contain their own surname, the
         other person's (when it differs) or a surname belonging to neither, which can show a name change. Birthdate
-        says whether a person's own records conflict. Age compares the birth dates each person's race ages allow:
+        says whether a person's own records conflict. Age compares the birth dates each person's effort ages allow:
         whether the two windows overlap, how many days apart they are if not, each window's width, and whether a
-        person's own ages contradict each other, which suggests someone else's efforts on their record. Some races
+        person's own ages contradict each other, which suggests someone else's efforts on their record. Some events
         record age at year end or registration, so a gap of a few months is weak evidence; well over a year is
         strong. Surname says whether any of a person's records gives the other's surname (other_surname: where, how
         often) and how many give a surname belonging to neither: either can show a name change, such as a maiden

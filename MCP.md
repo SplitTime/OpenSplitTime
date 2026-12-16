@@ -118,12 +118,12 @@ can edit a person, and admins can edit everyone.
   can hold an old email or an emergency contact), nor any part of one: no email domain, area code or birth year.
 - **Comparisons instead of values.** `DuplicatePeople::Evidence` compares every email, phone and birthdate two
   people have given, on their person records, on their efforts, lottery entries and historical facts, and on the
-  user account that claimed them, and race ages from efforts, and returns only categories, booleans, counts,
+  user account that claimed them, and the ages on their efforts, and returns only categories, booleans, counts,
   distances and dates of activity: how close two values are (`same`, a typo, a transposition), whether each side's
   value is usable, missing, filler or shared by many people, which kinds of record a matched value appears on and how
   often, whether a person record's value is the one used most recently, whether an email or any record gives a
   surname other than the person's own, how close the places they have given are, whether their genders agree, and
-  whether the birth dates race ages allow overlap. The values never leave the server.
+  whether the birth dates their effort ages allow overlap. The values never leave the server.
 - **Names and ages go through the privacy helpers** (`display_full_name_conditionally_obscured`,
   `current_age_conditionally_obscured`), so a person who asked to be obscured stays obscured.
 - The specs in `spec/mcp/ost_mcp/serializers/` pin each serializer's exact output, and request specs check that

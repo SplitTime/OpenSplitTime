@@ -3,7 +3,7 @@ module DuplicatePeople
     # Everything a person has given OpenSplitTime about themselves: the email, phone, birthdate, surname, place and
     # gender on their person record and on each effort, lottery entry and historical fact linked to them, each with
     # the date of the activity it came from, the email and phone of the user account that claimed them, and their age
-    # at each race.
+    # at each effort.
     # Activity dates are those Interactors::RefreshContactAttributes uses: an effort's event start, a lottery's date,
     # or the end of a historical fact's year.
     class ContactHistory
@@ -64,7 +64,7 @@ module DuplicatePeople
 
       # @param person [Person]
       # @param linked_records [Array<Record>] from the person's efforts, lottery entries and historical facts
-      # @param effort_ages [Array<Array(Date, Integer)>] each race's date and the person's age then
+      # @param effort_ages [Array<Array(Date, Integer)>] each effort's event date and the person's age then
       def initialize(person, linked_records, effort_ages)
         @person = person
         @records = [person_record(person), *linked_records]

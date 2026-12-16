@@ -20,7 +20,7 @@ module OstMcp
     ].freeze
 
     INSTRUCTIONS = <<~TEXT.squish.freeze
-      OpenSplitTime keeps results and timing data for trail and ultramarathon races. These tools help an
+      OpenSplitTime keeps results and timing data for trail and ultramarathon events. These tools help an
       OpenSplitTime administrator review pairs of person records that may be the same runner, flagged by a weekly
       scan, find people by name with search_people, and move efforts between person records. Results include people's
       names, gender, age, location and efforts, never their emails, phone numbers or birthdates; each pair's
@@ -29,9 +29,9 @@ module OstMcp
       Tools that change anything preview the change unless dry_run is false: show the user the preview, and save only
       after the user confirms.
       When judging a pair, a matching email, phone or birthdate, or a near miss such as a transposition or a typo,
-      points to the same runner, unless the value is placeholder filler. A different birthdate, or race ages whose
+      points to the same runner, unless the value is placeholder filler. A different birthdate, or effort ages whose
       birth windows are more than a year apart, is strong evidence of different people; a gap of a few months is
-      weak, since some races record age at year end. A null relation means unknown, not different. A record or email
+      weak, since some events record age at year end. A null relation means unknown, not different. A record or email
       giving the other person's surname, or a surname belonging to neither, can show a name change. Two people's
       efforts that join up without overlapping, with ages that agree, point to the same runner. A match whose only
       source on one side is the person record (matched sources ["person"]) may have been copied there when another

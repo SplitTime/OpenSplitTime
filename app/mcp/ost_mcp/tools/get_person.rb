@@ -10,7 +10,7 @@ module OstMcp
         (each effort's id, event name and date, their age and location then, and whether they finished, with their
         overall place, dropped, are still in progress or never started), lottery entries and historical facts. Never
         an email, phone or birthdate. Use it to check whether one record holds more than one runner: ages that imply
-        different birth years, or locations and kinds of race that don't fit together, point to efforts matched to
+        different birth years, or locations and kinds of event that don't fit together, point to efforts matched to
         this record by name alone. unlink_efforts takes the ids of efforts that belong to someone else.
       DESC
       input_schema(

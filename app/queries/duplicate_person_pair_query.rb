@@ -8,6 +8,8 @@ class DuplicatePersonPairQuery < BaseQuery
   # same phone), so no person is compared against the whole table. The CASE then assigns each
   # candidate a tier, or none. A shared email or phone is at least a possible match unless the
   # birthdates conflict, since couples and parents entering for children often share contacts.
+  # With the same last name and the same real birthdate too, it is strong whatever the first names,
+  # which catches nicknames like Katie for Katherine; not definitive, since twins can share all three.
   #
   # The delete and the upsert run in one statement and see the same snapshot. They never touch the
   # same row: one removes pending pairs absent from found, the other writes pairs present in found.
@@ -80,6 +82,7 @@ class DuplicatePersonPairQuery < BaseQuery
                COALESCE(a.email = b.email OR a.phone = b.phone, FALSE) AS same_contact,
                COALESCE(a.email = b.email OR a.phone = b.phone OR a.birthdate = b.birthdate, FALSE) AS same_identifier,
                COALESCE(a.birthdate <> b.birthdate, FALSE) AS birthdate_conflict,
+               COALESCE(a.birthdate = b.birthdate AND TO_CHAR(a.birthdate, 'MM-DD') NOT IN ('01-01', '12-31'), FALSE) AS same_real_birthdate,
                COALESCE(a.email <> b.email, FALSE) AS email_conflict,
                ABS(a.age - b.age) < 2 AS age_close
         FROM candidates c
@@ -91,6 +94,7 @@ class DuplicatePersonPairQuery < BaseQuery
                b_id,
                CASE
                  WHEN same_last AND first_overlap AND same_identifier AND NOT birthdate_conflict THEN 0
+                 WHEN same_last AND same_contact AND same_real_birthdate THEN 1
                  WHEN same_contact AND NOT birthdate_conflict THEN 2
                  WHEN birthdate_conflict OR email_conflict THEN NULL
                  WHEN same_last AND same_first AND COALESCE(age_close, FALSE) THEN 1

@@ -8,7 +8,7 @@ module OstMcp
       tool_name "list_duplicate_pairs"
       title "List duplicate pairs"
       description <<~DESC.squish
-        Lists pairs of person records that the nightly scan flagged as possibly the same runner and that no one has
+        Lists pairs of person records that the weekly scan flagged as possibly the same runner and that no one has
         reviewed yet, ordered by tier (definitive, then strong, then possible) and then by the people's ids. Each pair
         gives its id, its tier, a summary of each person (name, gender, age, location, how many efforts, historical
         facts and lottery entries, and whether a user has claimed the record), and a summary of the evidence: for email,

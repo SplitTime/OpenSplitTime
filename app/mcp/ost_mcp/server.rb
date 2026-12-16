@@ -9,6 +9,10 @@ module OstMcp
       Tools::DismissDuplicatePair,
       Tools::MergePeople,
       Tools::SearchPeople,
+      Tools::GetPerson,
+      Tools::UnlinkEfforts,
+      Tools::ListUnreconciledEfforts,
+      Tools::ReconcileEfforts,
     ].freeze
 
     PROMPTS = [
@@ -18,8 +22,9 @@ module OstMcp
     INSTRUCTIONS = <<~TEXT.squish.freeze
       OpenSplitTime keeps results and timing data for trail and ultramarathon races. These tools help an
       OpenSplitTime administrator review pairs of person records that may be the same runner, flagged by a weekly
-      scan, and find people by name with search_people. Results include people's names, gender, age, location and
-      race history, never their emails, phone numbers or birthdates; each pair's evidence compares those instead,
+      scan, find people by name with search_people, and move efforts between person records. Results include people's
+      names, gender, age, location and race history, never their emails, phone numbers or birthdates; each pair's
+      evidence compares those instead,
       across everything each person has given, without showing them. Treat the people in results as private.
       Tools that change anything preview the change unless dry_run is false: show the user the preview, and save only
       after the user confirms.
@@ -28,8 +33,13 @@ module OstMcp
       birth windows are more than a year apart, is strong evidence of different people; a gap of a few months is
       weak, since some races record age at year end. A null relation means unknown, not different. A record or email
       giving the other person's surname, or a surname belonging to neither, can show a name change. Race histories that
-      join up without overlapping, with ages that agree, point to the same runner. When the evidence is thin,
+      join up without overlapping, with ages that agree, point to the same runner. A match whose only source on one
+      side is the person record (matched sources ["person"]) may have been copied there when another runner's effort
+      was wrongly linked to it: check that person's own efforts before trusting it. When the evidence is thin,
       recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
+      One record can also hold several runners with the same name, matched by name alone: get_person shows each
+      effort's age and location, unlink_efforts returns the ones that don't fit to their reconcile pages, and
+      list_unreconciled_efforts and reconcile_efforts link them to the right person or a new one, one call per runner.
       get_duplicate_pair also compares two people found with search_people, by person_ids, with the same evidence.
       merge_people merges a pair, or two people found with search_people, keeping the claimed record, then the one
       with more efforts, then the lower id; two claimed records can't be merged. A merge can't be undone: always

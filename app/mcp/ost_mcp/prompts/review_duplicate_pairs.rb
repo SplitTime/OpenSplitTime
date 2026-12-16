@@ -25,7 +25,9 @@ module OstMcp
         2. For each pair in the batch, call get_duplicate_pair and weigh the evidence below. If it hints at another
            record for the same runner, such as others_sharing on a matched email or phone, or the same runner under
            a different first name, which the scan never pairs, look for it with search_people and compare it with
-           get_duplicate_pair's person_ids; merge_people takes person_ids too.
+           get_duplicate_pair's person_ids; merge_people takes person_ids too. If one record holds efforts whose ages
+           imply different birth years, or that otherwise can't be the same runner, call get_person and suggest which
+           efforts to unlink with unlink_efforts before merging, then reconcile them with reconcile_efforts.
         3. Show me the batch as a short table: pair id, the two names, your recommendation (merge, dismiss or unsure)
            and the deciding evidence in a few words. Put the unsure ones last.
         4. Act only on what I confirm, a pair at a time or an approved batch:

@@ -6,9 +6,11 @@ module OstMcp
       # @return [Hash]
       def self.call(effort)
         {
+          id: effort.id,
           event_name: effort.event.name,
           event_date: effort.event.scheduled_start_time_local.to_date.iso8601,
           age: effort.age,
+          location: effort.flexible_geolocation.presence,
           status: status(effort),
           overall_place: (effort.overall_rank if effort.finished?),
         }

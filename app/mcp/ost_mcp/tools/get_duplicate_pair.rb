@@ -88,11 +88,7 @@ module OstMcp
         # @param ids [Array(Integer, Integer)] person_a's id, then person_b's
         def serialize(pair, ids, user)
           people = load_people(ids)
-          records = {
-            efforts: ::Effort.where(person_id: ids).ranking_subquery.includes(:event).group_by(&:person_id),
-            lottery_entries: ::LotteryEntrant.where(person_id: ids).includes(division: :lottery).group_by(&:person_id),
-            historical_facts: ::HistoricalFact.where(person_id: ids).includes(:organization).group_by(&:person_id),
-          }
+          records = load_histories(ids)
           person_a = people.fetch(ids.first)
           person_b = people.fetch(ids.last)
 
@@ -101,19 +97,6 @@ module OstMcp
             person_a: person_with_history(person_a, records, user),
             person_b: person_with_history(person_b, records, user),
             evidence: ::DuplicatePeople::Evidence.new(people.values).for(person_a, person_b),
-          )
-        end
-
-        def person_with_history(person, records, user)
-          efforts = records[:efforts].fetch(person.id, []).sort_by { |effort| effort.event.scheduled_start_time }
-          entries = records[:lottery_entries].fetch(person.id, [])
-                                             .sort_by { |entrant| entrant.division.lottery.scheduled_start_date }
-          facts = records[:historical_facts].fetch(person.id, []).sort_by { |fact| [-fact.year.to_i, fact.kind] }
-
-          ::OstMcp::Serializers::PersonSummarySerializer.call(person, user).merge(
-            efforts: efforts.reverse.map { |effort| Serializers::EffortHistorySerializer.call(effort) },
-            lottery_entries: entries.reverse.map { |entrant| Serializers::LotteryEntrySerializer.call(entrant) },
-            historical_facts: facts.map { |fact| Serializers::HistoricalFactSerializer.call(fact) },
           )
         end
       end

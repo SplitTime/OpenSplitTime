@@ -34,6 +34,42 @@ module OstMcp
                 .index_by(&:id)
       end
 
+      # @param ids [Array<Integer>] person ids
+      # @return [Hash{Symbol => Hash{Integer => Array}}] each person's efforts, lottery entries and historical facts
+      def load_histories(ids)
+        {
+          efforts: ::Effort.where(person_id: ids).ranking_subquery.includes(:event).group_by(&:person_id),
+          lottery_entries: ::LotteryEntrant.where(person_id: ids).includes(division: :lottery).group_by(&:person_id),
+          historical_facts: ::HistoricalFact.where(person_id: ids).includes(:organization).group_by(&:person_id),
+        }
+      end
+
+      # A person's summary with their races, lottery entries and historical facts, each newest first.
+      #
+      # @param person [Person] as load_people returns it
+      # @param records [Hash] from load_histories
+      # @param user [User]
+      # @return [Hash]
+      def person_with_history(person, records, user)
+        efforts = records[:efforts].fetch(person.id, []).sort_by { |effort| effort.event.scheduled_start_time }
+        entries = records[:lottery_entries].fetch(person.id, [])
+                                           .sort_by { |entrant| entrant.division.lottery.scheduled_start_date }
+        facts = records[:historical_facts].fetch(person.id, []).sort_by { |fact| [-fact.year.to_i, fact.kind] }
+
+        ::OstMcp::Serializers::PersonSummarySerializer.call(person, user).merge(
+          efforts: efforts.reverse.map { |effort| ::OstMcp::Serializers::EffortHistorySerializer.call(effort) },
+          lottery_entries: entries.reverse.map do |entrant|
+            ::OstMcp::Serializers::LotteryEntrySerializer.call(entrant)
+          end,
+          historical_facts: facts.map { |fact| ::OstMcp::Serializers::HistoricalFactSerializer.call(fact) },
+        )
+      end
+
+      # Runs the block with PaperTrail recording the user as whodunnit, since McpController doesn't.
+      def as_user(user, &)
+        ::PaperTrail.request(whodunnit: user.id.to_s, &)
+      end
+
       # @param user [User]
       # @param record [Object] what Pundit authorizes, e.g. ::DuplicatePersonPair
       # @param query [Symbol] the policy method, e.g. :index?

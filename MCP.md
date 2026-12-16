@@ -179,7 +179,11 @@ someone who set it up. Don't rely on it.
 | `get_duplicate_pair` | read | One pair, or any two people by `person_ids`, with the full evidence and each person's efforts, lottery entries and historical facts |
 | `dismiss_duplicate_pair` | write | Dismisses a pending pair as not the same runner |
 | `merge_people` | write | Merges a pair, or two people, previewing `DuplicatePeople::MergePlan`: survivor, each field's kept value, what moves |
-| `search_people` | read | People whose name contains a substring (`Person.name_contains`), optionally by gender and state |
+| `search_people` | read | People whose name contains a substring (`name_contains`), optionally by gender and state |
+| `get_person` | read | One person with their efforts (with ids, ages and locations), lottery entries and historical facts |
+| `unlink_efforts` | write | Unlinks efforts from a person; flags, and optionally clears, an email, phone or birthdate only those efforts gave |
+| `list_unreconciled_efforts` | read | Unreconciled efforts by name (`name_contains`), with the reconcile page's suggested people |
+| `reconcile_efforts` | write | Links unreconciled efforts to a person, or one new person, through `Interactors::AssignPeopleToEfforts` |
 
 | Prompt | What it does |
 |---|---|

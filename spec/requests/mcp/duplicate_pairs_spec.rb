@@ -115,7 +115,7 @@ RSpec.describe "MCP duplicate pair tools" do
       expect(content).to include("id" => definitive_pair.id, "tier" => "definitive", "status" => "pending")
       person = content.values_at("person_a", "person_b").find { |entry| entry["id"] == rachelle.id }
       expect(person).to include("name" => "Rachelle Eichmann", "effort_count" => 2, "claimed" => false)
-      expect(person["efforts"]).to eq(
+      expect(person["efforts"].map { |effort| effort.except("id", "location") }).to eq(
         [
           { "event_name" => "Hardrock 2015", "event_date" => "2015-07-10", "age" => 23, "status" => "finished",
             "overall_place" => 13 },
@@ -123,6 +123,7 @@ RSpec.describe "MCP duplicate pair tools" do
             "overall_place" => 5 },
         ]
       )
+      expect(person["efforts"].pluck("id")).to all(be_a(Integer))
     end
 
     it "gives each person's lottery entries and historical facts, newest first" do

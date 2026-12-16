@@ -1,0 +1,8 @@
+Hello <%= @user.first_name %>!
+
+<%= @application.name %> (<%= @application.client_host %>) was just connected to your OpenSplitTime account (<%= @user.email %>). It can see OpenSplitTime information, as your account allows.<% if @write %> It can also make changes in OpenSplitTime, as your account allows.<% end %><% if @loopback %> It connected through a program on someone's computer, such as Claude Code, rather than an app on the web.<% end %>
+
+If you connected it, there's nothing more to do.
+
+If you didn't, someone else may have access to your account. Disconnect it under User Settings > Connected Apps
+(<%= user_settings_connected_apps_url %>), then reset your password (<%= new_user_password_url %>).

@@ -284,6 +284,52 @@ RSpec.describe "OAuth sign-in for MCP clients" do
     end
   end
 
+  describe "the app-connected email" do
+    def connected_mail_args
+      job = enqueued_jobs.find { |j| j["arguments"][0..1] == ["AccountSecurityMailer", "app_connected"] }
+      ActiveJob::Arguments.deserialize(job["arguments"]).last.fetch(:args)
+    end
+
+    it "emails the user when they allow the app, naming it and the access granted" do
+      expect { authorization_code(allow_write: "1") }
+        .to have_enqueued_mail(AccountSecurityMailer, :app_connected).once
+
+      connected_user, application, options = connected_mail_args
+      expect(connected_user).to eq(user)
+      expect(application.uid).to eq(client_id)
+      expect(options).to eq(loopback: false, write: true)
+    end
+
+    it "says the app can only read when the user leaves write unticked" do
+      authorization_code(scope: "read write")
+
+      expect(connected_mail_args.last).to include(write: false)
+    end
+
+    context "with Claude Code's loopback redirect" do
+      let(:redirect_uris) { ["http://localhost/callback"] }
+      let(:redirect_uri) { "http://localhost:43117/callback" }
+
+      it "says the app connected on the user's own computer" do
+        authorization_code
+
+        expect(connected_mail_args.last).to include(loopback: true)
+      end
+    end
+
+    it "sends nothing when the user denies, or on the code exchange and refresh" do
+      login_as user, scope: :user
+      expect { delete oauth_authorization_path, params: authorize_params }
+        .not_to have_enqueued_mail(AccountSecurityMailer, :app_connected)
+
+      code = authorization_code
+      expect do
+        exchange(code)
+        refresh(response.parsed_body.fetch("refresh_token"))
+      end.not_to have_enqueued_mail(AccountSecurityMailer, :app_connected)
+    end
+  end
+
   describe "signing in from the authorize step" do
     let(:credentials) { { user: { email: user.email, password: "password" } } }
 

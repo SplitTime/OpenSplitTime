@@ -41,6 +41,17 @@
        data-masonry='{"percentPosition": true }'
        style="position: relative">
 
+    <% if @presenter.runner_profile %>
+      <div class="col-md-6 col-lg-4">
+        <div class="card mb-3">
+          <div class="card-header h3 fw-bold">My Runner Profile</div>
+          <div class="card-body">
+            <%= render partial: "runner_profile", locals: { profile: @presenter.runner_profile } %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+
     <div class="col-md-6 col-lg-4">
       <div class="card mb-3">
         <div class="card-header h3 fw-bold">Manage Service</div>

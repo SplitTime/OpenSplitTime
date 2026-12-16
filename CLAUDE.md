@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-Guidance for Claude Code and other coding assistants working in this repository.
+Guidance for coding assistants working in this repository. `AGENTS.md` is a symlink to this file, so tools that
+read that name get the same instructions.
 
 ## Where things are documented
 
@@ -10,7 +11,6 @@ Guidance for Claude Code and other coding assistants working in this repository.
   return, writes and dry runs, and how to add a tool. Read it before adding or changing an MCP tool, a serializer in
   `app/mcp/`, or the OAuth server.
 - `docs/`: user-facing documentation, published to docs.opensplittime.org. Not for developer notes.
-- `.claude/skills/`: project skills, such as `duplicate-review` for reviewing duplicate people through the MCP tools.
 
 ## Checks
 

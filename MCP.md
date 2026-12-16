@@ -1,9 +1,13 @@
 # OpenSplitTime MCP conventions
 
-OpenSplitTime's MCP endpoint (`/mcp`) lets AI assistants such as Claude help administrators with work that would
-otherwise take a Rails console (#2314). The first tools review duplicate people. Follow these conventions for every
-tool, so assistants can rely on one shape and reviewers have something to check against. They follow Edify's
+OpenSplitTime's MCP endpoint (`/mcp`) lets AI assistants help administrators with work that would otherwise take a
+Rails console (#2314). The first tools review duplicate people. Follow these conventions for every tool, so
+assistants can rely on one shape and reviewers have something to check against. They follow Edify's
 (edifyapporg/edify, `docs/api.md`), adapted to OST.
+
+**The server is vendor-neutral.** Claude (claude.ai, the Claude apps and Claude Code) is the first client, and
+ChatGPT is next. Nothing a tool needs may live with one client, such as a Claude skill or a ChatGPT custom
+instruction: see "Guidance for assistants".
 
 This is developer documentation. User-facing help lives in `docs/`, published to docs.opensplittime.org.
 
@@ -33,7 +37,7 @@ This is developer documentation. User-facing help lives in `docs/`, published to
 
 ## OAuth
 
-claude.ai can't send a pasted token, so OST is also an OAuth authorization server (Doorkeeper):
+Web and desktop assistants can't send a pasted token, so OST is also an OAuth authorization server (Doorkeeper):
 
 - **Discovery:** an unauthenticated `/mcp` request gets `401` with
   `WWW-Authenticate: Bearer scope="read", resource_metadata="…/.well-known/oauth-protected-resource/mcp"`. That
@@ -41,8 +45,9 @@ claude.ai can't send a pasted token, so OST is also an OAuth authorization serve
   `/.well-known/oauth-authorization-server` (`Oauth::MetadataController`) lists the endpoints, S256 PKCE, public
   clients and Client ID Metadata Documents.
 - **Clients** identify themselves with a Client ID Metadata Document, an https `client_id` URL
-  (`Oauth::ClientIdMetadataDocument`). Only `claude.ai` URLs are accepted, re-fetched after a day. There is no
-  dynamic client registration. Claude Code uses claude.ai's document, with a loopback redirect on any port.
+  (`Oauth::ClientIdMetadataDocument`). Only URLs on `TRUSTED_HOSTS` are accepted, re-fetched after a day: today
+  `claude.ai`, which also covers Claude Code (with a loopback redirect on any port). Adding a client means adding
+  its host there. There is no dynamic client registration.
 - **Flow:** authorization code with required S256 PKCE, behind Devise sign-in and a consent screen
   (`Oauth::AuthorizationsController`). Consent is refused while impersonating and for users `/mcp` won't serve.
 - **Hosts:** `Oauth::McpResource::SERVED_HOSTS` lists the hosts `/mcp` answers on (production and staging). Clients
@@ -103,6 +108,21 @@ can edit a person, and admins can edit everyone.
   `Retry-After: 60` and a JSON-RPC error. The server's instructions tell assistants the limit.
 - Every call is logged with the tool, user, token and arguments (`log_call`), never the results.
 
+## Guidance for assistants
+
+An admin may use the tools from any MCP client, so everything an assistant needs to use them well comes from the
+server, in three layers:
+
+- **Tool descriptions**, which every client reads. Each one stands alone: what the tool returns, when to use it, and
+  any rule that keeps it from being misused (such as previewing a write).
+- **Server instructions** (`OstMcp::Server::INSTRUCTIONS`), sent when a client connects: what the server is for,
+  privacy, confirming before writes, pacing, and the judgment rules that span tools.
+- **Prompts**, server-defined procedures a client may offer, such as a slash command. Not every client shows them,
+  so a prompt can add detail and structure, but nothing essential may live only in a prompt.
+
+Client-side guidance (a Claude skill, ChatGPT custom instructions, a repo file) reaches only one client, and only
+someone who set it up. Don't rely on it.
+
 ## Adding a tool
 
 1. Prefer a general tool to a one-off: a question that would otherwise need a console is a good candidate, but bulk
@@ -116,8 +136,8 @@ can edit a person, and admins can edit everyone.
 5. Add it to `OstMcp::Server::TOOLS`, and update the server's instructions if it changes what the server is for.
 6. Write request specs in `spec/requests/mcp/`: the result, each refusal, a read-only token for a write, and that
    private values never appear.
-7. Update the duplicate review skill (`.claude/skills/duplicate-review/`) or add a skill when the tool changes a
-   procedure.
+7. When the tool changes how a task is done, update the server's instructions and any prompt for that task (see
+   "Guidance for assistants").
 
 ## Tools
 

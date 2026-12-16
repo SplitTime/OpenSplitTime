@@ -24,6 +24,13 @@ module Searchable
     scope :full_name_matches, lambda { |param|
       where("regexp_replace((first_name || last_name), '[^a-zA-Z0-9]+', '', 'g') ILIKE ?", normalize(param).to_s)
     }
+    # A case-insensitive substring of "first_name last_name", with % and _ matched literally.
+    scope :name_contains, lambda { |text|
+      full_name = Arel::Nodes::NamedFunction.new(
+        "CONCAT_WS", [Arel::Nodes.build_quoted(" "), arel_table[:first_name], arel_table[:last_name]]
+      )
+      where(full_name.matches("%#{sanitize_sql_like(text)}%"))
+    }
   end
 
   module ClassMethods

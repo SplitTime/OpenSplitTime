@@ -1,7 +1,7 @@
 module DuplicatePeople
   # Evidence on whether the two people in a duplicate pair are one runner, from the emails, phones, birthdates,
   # surnames, places and genders they have given, on their person records, on every effort, lottery entry and
-  # historical fact linked to them and on the user account that claimed them, and from their ages at races. It never
+  # historical fact linked to them and on the user account that claimed them, and from their ages at efforts. It never
   # discloses an email, phone or birthdate, or any part of one: only categories, yes-or-no answers, counts, distances
   # and dates of activity.
   class Evidence

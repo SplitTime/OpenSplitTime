@@ -1,14 +1,16 @@
 module OstMcp
   module Serializers
-    # One entry in a person's race history.
+    # One of a person's efforts, as their history lists it.
     module EffortHistorySerializer
       # @param effort [Effort] loaded with Effort.ranking_subquery and its event
       # @return [Hash]
       def self.call(effort)
         {
+          id: effort.id,
           event_name: effort.event.name,
           event_date: effort.event.scheduled_start_time_local.to_date.iso8601,
           age: effort.age,
+          location: effort.flexible_geolocation.presence,
           status: status(effort),
           overall_place: (effort.overall_rank if effort.finished?),
         }

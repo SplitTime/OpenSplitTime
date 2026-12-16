@@ -56,7 +56,8 @@ RSpec.describe "MCP endpoint" do
       tools = json.dig("result", "tools")
       expect(tools.to_h { |tool| [tool["name"], tool.dig("annotations", "readOnlyHint")] })
         .to eq("list_duplicate_pairs" => true, "get_duplicate_pair" => true, "dismiss_duplicate_pair" => false,
-               "merge_people" => false, "search_people" => true)
+               "merge_people" => false, "search_people" => true, "get_person" => true, "unlink_efforts" => false,
+               "list_unreconciled_efforts" => true, "reconcile_efforts" => false)
       expect(tools.select { |tool| tool.dig("annotations", "destructiveHint") }.pluck("name")).to eq(["merge_people"])
       expect(tools.map { |tool| tool.dig("inputSchema", "additionalProperties") }).to all(be(false))
     end

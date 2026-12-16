@@ -5,12 +5,21 @@ RSpec.describe OstMcp::Serializers::EffortHistorySerializer do
     effort = Effort.where(person: people(:rachelle_eichmann), event: events(:hardrock_2015)).ranking_subquery.first
 
     expect(described_class.call(effort)).to eq(
+      id: efforts(:hardrock_2015_rachelle_eichmann).id,
       event_name: "Hardrock 2015",
       event_date: "2015-07-10",
       age: 23,
+      location: "Colorado",
       status: "finished",
       overall_place: 13,
     )
+  end
+
+  it "gives the location as entered, or none" do
+    effort = Effort.new(event: events(:sum_55k), city: "Cheyenne", state_code: "WY", country_code: "US")
+
+    expect(described_class.call(effort)).to include(location: "Cheyenne, WY")
+    expect(described_class.call(Effort.new(event: events(:sum_55k)))).to include(location: nil)
   end
 
   it "gives no place for a drop" do

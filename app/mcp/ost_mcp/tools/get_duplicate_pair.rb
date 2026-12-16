@@ -1,6 +1,6 @@
 module OstMcp
   module Tools
-    # One duplicate pair, or any two people, with the evidence and both people's race histories.
+    # One duplicate pair, or any two people, with the evidence and both people's efforts.
     class GetDuplicatePair < Tool
       tool_name "get_duplicate_pair"
       title "Get a duplicate pair"
@@ -10,7 +10,7 @@ module OstMcp
         search_people that the scan didn't pair: status not_paired, with id and tier null, unless the scan paired
         them. It gives the pair's tier and status (pending or dismissed), evidence on whether they are one
         runner, and for each person their name, gender, age, location, whether a user has claimed the record, and,
-        newest first, their race history (event, date, age then, and finished with overall place, dropped, in
+        newest first, their efforts (event, date, age then, and finished with overall place, dropped, in
         progress or not started), lottery entries and historical facts (imported by organizations for lottery ticket
         counts). A merge moves all of these to the surviving record. Two records with efforts in the same event are
         never flagged, and can't be merged.
@@ -26,13 +26,13 @@ module OstMcp
         none@ email), which is left out of the comparison. value_count is how many usable values a person has given;
         matched gives the kinds of record holding the matched value (person, effort, lottery_entrant, historical_fact,
         or user: the claiming account, the surest contact) and how many records in all (uses): a value given across
-        many races is stronger than one on a single record. Email and phone also give when each matched value was last
+        many efforts is stronger than one on a single record. Email and phone also give when each matched value was last
         used, how many other people hold it (others_sharing) and whether each person record holds the most recent
         value (current, stale or unknown); email says whether each person's emails contain their own surname, the
         other person's (when it differs) or a surname belonging to neither, which can show a name change. Birthdate
-        says whether a person's own records conflict. Age compares the birth dates each person's race ages allow:
+        says whether a person's own records conflict. Age compares the birth dates each person's effort ages allow:
         whether the two windows overlap, how many days apart they are if not, each window's width, and whether a
-        person's own ages contradict each other, which suggests someone else's efforts on their record. Some races
+        person's own ages contradict each other, which suggests someone else's efforts on their record. Some events
         record age at year end or registration, so a gap of a few months is weak evidence; well over a year is
         strong. Surname says whether any of a person's records gives the other's surname (other_surname: where, how
         often) and how many give a surname belonging to neither: either can show a name change, such as a maiden
@@ -88,11 +88,7 @@ module OstMcp
         # @param ids [Array(Integer, Integer)] person_a's id, then person_b's
         def serialize(pair, ids, user)
           people = load_people(ids)
-          records = {
-            efforts: ::Effort.where(person_id: ids).ranking_subquery.includes(:event).group_by(&:person_id),
-            lottery_entries: ::LotteryEntrant.where(person_id: ids).includes(division: :lottery).group_by(&:person_id),
-            historical_facts: ::HistoricalFact.where(person_id: ids).includes(:organization).group_by(&:person_id),
-          }
+          records = load_histories(ids)
           person_a = people.fetch(ids.first)
           person_b = people.fetch(ids.last)
 
@@ -101,19 +97,6 @@ module OstMcp
             person_a: person_with_history(person_a, records, user),
             person_b: person_with_history(person_b, records, user),
             evidence: ::DuplicatePeople::Evidence.new(people.values).for(person_a, person_b),
-          )
-        end
-
-        def person_with_history(person, records, user)
-          efforts = records[:efforts].fetch(person.id, []).sort_by { |effort| effort.event.scheduled_start_time }
-          entries = records[:lottery_entries].fetch(person.id, [])
-                                             .sort_by { |entrant| entrant.division.lottery.scheduled_start_date }
-          facts = records[:historical_facts].fetch(person.id, []).sort_by { |fact| [-fact.year.to_i, fact.kind] }
-
-          ::OstMcp::Serializers::PersonSummarySerializer.call(person, user).merge(
-            efforts: efforts.reverse.map { |effort| Serializers::EffortHistorySerializer.call(effort) },
-            lottery_entries: entries.reverse.map { |entrant| Serializers::LotteryEntrySerializer.call(entrant) },
-            historical_facts: facts.map { |fact| Serializers::HistoricalFactSerializer.call(fact) },
           )
         end
       end

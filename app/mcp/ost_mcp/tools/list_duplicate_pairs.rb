@@ -14,9 +14,9 @@ module OstMcp
         facts and lottery entries, and whether a user has claimed the record), and a summary of the evidence: for email,
         phone and birthdate, the closest relation between the two people's values (such as same, a typo or
         transposition, or different; null when they can't be compared) and whether each person has a usable value
-        (present, missing, shared by many people, or placeholder filler), and whether the birth dates their race ages
+        (present, missing, shared by many people, or placeholder filler), and whether the birth dates their effort ages
         allow overlap, with how many days apart they are if not. Also gives how many pairs are pending in each tier.
-        Use get_duplicate_pair for the full evidence and both people's race histories.
+        Use get_duplicate_pair for the full evidence and both people's efforts.
       DESC
       input_schema(
         properties: {

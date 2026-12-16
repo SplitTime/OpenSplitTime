@@ -25,7 +25,9 @@ module OstMcp
         2. For each pair in the batch, call get_duplicate_pair and weigh the evidence below. If it hints at another
            record for the same runner, such as others_sharing on a matched email or phone, or the same runner under
            a different first name, which the scan never pairs, look for it with search_people and compare it with
-           get_duplicate_pair's person_ids; merge_people takes person_ids too.
+           get_duplicate_pair's person_ids; merge_people takes person_ids too. If one record holds efforts whose ages
+           imply different birth years, or that otherwise can't be the same runner, call get_person and suggest which
+           efforts to unlink with unlink_efforts before merging, then reconcile them with reconcile_efforts.
         3. Show me the batch as a short table: pair id, the two names, your recommendation (merge, dismiss or unsure)
            and the deciding evidence in a few words. Put the unsure ones last.
         4. Act only on what I confirm, a pair at a time or an approved batch:
@@ -50,13 +52,13 @@ module OstMcp
         - An email, phone or birthdate relation of same, or a near miss: same_after_normalizing, one_or_two_edits,
           digits_transposed, one_digit_off or day_month_swapped. Discount a match on a placeholder value, and a phone
           or email that others_sharing shows other people also use (a household, or a team contact).
-        - A race, lottery entry or email giving the other person's surname (surname.other_surname, or the email's
+        - An effort, lottery entry or email giving the other person's surname (surname.other_surname, or the email's
           contains_other_surname), or a surname belonging to neither: often a name change.
         - A match on the email or phone of the user account that claimed a record (matched sources include user),
           which is the surest contact we have.
         - Age windows that overlap.
-        - Race histories that don't overlap and that join up: one record's efforts end where the other's begin, or
-          they alternate across years.
+        - Two people's efforts that don't overlap and that join up: one record's efforts end where the other's begin,
+          or they alternate across years.
         - Ages that agree: the age at each effort rises with the event dates, and current ages are within a year or
           two.
         - Name variants: a nickname (Rob and Robert), a middle name added or dropped, a hyphen or apostrophe moved, a
@@ -70,7 +72,7 @@ module OstMcp
         Different people, more likely:
         - A birthdate relation of different, same_year or same_month_and_day. Birthdates rarely change; treat this as
           strong evidence against.
-        - Age windows more than a year apart. Some races record age as of December 31 or at registration, so a gap of
+        - Age windows more than a year apart. Some events record age as of December 31 or at registration, so a gap of
           a few months is weak evidence.
         - Efforts on the same date in different events.
         - A common name with nothing else in common.
@@ -93,8 +95,8 @@ module OstMcp
 
         ## Privacy
 
-        The tools never return emails, phone numbers or birthdates; don't ask for them. Keep people's names and race
-        histories within this conversation, and refer to a pair by its id.
+        The tools never return emails, phone numbers or birthdates; don't ask for them. Keep people's names and
+        efforts within this conversation, and refer to a pair by its id.
       TEXT
 
       class << self

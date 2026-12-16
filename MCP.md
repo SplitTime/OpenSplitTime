@@ -118,12 +118,12 @@ can edit a person, and admins can edit everyone.
   can hold an old email or an emergency contact), nor any part of one: no email domain, area code or birth year.
 - **Comparisons instead of values.** `DuplicatePeople::Evidence` compares every email, phone and birthdate two
   people have given, on their person records, on their efforts, lottery entries and historical facts, and on the
-  user account that claimed them, and race ages from efforts, and returns only categories, booleans, counts,
+  user account that claimed them, and the ages on their efforts, and returns only categories, booleans, counts,
   distances and dates of activity: how close two values are (`same`, a typo, a transposition), whether each side's
   value is usable, missing, filler or shared by many people, which kinds of record a matched value appears on and how
   often, whether a person record's value is the one used most recently, whether an email or any record gives a
   surname other than the person's own, how close the places they have given are, whether their genders agree, and
-  whether the birth dates race ages allow overlap. The values never leave the server.
+  whether the birth dates their effort ages allow overlap. The values never leave the server.
 - **Names and ages go through the privacy helpers** (`display_full_name_conditionally_obscured`,
   `current_age_conditionally_obscured`), so a person who asked to be obscured stays obscured.
 - The specs in `spec/mcp/ost_mcp/serializers/` pin each serializer's exact output, and request specs check that
@@ -179,7 +179,11 @@ someone who set it up. Don't rely on it.
 | `get_duplicate_pair` | read | One pair, or any two people by `person_ids`, with the full evidence and each person's efforts, lottery entries and historical facts |
 | `dismiss_duplicate_pair` | write | Dismisses a pending pair as not the same runner |
 | `merge_people` | write | Merges a pair, or two people, previewing `DuplicatePeople::MergePlan`: survivor, each field's kept value, what moves |
-| `search_people` | read | People whose name contains a substring (`Person.name_contains`), optionally by gender and state |
+| `search_people` | read | People whose name contains a substring (`name_contains`), optionally by gender and state |
+| `get_person` | read | One person with their efforts (with ids, ages and locations), lottery entries and historical facts |
+| `unlink_efforts` | write | Unlinks efforts from a person; flags, and optionally clears, an email, phone or birthdate only those efforts gave |
+| `list_unreconciled_efforts` | read | Unreconciled efforts by name (`name_contains`), with the likeliest people ranked by `DuplicatePeople::EffortCandidates` |
+| `reconcile_efforts` | write | Links unreconciled efforts to a person, or one new person, through `Interactors::AssignPeopleToEfforts` |
 
 | Prompt | What it does |
 |---|---|

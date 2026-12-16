@@ -39,13 +39,6 @@ class Person < ApplicationRecord
     end
     select(arel_table[Arel.star], *counts)
   }
-  # A case-insensitive substring of "first_name last_name", with % and _ matched literally.
-  scope :name_contains, lambda { |text|
-    full_name = Arel::Nodes::NamedFunction.new(
-      "CONCAT_WS", [Arel::Nodes.build_quoted(" "), arel_table[:first_name], arel_table[:last_name]]
-    )
-    where(full_name.matches("%#{sanitize_sql_like(text)}%"))
-  }
 
   SQL = {
     age_and_effort_count: "people.*, COUNT(efforts.id) as effort_count, " \

@@ -1,0 +1,7 @@
+<%# locals: (field:, record:, resource:) %>
+<% value = field.value(record) %>
+<% if value.is_a?(Hash) || value.is_a?(Array) %>
+  <pre style="white-space: pre-wrap; margin: 0;"><%= JSON.pretty_generate(value) %></pre>
+<% else %>
+  <%= value %>
+<% end %>

@@ -1,8 +1,9 @@
 module DuplicatePeople
-  # Evidence on whether the two people in a duplicate pair are one runner, from the emails, phones, birthdates and
-  # surnames they have given, on their person records, on every effort, lottery entry and historical fact linked to
-  # them and on the user account that claimed them, and from their ages at races. It never discloses an email, phone
-  # or birthdate, or any part of one: only categories, yes-or-no answers, counts, distances and dates of activity.
+  # Evidence on whether the two people in a duplicate pair are one runner, from the emails, phones, birthdates,
+  # surnames, places and genders they have given, on their person records, on every effort, lottery entry and
+  # historical fact linked to them and on the user account that claimed them, and from their ages at races. It never
+  # discloses an email, phone or birthdate, or any part of one: only categories, yes-or-no answers, counts, distances
+  # and dates of activity.
   class Evidence
     # @param people [Enumerable<Person>] everyone in the pairs to be compared
     def initialize(people)
@@ -27,6 +28,8 @@ module DuplicatePeople
         birthdate: BirthdateComparison.new(history_a, history_b).to_h,
         age: AgeComparison.new(history_a, history_b).to_h,
         surname: SurnameComparison.new(history_a, history_b).to_h,
+        location: LocationComparison.new(history_a, history_b).to_h,
+        gender: GenderComparison.new(history_a, history_b).to_h,
       }
     end
 

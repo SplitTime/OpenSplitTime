@@ -175,7 +175,7 @@ RSpec.describe "MCP duplicate pair tools" do
       finished_first.update_columns(email: "rachelle.runs@trailmail.net", phone: "(720) 441-2288")
       call_tool("get_duplicate_pair", id: definitive_pair.id)
 
-      expect(content["evidence"].keys).to eq(%w[email phone birthdate age surname])
+      expect(content["evidence"].keys).to eq(%w[email phone birthdate age surname location gender])
       expect(content.dig("evidence", "email", "relation")).to eq("same")
       expect(content.dig("evidence", "phone", "relation")).to eq("same")
       expect(response.body).not_to include("rachelle.runs", "trailmail", "eichmann@", "oldmail", "8675309", "4412288",
@@ -213,7 +213,7 @@ RSpec.describe "MCP duplicate pair tools" do
                                                           reviewed_by: users(:admin_user),
                                                           reviewed_at: Time.current)
         expect(definitive_pair.evidence_at_review.keys).to contain_exactly("email", "phone", "birthdate", "age",
-                                                                           "surname")
+                                                                           "surname", "location", "gender")
       end
     end
 

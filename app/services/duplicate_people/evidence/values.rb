@@ -1,6 +1,6 @@
 module DuplicatePeople
   class Evidence
-    # Normalizes the emails, phones, birthdates and names people give, and recognizes filler.
+    # Normalizes the emails, phones, birthdates, names and places people give, and recognizes filler.
     module Values
       GMAIL_DOMAINS = %w[gmail.com googlemail.com].freeze
       PLACEHOLDER_EMAIL_LOCAL_PARTS = %w[
@@ -10,6 +10,7 @@ module DuplicatePeople
       SEQUENTIAL_PHONES = %w[0123456789 1234567890 9876543210].freeze
       YOUNGEST_PLAUSIBLE_AGE = 5
       OLDEST_PLAUSIBLE_AGE = 100
+      CITY_ABBREVIATIONS = { "ft" => "fort", "mt" => "mount", "st" => "saint" }.freeze
 
       module_function
 
@@ -71,6 +72,17 @@ module DuplicatePeople
       # @return [String] lowercase letters only, as the duplicate scan compares names
       def name(raw)
         raw.to_s.downcase.gsub(/[^a-z]/, "")
+      end
+
+      # A place as far as a record gives it, for comparing places typed freehand: codes upcased, and a city reduced to
+      # lowercase letters, with a leading Ft, Mt or St spelled out, so "Ft. Collins" and "Fort Collins" agree.
+      #
+      # @return [Array(String, String, String), nil] country, state and city, any but not all of which may be nil
+      def place(country_code, state_code, city)
+        words = city.to_s.downcase.scan(/[a-z]+/)
+        words[0] = CITY_ABBREVIATIONS.fetch(words[0], words[0]) if words.any?
+        key = [country_code.to_s.strip.upcase.presence, state_code.to_s.strip.upcase.presence, words.join.presence]
+        key.any? ? key : nil
       end
 
       # @return [Array<String>] the runs of letters in an email's local part, split at dots, dashes, digits and the like

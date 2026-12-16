@@ -1,12 +1,15 @@
 module DuplicatePeople
   class Evidence
-    # Everything a person has given OpenSplitTime about themselves: the email, phone, birthdate and surname on their
-    # person record and on each effort, lottery entry and historical fact linked to them, each with the date of the
-    # activity it came from, the email and phone of the user account that claimed them, and their age at each race.
+    # Everything a person has given OpenSplitTime about themselves: the email, phone, birthdate, surname, place and
+    # gender on their person record and on each effort, lottery entry and historical fact linked to them, each with
+    # the date of the activity it came from, the email and phone of the user account that claimed them, and their age
+    # at each race.
     # Activity dates are those Interactors::RefreshContactAttributes uses: an effort's event start, a lottery's date,
     # or the end of a historical fact's year.
     class ContactHistory
-      Record = Data.define(:source, :email, :phone, :birthdate, :last_name, :date)
+      # What every kind of record says about the person; a user account gives only its email and phone.
+      FIELDS = %i[email phone birthdate last_name gender city state_code country_code].freeze
+      Record = Data.define(:source, *FIELDS, :date)
       # One distinct value a person has given, with where they gave it, on how many records, and the latest activity
       # it came from.
       Value = Data.define(:key, :sources, :uses, :last_used) do
@@ -30,31 +33,29 @@ module DuplicatePeople
         effort_ages = Hash.new { |hash, id| hash[id] = [] }
 
         ::Effort.joins(event: :event_group).where(person_id: ids)
-                .pluck(:person_id, :email, :phone, :birthdate, :last_name, :age, "events.scheduled_start_time",
-                       "event_groups.home_time_zone")
-                .each do |person_id, email, phone, birthdate, last_name, age, start_time, time_zone|
+                .pluck(:person_id, *FIELDS, :age, "events.scheduled_start_time", "event_groups.home_time_zone")
+                .each do |person_id, *values, age, start_time, time_zone|
           date = (time_zone.present? ? start_time.in_time_zone(time_zone) : start_time).to_date
-          records[person_id] << Record.new(source: :effort, email:, phone:, birthdate:, last_name:, date:)
+          records[person_id] << Record.new(source: :effort, **FIELDS.zip(values).to_h, date:)
           effort_ages[person_id] << [date, age] if age
         end
 
         ::LotteryEntrant.joins(division: :lottery).where(person_id: ids)
-                        .pluck(:person_id, :email, :phone, :birthdate, :last_name, "lotteries.scheduled_start_date")
-                        .each do |person_id, email, phone, birthdate, last_name, date|
-          records[person_id] << Record.new(source: :lottery_entrant, email:, phone:, birthdate:, last_name:, date:)
+                        .pluck(:person_id, *FIELDS, "lotteries.scheduled_start_date")
+                        .each do |person_id, *values, date|
+          records[person_id] << Record.new(source: :lottery_entrant, **FIELDS.zip(values).to_h, date:)
         end
 
-        ::HistoricalFact.where(person_id: ids).pluck(:person_id, :email, :phone, :birthdate, :last_name, :year)
-                        .each do |person_id, email, phone, birthdate, last_name, year|
+        ::HistoricalFact.where(person_id: ids).pluck(:person_id, *FIELDS, :year).each do |person_id, *values, year|
           date = Date.new(year).end_of_year if year
-          records[person_id] << Record.new(source: :historical_fact, email:, phone:, birthdate:, last_name:, date:)
+          records[person_id] << Record.new(source: :historical_fact, **FIELDS.zip(values).to_h, date:)
         end
 
         # The account that claimed the person: its sign-in email has been confirmed, so it is the surest contact.
         person_ids_by_user = people.select(&:user_id).to_h { |person| [person.user_id, person.id] }
         ::User.where(id: person_ids_by_user.keys).pluck(:id, :email, :phone).each do |user_id, email, phone|
-          records[person_ids_by_user.fetch(user_id)] <<
-            Record.new(source: :user, email:, phone:, birthdate: nil, last_name: nil, date: nil)
+          fields = FIELDS.index_with(nil).merge(email:, phone:)
+          records[person_ids_by_user.fetch(user_id)] << Record.new(source: :user, **fields, date: nil)
         end
 
         people.to_h { |person| [person.id, new(person, records[person.id], effort_ages[person.id])] }
@@ -92,6 +93,16 @@ module DuplicatePeople
         @surnames ||= distinct { |record| Values.name(record.last_name).presence }
       end
 
+      # @return [Array<Value>] keyed by Values.place: [country, state, city], any of which may be nil
+      def places
+        @places ||= distinct { |record| Values.place(record.country_code, record.state_code, record.city) }
+      end
+
+      # @return [Array<Value>] keyed by the gender's name
+      def genders
+        @genders ||= distinct(&:gender)
+      end
+
       # @return [Value, nil] the value the person record holds
       def person_record_value(values)
         values.find(&:on_person_record?)
@@ -114,8 +125,7 @@ module DuplicatePeople
       attr_reader :records
 
       def person_record(person)
-        Record.new(source: :person, email: person.email, phone: person.phone, birthdate: person.birthdate,
-                   last_name: person.last_name, date: nil)
+        Record.new(source: :person, **FIELDS.index_with { |field| person.public_send(field) }, date: nil)
       end
 
       def distinct(&)

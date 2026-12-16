@@ -113,8 +113,8 @@ can edit a person, and admins can edit everyone.
   distances and dates of activity: how close two values are (`same`, a typo, a transposition), whether each side's
   value is usable, missing, filler or shared by many people, which kinds of record a matched value appears on and how
   often, whether a person record's value is the one used most recently, whether an email or any record gives a
-  surname other than the person's own, and whether the birth dates race ages allow overlap. The values never leave
-  the server.
+  surname other than the person's own, how close the places they have given are, whether their genders agree, and
+  whether the birth dates race ages allow overlap. The values never leave the server.
 - **Names and ages go through the privacy helpers** (`display_full_name_conditionally_obscured`,
   `current_age_conditionally_obscured`), so a person who asked to be obscured stays obscured.
 - The specs in `spec/mcp/ost_mcp/serializers/` pin each serializer's exact output, and request specs check that

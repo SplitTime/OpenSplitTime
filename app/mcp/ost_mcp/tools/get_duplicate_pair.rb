@@ -40,7 +40,11 @@ module OstMcp
         Some races record age as of December 31 or at registration, so a gap of a few months is weak evidence; a gap of
         well over a year is strong. Surname says, for each person, whether any of their records gives the other
         person's surname (other_surname: where, and how often) and how many give a surname belonging to neither,
-        either of which can show a name change, such as a race entered under a maiden name.
+        either of which can show a name change, such as a race entered under a maiden name. Location gives the
+        closest pair of places the two have given on any record (same_city, same_state, same_country or different;
+        null when no two places can be compared), with when each was last used and where it appears: people move, so
+        different places are weak evidence on their own, and a common name in the same city is only modest evidence
+        for. Gender says whether the two share a gender on any record, and whether each person's own records agree.
       DESC
       input_schema(
         properties: {

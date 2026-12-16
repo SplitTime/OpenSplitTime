@@ -53,6 +53,27 @@ RSpec.describe DuplicatePeople::Evidence do
                                                        person_b: Date.new(2016, 12, 31) })
     end
 
+    it "says where the matched email appears and on how many records, and how many emails each person has used" do
+      person_a.update_columns(email: "jorunner@gmail.com")
+      effort_a.update_columns(email: "jorunner@gmail.com")
+      person_b.update_columns(email: "kim.walker@yahoo.com")
+      person_b.historical_facts.update_all(email: "jorunner@gmail.com")
+
+      expect(evidence.dig(:email, :person_a)).to include(
+        value_count: 1, matched: { sources: %w[person effort], uses: 2 }
+      )
+      expect(evidence.dig(:email, :person_b)).to include(
+        value_count: 2, matched: { sources: ["historical_fact"], uses: person_b.historical_facts.count }
+      )
+    end
+
+    it "gives no match provenance when there is nothing to match" do
+      person_a.update_columns(email: "jorunner@gmail.com")
+
+      expect(evidence.dig(:email, :person_a)).to include(value_count: 1, matched: nil)
+      expect(evidence.dig(:email, :person_b)).to include(value_count: 0, matched: nil)
+    end
+
     it "says whether the person record holds the email used most recently" do
       person_a.update_columns(email: "old.address@yahoo.com")
       effort_a.update_columns(email: "jorunner@gmail.com")
@@ -147,6 +168,15 @@ RSpec.describe DuplicatePeople::Evidence do
       expect(phone_relation("3038675309", "7204412288")).to eq("different")
     end
 
+    it "says where the matched phone appears, and how many phones each person has used" do
+      person_a.update_columns(phone: "3038675309")
+      effort_a.update_columns(phone: "7204412288")
+      person_b.update_columns(phone: "(303) 867-5309")
+
+      expect(evidence.dig(:phone, :person_a)).to include(value_count: 2, matched: { sources: ["person"], uses: 1 })
+      expect(evidence.dig(:phone, :person_b)).to include(value_count: 1, matched: { sources: ["person"], uses: 1 })
+    end
+
     it "treats filler and incomplete numbers as placeholders" do
       %w[3035551212 3333333333 1234567890 8675309].each do |filler|
         expect(phone_relation(filler, filler)).to be_nil
@@ -184,8 +214,8 @@ RSpec.describe DuplicatePeople::Evidence do
       person_b.historical_facts.where(year: 2015).update_all(birthdate: "1997-05-25")
 
       expect(evidence[:birthdate]).to include(relation: "same")
-      expect(evidence.dig(:birthdate, :person_a, :source)).to eq("effort")
-      expect(evidence.dig(:birthdate, :person_b, :source)).to eq("historical_fact")
+      expect(evidence.dig(:birthdate, :person_a)).to include(value_count: 1, matched: { sources: ["effort"], uses: 1 })
+      expect(evidence.dig(:birthdate, :person_b, :matched, :sources)).to eq(["historical_fact"])
     end
 
     it "flags a person whose own records give different birthdates" do

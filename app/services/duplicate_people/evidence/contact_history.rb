@@ -6,10 +6,16 @@ module DuplicatePeople
     # an effort's event start, a lottery's date, or the end of a historical fact's year.
     class ContactHistory
       Record = Data.define(:source, :email, :phone, :birthdate, :date)
-      # One distinct value a person has given, with where they gave it and the latest activity it came from.
-      Value = Data.define(:key, :sources, :last_used) do
+      # One distinct value a person has given, with where they gave it, on how many records, and the latest activity
+      # it came from.
+      Value = Data.define(:key, :sources, :uses, :last_used) do
         def on_person_record?
           sources.include?(:person)
+        end
+
+        # Where the value appears and on how many records, which never discloses the value itself.
+        def provenance
+          { sources: sources.map(&:to_s), uses: uses }
         end
       end
 
@@ -100,7 +106,8 @@ module DuplicatePeople
 
       def distinct(&)
         records.group_by(&).except(nil).map do |key, group|
-          Value.new(key: key, sources: group.map(&:source).uniq, last_used: group.filter_map(&:date).max)
+          Value.new(key: key, sources: group.map(&:source).uniq, uses: group.size,
+                    last_used: group.filter_map(&:date).max)
         end
       end
     end

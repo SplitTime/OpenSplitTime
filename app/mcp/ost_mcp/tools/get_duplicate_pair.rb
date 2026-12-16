@@ -25,16 +25,19 @@ module OstMcp
         compared, and for each person a status: present, missing, shared (held by more than
         #{::DuplicatePersonPairQuery::MAX_PEOPLE_SHARING_CONTACT} people, likely a race director's contact; shared_with
         says how many others) or placeholder (filler such as a January 1 or December 31 birthdate, a 555 phone number
-        or a none@ email). Placeholder and shared values are left out of the comparison. For email and phone it gives
-        the date each matched value was last used, how many other people's records hold the same value
-        (others_sharing), and whether each person record holds the value used most recently (current, stale or
-        unknown); for email, whether each person's emails contain their own surname, the other person's, or a surname
-        belonging to neither, which can show a name change. For birthdate it gives where each matched date came from
-        and whether a person's own records give conflicting birthdates. Age compares the birth dates each person's ages
-        at races allow, with any birthdates: whether the two windows overlap, how many days apart they are if not, each
-        window's width in days, and whether a person's own ages contradict each other, which suggests someone else's
-        efforts on their record. Some races record age as of December 31 or at registration, so a gap of a few months
-        is weak evidence; a gap of well over a year is strong.
+        or a none@ email). Placeholder and shared values are left out of the comparison. For each of the three, each
+        person's value_count says how many different usable values they have given, and matched says which kinds of
+        record the matched value appears on (person, effort, lottery_entrant or historical_fact) and on how many
+        records in all (uses): a value given across many races is stronger evidence than one on a single record. For
+        email and phone it gives the date each matched value was last used, how many other people's records hold the
+        same value (others_sharing), and whether each person record holds the value used most recently (current, stale
+        or unknown); for email, whether each person's emails contain their own surname, the other person's, or a
+        surname belonging to neither, which can show a name change. For birthdate it gives whether a person's own
+        records give conflicting birthdates. Age compares the birth dates each person's ages at races allow, with any
+        birthdates: whether the two windows overlap, how many days apart they are if not, each window's width in days,
+        and whether a person's own ages contradict each other, which suggests someone else's efforts on their record.
+        Some races record age as of December 31 or at registration, so a gap of a few months is weak evidence; a gap of
+        well over a year is strong.
       DESC
       input_schema(
         properties: {

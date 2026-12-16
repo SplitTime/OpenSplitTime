@@ -30,7 +30,7 @@ module DuplicatePeople
 
       private
 
-      def side(history, other)
+      def side(history, other, _matched_value)
         runs = usable(history).flat_map { |value| Values.letter_runs(value.key) }
         unrelated = usable(history).flat_map { |value| self.class.surname_candidates(value.key, history) }
         names = [history.first_name, history.last_name, other.first_name, other.last_name]

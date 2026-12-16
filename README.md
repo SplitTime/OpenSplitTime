@@ -33,6 +33,12 @@ The documentation includes:
 
 For developers wanting to run the documentation site locally or contribute to the documentation, see the [docs README](docs/README.md).
 
+Developer documentation lives in the repository rather than on the docs site:
+- [OPERATIONS.md](OPERATIONS.md): running production (Hatchbox, Cloudflare, the load balancer), provisioning servers and diagnosing outages.
+- [MCP.md](MCP.md): the MCP server at `/mcp`, which lets AI assistants such as Claude help administrators (for now, reviewing duplicate people). It covers connecting through OAuth or a personal API token, what the tools may return, and how to add a tool.
+- [CLAUDE.md](CLAUDE.md): guidance for Claude Code and other coding assistants working in this repository.
+- [.claude/skills/](.claude/skills/): project skills for Claude, such as the procedure for reviewing duplicate people.
+
 Getting Started
 ---------------
 ### Setup Local Environment

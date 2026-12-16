@@ -4,7 +4,7 @@ Guidance for Claude Code and other coding assistants working in this repository.
 
 ## Where things are documented
 
-- `README.md`: local setup.
+- `README.md`: local setup, hosting, email, and an index of the developer documentation.
 - `OPERATIONS.md`: running production (Hatchbox, Cloudflare, Caddy). Internal, not product docs.
 - `MCP.md`: the conventions for the MCP endpoint (`/mcp`) and its tools: authentication and OAuth, what a tool may
   return, writes and dry runs, and how to add a tool. Read it before adding or changing an MCP tool, a serializer in

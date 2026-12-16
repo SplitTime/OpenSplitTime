@@ -5,8 +5,8 @@ Rails console (#2314). The first tools review duplicate people. Follow these con
 assistants can rely on one shape and reviewers have something to check against. They follow Edify's
 (edifyapporg/edify, `docs/api.md`), adapted to OST.
 
-**The server is vendor-neutral.** Claude (claude.ai, the Claude apps and Claude Code) is the first client, and
-ChatGPT is next. Nothing a tool needs may live with one client, such as a Claude skill or a ChatGPT custom
+**The server is vendor-neutral.** Claude (claude.ai, the Claude apps and Claude Code) and ChatGPT connect through
+OAuth, and any MCP client can use a personal API token. Nothing a tool needs may live with one client, such as a Claude skill or a ChatGPT custom
 instruction: see "Guidance for assistants".
 
 This is developer documentation. User-facing help lives in `docs/`, published to docs.opensplittime.org.
@@ -54,8 +54,13 @@ Web and desktop assistants can't send a pasted token, so OST is also an OAuth au
   clients and Client ID Metadata Documents.
 - **Clients** identify themselves with a Client ID Metadata Document, an https `client_id` URL
   (`Oauth::ClientIdMetadataDocument`). Only URLs on `TRUSTED_HOSTS` are accepted, re-fetched after a day: today
-  `claude.ai`, which also covers Claude Code (with a loopback redirect on any port). Adding a client means adding
-  its host there. There is no dynamic client registration.
+  `claude.ai`, which also covers Claude Code (with a loopback redirect on any port), and `chatgpt.com`
+  (`https://chatgpt.com/oauth/client.json`). Adding a client means adding its host there. There is no dynamic client
+  registration. Every client is public, even when its document prefers another method: ChatGPT's prefers
+  `private_key_jwt` but also supports `none`, which is all OST advertises.
+- **Scopes:** `read` is the default, and `write` is optional (see below). `offline_access` is also optional and
+  grants nothing extra: ChatGPT asks for it to get a refresh token, and every client already gets one. The consent
+  screen always lists `read`, since every token can read.
 - **Flow:** authorization code with required S256 PKCE, behind Devise sign-in and a consent screen
   (`Oauth::AuthorizationsController`). Consent is refused while impersonating and for users `/mcp` won't serve.
 - **Hosts:** `Oauth::McpResource::SERVED_HOSTS` lists the hosts `/mcp` answers on (production and staging). Clients

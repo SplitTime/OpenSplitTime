@@ -30,6 +30,15 @@ class Person < ApplicationRecord
     from(select(SQL[:age_and_effort_count]).left_joins(efforts: :event).group("people.id"), :people)
   }
   scope :standard_includes, -> { includes(efforts: :person).with_age_and_effort_count }
+  scope :with_historical_fact_and_lottery_entrant_counts, lambda {
+    counts = [HistoricalFact, LotteryEntrant].map do |model|
+      model.where(model.arel_table[:person_id].eq(arel_table[:id]))
+           .select(Arel.star.count)
+           .arel
+           .as("#{model.model_name.singular}_count")
+    end
+    select(arel_table[Arel.star], *counts)
+  }
 
   SQL = {
     age_and_effort_count: "people.*, COUNT(efforts.id) as effort_count, " \

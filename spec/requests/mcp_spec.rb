@@ -54,9 +54,10 @@ RSpec.describe "MCP endpoint" do
       rpc("tools/list")
 
       tools = json.dig("result", "tools")
-      expect(tools.pluck("name")).to eq(%w[list_duplicate_pairs get_duplicate_pair])
-      expect(tools.map { |tool| tool["annotations"].slice("readOnlyHint", "destructiveHint") })
-        .to all(eq("readOnlyHint" => true, "destructiveHint" => false))
+      expect(tools.pluck("name")).to eq(%w[list_duplicate_pairs get_duplicate_pair dismiss_duplicate_pair])
+      expect(tools.to_h { |tool| [tool["name"], tool.dig("annotations", "readOnlyHint")] })
+        .to eq("list_duplicate_pairs" => true, "get_duplicate_pair" => true, "dismiss_duplicate_pair" => false)
+      expect(tools.map { |tool| tool.dig("annotations", "destructiveHint") }).to all(be(false))
       expect(tools.map { |tool| tool.dig("inputSchema", "additionalProperties") }).to all(be(false))
     end
 

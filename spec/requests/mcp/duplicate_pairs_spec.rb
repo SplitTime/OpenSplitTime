@@ -148,4 +148,104 @@ RSpec.describe "MCP duplicate pair tools" do
       expect(tool_result.dig("content", 0, "text")).to eq("There is no duplicate pair 999999999.")
     end
   end
+
+  describe "dismiss_duplicate_pair" do
+    before { api_tokens(:admin_laptop).update!(scopes: %w[read write]) }
+
+    it "previews by default, saving nothing" do
+      call_tool("dismiss_duplicate_pair", id: definitive_pair.id)
+
+      expect(tool_result["isError"]).to be(false)
+      expect(content).to include("dry_run" => true)
+      expect(content["pair"]).to include("id" => definitive_pair.id, "status" => "dismissed")
+      expect(content.dig("pair", "person_a").keys).to eq(%w[id name gender age location effort_count claimed])
+      expect(definitive_pair.reload).to be_pending
+    end
+
+    it "dismisses the pair with dry_run false, recording who reviewed it" do
+      freeze_time do
+        call_tool("dismiss_duplicate_pair", id: definitive_pair.id, dry_run: false)
+
+        expect(content).to include("dry_run" => false)
+        expect(content.dig("pair", "status")).to eq("dismissed")
+        expect(definitive_pair.reload).to have_attributes(status: "dismissed",
+                                                          reviewed_by: users(:admin_user),
+                                                          reviewed_at: Time.current)
+      end
+    end
+
+    it "logs the call, with dry_run" do
+      allow(Rails.logger).to receive(:info).and_call_original
+      call_tool("dismiss_duplicate_pair", id: definitive_pair.id, dry_run: false)
+
+      expect(Rails.logger).to have_received(:info).with(
+        /\[mcp\] tool=dismiss_duplicate_pair user_id=#{users(:admin_user).id} token=api_token:\d+ arguments=\{"id":#{definitive_pair.id},"dry_run":false\}/
+      )
+    end
+
+    it "refuses a pair already dismissed" do
+      definitive_pair.dismiss!(users(:admin_user))
+      call_tool("dismiss_duplicate_pair", id: definitive_pair.id, dry_run: false)
+
+      expect(tool_result).to include("isError" => true)
+      expect(tool_result.dig("content", 0, "text")).to eq("Duplicate pair #{definitive_pair.id} was already dismissed.")
+    end
+
+    it "answers an unknown id with a tool error" do
+      call_tool("dismiss_duplicate_pair", id: 999_999_999, dry_run: false)
+
+      expect(tool_result).to include("isError" => true)
+      expect(tool_result.dig("content", 0, "text")).to eq("There is no duplicate pair 999999999.")
+    end
+
+    context "with a read-only token" do
+      before { api_tokens(:admin_laptop).update!(scopes: ["read"]) }
+
+      it "changes nothing and explains how to allow changes" do
+        call_tool("dismiss_duplicate_pair", id: definitive_pair.id, dry_run: false)
+
+        expect(tool_result).to include("isError" => true)
+        expect(tool_result.dig("content", 0, "text")).to start_with("This connection to OpenSplitTime is read-only")
+        expect(definitive_pair.reload).to be_pending
+      end
+    end
+
+    context "with an OAuth token" do
+      let(:claude) do
+        OauthApplication.create!(name: "Claude",
+                                 uid: "https://claude.ai/oauth/mcp-client-metadata",
+                                 confidential: false,
+                                 redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+                                 scopes: "read write",
+                                 metadata_fetched_at: Time.current)
+      end
+
+      let(:oauth_token) do
+        OauthAccessToken.create!(application: claude, resource_owner_id: users(:admin_user).id,
+                                 scopes: scopes, expires_in: 1.hour.to_i)
+      end
+      let(:auth) { { "Authorization" => "Bearer #{oauth_token.plaintext_token}" } }
+
+      context "with the write scope" do
+        let(:scopes) { "read write" }
+
+        it "dismisses the pair" do
+          call_tool("dismiss_duplicate_pair", id: definitive_pair.id, dry_run: false)
+
+          expect(definitive_pair.reload).to be_dismissed
+        end
+      end
+
+      context "without the write scope" do
+        let(:scopes) { "read" }
+
+        it "refuses" do
+          call_tool("dismiss_duplicate_pair", id: definitive_pair.id, dry_run: false)
+
+          expect(tool_result.dig("content", 0, "text")).to start_with("This connection to OpenSplitTime is read-only")
+          expect(definitive_pair.reload).to be_pending
+        end
+      end
+    end
+  end
 end

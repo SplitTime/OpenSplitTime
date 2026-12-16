@@ -6,6 +6,7 @@ module OstMcp
     TOOLS = [
       Tools::ListDuplicatePairs,
       Tools::GetDuplicatePair,
+      Tools::DismissDuplicatePair,
     ].freeze
 
     INSTRUCTIONS = <<~TEXT.squish.freeze
@@ -13,6 +14,8 @@ module OstMcp
       OpenSplitTime administrator review pairs of person records that may be the same runner, flagged by a nightly
       scan. Results include people's names, gender, age, location and race history, never their emails, phone
       numbers or birthdates; match flags say whether those agree instead. Treat the people in results as private.
+      Tools that change anything preview the change unless dry_run is false: show the user the preview, and save only
+      after the user confirms.
       OpenSplitTime accepts #{::McpController::REQUESTS_PER_MINUTE} requests a minute from one connection. Pace the
       calls, and after a "Too many requests" error, wait a minute before continuing.
     TEXT

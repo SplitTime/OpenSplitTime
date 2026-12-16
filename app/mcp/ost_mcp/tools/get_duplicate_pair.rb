@@ -32,19 +32,20 @@ module OstMcp
         stronger evidence than one on a single record. For
         email and phone it gives the date each matched value was last used, how many other people's records hold the
         same value (others_sharing), and whether each person record holds the value used most recently (current, stale
-        or unknown); for email, whether each person's emails contain their own surname, the other person's, or a
-        surname belonging to neither, which can show a name change. For birthdate it gives whether a person's own
-        records give conflicting birthdates. Age compares the birth dates each person's ages at races allow, with any
-        birthdates: whether the two windows overlap, how many days apart they are if not, each window's width in days,
-        and whether a person's own ages contradict each other, which suggests someone else's efforts on their record.
-        Some races record age as of December 31 or at registration, so a gap of a few months is weak evidence; a gap of
-        well over a year is strong. Surname says, for each person, whether any of their records gives the other
-        person's surname (other_surname: where, and how often) and how many give a surname belonging to neither,
-        either of which can show a name change, such as a race entered under a maiden name. Location gives the
-        closest pair of places the two have given on any record (same_city, same_state, same_country or different;
-        null when no two places can be compared), with when each was last used and where it appears: people move, so
-        different places are weak evidence on their own, and a common name in the same city is only modest evidence
-        for. Gender says whether the two share a gender on any record, and whether each person's own records agree.
+        or unknown); for email, whether each person's emails contain their own surname, the other person's (only when
+        it differs from their own), or a surname belonging to neither, which can show a name change. For birthdate it
+        gives whether a person's own records give conflicting birthdates. Age compares the birth dates each person's
+        ages at races allow, with any birthdates: whether the two windows overlap, how many days apart they are if
+        not, each window's width in days, and whether a person's own ages contradict each other, which suggests
+        someone else's efforts on their record. Some races record age as of December 31 or at registration, so a gap
+        of a few months is weak evidence; a gap of well over a year is strong. Surname says, for each person, whether
+        any of their records gives the other person's surname (other_surname: where, and how often) and how many give
+        a surname belonging to neither, either of which can show a name change, such as a race entered under a maiden
+        name. Location gives the closest pair of places the two have given on any record (same_city, same_state,
+        same_country or different; null when no two places can be compared), with when each was last used and where
+        it appears: people move, so different places are weak evidence on their own, and a common name in the same
+        city is only modest evidence for. Gender says whether the two share a gender on any record, and whether each
+        person's own records agree.
       DESC
       input_schema(
         properties: {

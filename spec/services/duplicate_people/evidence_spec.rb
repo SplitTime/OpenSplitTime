@@ -129,6 +129,15 @@ RSpec.describe DuplicatePeople::Evidence do
       expect(evidence.dig(:email, :person_b)).to include(contains_own_surname: false, contains_other_surname: true)
     end
 
+    it "never finds the other person's surname when the two share a surname" do
+      person_b.update_columns(last_name: "Adams")
+      person_a.update_columns(email: "cadams83@gmail.com")
+      person_b.update_columns(email: "alfreda.adams@yahoo.com")
+
+      expect(evidence.dig(:email, :person_a)).to include(contains_own_surname: true, contains_other_surname: false)
+      expect(evidence.dig(:email, :person_b)).to include(contains_own_surname: true, contains_other_surname: false)
+    end
+
     it "finds a surname belonging to neither person" do
       other_people(1).first.update_columns(last_name: "Zylstra")
       person_b.update_columns(email: "alfredazylstra@gmail.com")

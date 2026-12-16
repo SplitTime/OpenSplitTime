@@ -37,7 +37,7 @@ module DuplicatePeople
 
         super.merge(
           contains_own_surname: contains?(runs, history.last_name),
-          contains_other_surname: contains?(runs, other.last_name),
+          contains_other_surname: other.last_name != history.last_name && contains?(runs, other.last_name),
           contains_unrelated_surname: unrelated.any? { |name| names.exclude?(name) && index.surname?(name) },
         )
       end

@@ -23,6 +23,7 @@ class ApiToken < ApplicationRecord
   attr_reader :plaintext_token
 
   before_validation :assign_token, on: :create
+  after_create_commit :send_created_email
 
   validates :name, presence: true, length: { maximum: 100 }
   validates :token_digest, presence: true, uniqueness: true
@@ -101,6 +102,10 @@ class ApiToken < ApplicationRecord
 
     self.plaintext_token = "#{PREFIX}#{::SecureRandom.base58(32)}"
     self.token_digest = self.class.digest(plaintext_token)
+  end
+
+  def send_created_email
+    ::AccountSecurityMailer.api_token_created(self).deliver_later
   end
 
   def expires_in_the_future

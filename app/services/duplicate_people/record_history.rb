@@ -2,9 +2,8 @@ module DuplicatePeople
   # A person's or an effort's PaperTrail versions, oldest first, as changes an administrator can read without seeing
   # an email, phone or birthdate: those become DetailTokens, with how the old and new values relate. Names, gender
   # and location are shown as they are, unless the record's name or age is hidden from the user. Any other field
-  # that changed is named but not shown, so an emergency contact never appears. PaperTrail keeps only the latest
-  # versions of each record (PaperTrail.config.version_limit), so the history is complete only when it starts with
-  # the record's creation.
+  # that changed is named but not shown, so an emergency contact never appears. PaperTrail keeps a record's creation
+  # and only its latest changes (PaperTrail.config.version_limit), so older changes in between may be gone.
   class RecordHistory
     SHOWN_FIELDS = {
       "Person" => %w[first_name last_name gender city state_code state_name country_code country_name concealed
@@ -30,9 +29,17 @@ module DuplicatePeople
 
     attr_reader :versions
 
-    # @return [Boolean] whether the oldest version kept is the record's creation
-    def complete?
-      versions.first&.event == "create"
+    # @return [Boolean] whether the record's creation is recorded; PaperTrail never prunes it, so without it the
+    #   record predates PaperTrail and its early changes were never recorded
+    def creation_recorded?
+      versions.any? { |version| version.event == "create" }
+    end
+
+    # @return [Boolean] whether PaperTrail may have pruned changes between the creation and the oldest change kept,
+    #   as it keeps only the latest version_limit changes
+    def may_have_gaps?
+      limit = ::PaperTrail.config.version_limit
+      limit.is_a?(Numeric) && versions.count { |version| version.event != "create" } >= limit
     end
 
     # @return [Array<Hash>] oldest first; numbering tokens as it goes

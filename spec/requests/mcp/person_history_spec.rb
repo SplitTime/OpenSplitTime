@@ -58,7 +58,7 @@ RSpec.describe "MCP person and effort history tools", :versioning do
       call_tool("get_person_history", person_id: rachelle.id)
 
       expect(tool_result["isError"]).to be(false)
-      expect(content["complete"]).to be(false)
+      expect(content).to include("has_creation" => false, "may_have_gaps" => false)
       expect(content["versions"].last).to include(
         "version_id" => copy_version.id, "event" => "update", "by_user_id" => admin.id, "recorded" => true,
       )
@@ -84,6 +84,16 @@ RSpec.describe "MCP person and effort history tools", :versioning do
       expect(related).to include("person_id" => brinda.id, "ever_linked_to_this_person" => true)
       expect(related["person_moves"].pluck("from", "to")).to eq([[brinda.id, rachelle.id], [rachelle.id, brinda.id]])
       expect(related["person_moves"].pluck("by_user_id")).to all(eq(admin.id))
+    end
+
+    it "says when PaperTrail may have deleted older changes, keeping the creation and the newest" do
+      created = Person.create!(first_name: "Odalys", last_name: "Quist", gender: :female)
+      12.times { |n| created.update!(city: "Town #{n}") }
+      call_tool("get_person_history", person_id: created.id)
+
+      expect(content).to include("has_creation" => true, "may_have_gaps" => true)
+      expect(content["versions"].first["event"]).to eq("create")
+      expect(content["versions"].last["changes"]["city"]).to eq("from" => "Town 10", "to" => "Town 11")
     end
 
     it "answers an unknown id with a tool error" do

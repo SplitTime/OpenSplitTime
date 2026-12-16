@@ -19,7 +19,7 @@ module DuplicatePeople
 
     attr_reader :tokens
 
-    delegate :entries, :complete?, to: :record
+    delegate :entries, :creation_recorded?, :may_have_gaps?, to: :record
 
     # @return [Hash{Symbol => String, nil}] the token of each value the person record holds now
     def current

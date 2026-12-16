@@ -14,8 +14,8 @@ module OstMcp
         person_id, tokens are numbered within this response. With person_id, they are numbered as
         get_person_history numbers that person's, so email2 here is email2 there. tokens gives, for each token in
         this history, who holds that value now (held_by: person ids, with the kinds of record holding it and any
-        effort ids). complete is false when PaperTrail has dropped the oldest versions. Never an email, phone or
-        birthdate.
+        effort ids). has_creation and may_have_gaps say how complete the history is, as get_person_history
+        describes. Never an email, phone or birthdate.
       DESC
       input_schema(
         properties: {
@@ -50,7 +50,8 @@ module OstMcp
           versions = history.entries
           respond_with(
             effort: summary(effort, user),
-            complete: history.complete?,
+            has_creation: history.creation_recorded?,
+            may_have_gaps: history.may_have_gaps?,
             versions:,
             tokens: tokens.describe(only: used_tokens(versions)),
           )

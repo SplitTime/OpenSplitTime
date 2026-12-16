@@ -12,9 +12,11 @@ module OstMcp
         token says only that two values are equal. Names, gender and location appear as they are. Each version gives
         its version_id, when, the event, by_user_id (null for imports and the system), and each changed field from
         and to, with the relation between two tokens (as get_duplicate_pair names relations). Other fields that
-        changed are named only. complete is false when PaperTrail has dropped the oldest versions, as it keeps only
-        the latest few of each record. current gives the token of each value the record holds now. tokens gives,
-        for each token, who holds that value now (held_by: person ids, with the kinds of record holding it there and
+        changed are named only. PaperTrail keeps a record's creation and its latest #{::PaperTrail.config.version_limit}
+        changes: has_creation is false when the record predates PaperTrail, so its early changes were never recorded,
+        and may_have_gaps is true when older changes between the creation and the oldest one kept may have been
+        deleted. The newest changes are always kept. current gives the token of each value the record holds now.
+        tokens gives, for each token, who holds that value now (held_by: person ids, with the kinds of record holding it there and
         any effort ids; a birthdate only among records with this person's surname). A value on this record that none
         of its own records give, and that another person holds, was likely copied. related_efforts are efforts not
         linked to this person that hold one of its values, with every move of their person_id PaperTrail kept.
@@ -42,7 +44,8 @@ module OstMcp
           history = ::DuplicatePeople::PersonHistory.new(person, user)
           respond_with(
             person: ::OstMcp::Serializers::PersonSummarySerializer.call(person, user),
-            complete: history.complete?,
+            has_creation: history.creation_recorded?,
+            may_have_gaps: history.may_have_gaps?,
             versions: history.entries,
             current: history.current,
             tokens: history.described_tokens,

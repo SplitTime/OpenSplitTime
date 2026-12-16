@@ -223,7 +223,8 @@ RSpec.describe Interactors::MergePeople do
         expect(version.whodunnit).to eq(admin.id.to_s)
         expect(version.changeset["status"]).to eq(["pending", "merged"])
         expect(version.changeset["reviewed_by_id"]).to eq([nil, admin.id])
-        expect(version.changeset.dig("evidence_at_review", 1).keys).to contain_exactly("email", "phone", "birthdate", "age")
+        expect(version.changeset.dig("evidence_at_review", 1).keys)
+          .to contain_exactly("email", "phone", "birthdate", "age", "surname")
       end
 
       it "records the evidence from before the target's efforts moved" do

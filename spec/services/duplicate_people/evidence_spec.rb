@@ -278,6 +278,58 @@ RSpec.describe DuplicatePeople::Evidence do
     end
   end
 
+  describe "the user account that claimed a person" do
+    let(:user) { users(:third_user) }
+
+    before do
+      user.update_columns(email: "claimed.runner@trails.org", phone: "3034718206")
+      person_b.update_columns(user_id: user.id)
+    end
+
+    it "compares its email and phone as a source of their own" do
+      person_a.update_columns(email: "claimed.runner@trails.org")
+      effort_a.update_columns(phone: "(303) 471-8206")
+
+      expect(evidence[:email]).to include(relation: "same")
+      expect(evidence.dig(:email, :person_b, :matched)).to eq(sources: ["user"], uses: 1)
+      expect(evidence[:phone]).to include(relation: "same")
+      expect(evidence.dig(:phone, :person_b, :matched, :sources)).to eq(["user"])
+    end
+
+    it "never discloses them" do
+      person_a.update_columns(email: "claimed.runner@trails.org")
+
+      expect(evidence.to_s).not_to include("claimed", "trails.org", "4718206")
+    end
+  end
+
+  describe "surnames" do
+    it "finds the other person's surname on a linked record, and counts surnames belonging to neither" do
+      effort_a.update_columns(last_name: "Cruickshank")
+      person_b.historical_facts.update_all(last_name: "Hollister")
+
+      expect(evidence.dig(:surname, :person_a)).to eq(
+        other_surname: { sources: ["effort"], uses: 1 }, unrelated_surname_count: 0
+      )
+      expect(evidence.dig(:surname, :person_b)).to eq(other_surname: nil, unrelated_surname_count: 1)
+    end
+
+    it "treats a hyphenated surname that starts or ends with the person's own as their own" do
+      effort_a.update_columns(last_name: "Adams-Whitfield")
+      person_b.historical_facts.update_all(last_name: "Lowe-Cruickshank")
+
+      expect(evidence.dig(:surname, :person_a, :unrelated_surname_count)).to eq(0)
+      expect(evidence.dig(:surname, :person_b, :unrelated_surname_count)).to eq(0)
+    end
+
+    it "finds nothing when every record has the person's own surname" do
+      expect(evidence[:surname]).to eq(
+        person_a: { other_surname: nil, unrelated_surname_count: 0 },
+        person_b: { other_surname: nil, unrelated_surname_count: 0 },
+      )
+    end
+  end
+
   describe ".summary" do
     it "keeps each field's relation and both statuses, and whether the ages fit" do
       person_a.update_columns(email: "jorunner@gmail.com")

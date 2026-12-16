@@ -3,6 +3,9 @@ module PaperTrail
     # Attributes
     attribute :id, form: false
     attribute :item, index: true
+    # The item link is blank once the record is gone, so these say what a deleted record's version was about.
+    attribute :item_type, index: true, form: false
+    attribute :item_id, index: true, form: false
     attribute :event, index: true
     attribute :whodunnit, index: true
     attribute :object

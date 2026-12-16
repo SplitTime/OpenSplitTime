@@ -56,7 +56,8 @@ module OstMcp
         - Name variants: a nickname (Rob and Robert), a middle name added or dropped, a hyphen or apostrophe moved, a
           married name with the same first name, age and location history, or a garbled character such as
           "Oâ€™Brien" for "O’Brien".
-        - A location change that fits a move: one state for older efforts, another for newer.
+        - A location relation of same_city, especially on records from the same years (last_used), or a location
+          change that fits a move: one state for older efforts, another for newer.
         - A record with no efforts but lottery entries or historical facts: often created by a lottery or a
           historical-fact import for someone who already had a record.
 
@@ -70,8 +71,9 @@ module OstMcp
         - An email or phone relation of different on its own is weak evidence: people change both. Check
           last_used and person_record: an old address on one side and a new one on the other is expected.
 
-        Look twice at a person whose own birthdates conflict or whose ages aren't consistent: their record may
-        already hold someone else's efforts.
+        Look twice at a person whose own birthdates conflict, whose ages aren't consistent or whose genders aren't
+        consistent: their record may already hold someone else's efforts. A gender relation of different, with each
+        side consistent, is strong evidence against.
 
         When the evidence is thin either way, say "unsure" and leave the pair pending. A wrong merge is much harder to
         undo than a missed one.

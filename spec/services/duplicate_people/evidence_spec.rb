@@ -330,6 +330,79 @@ RSpec.describe DuplicatePeople::Evidence do
     end
   end
 
+  describe "places" do
+    def place(record, country, state, city)
+      record.update_columns(country_code: country, state_code: state, city: city)
+    end
+
+    before do
+      [person_a, person_b].each do |person|
+        place(person, nil, nil, nil)
+        person.efforts.update_all(country_code: nil, state_code: nil, city: nil)
+        person.historical_facts.update_all(country_code: nil, state_code: nil, city: nil)
+        person.lottery_entrants.update_all(country_code: nil, state_code: nil, city: nil)
+      end
+    end
+
+    it "relates places by the closest match, as far as both records go" do
+      {
+        [%w[US CO Louisville], %w[US CO Louisville]] => "same_city",
+        [["US", "CO", "Ft. Collins"], ["US", "CO", "Fort Collins"]] => "same_city",
+        [%w[US CO Louisville], %w[US CO Boulder]] => "same_state",
+        [["US", "CO", nil], %w[US CO Boulder]] => "same_state",
+        [[nil, "CO", "Boulder"], %w[US CO Boulder]] => "same_city",
+        [%w[US CO Boulder], %w[US UT Moab]] => "same_country",
+        [%w[US KY Louisville], %w[CA ON Toronto]] => "different",
+        [["US", nil, nil], [nil, "CO", "Boulder"]] => nil,
+      }.each do |(place_a, place_b), relation|
+        place(person_a, *place_a)
+        place(person_b, *place_b)
+        expect(evidence.dig(:location, :relation)).to eq(relation), "#{place_a} vs #{place_b}"
+      end
+    end
+
+    it "compares the places on linked records, saying where the matched place appears" do
+      place(person_a, "US", "CO", "Denver")
+      effort_a.update_columns(country_code: "US", state_code: "UT", city: "Moab")
+      person_b.historical_facts.update_all(country_code: "US", state_code: "UT", city: "Moab")
+
+      expect(evidence[:location]).to include(relation: "same_city")
+      expect(evidence.dig(:location, :person_a)).to eq(value_count: 2, matched: { sources: ["effort"], uses: 1 })
+      expect(evidence.dig(:location, :person_b, :matched, :sources)).to eq(["historical_fact"])
+    end
+  end
+
+  describe "genders" do
+    def gender_everywhere(person, gender)
+      person.update_columns(gender: gender)
+      [person.efforts, person.historical_facts, person.lottery_entrants].each { |records| records.update_all(gender: gender) }
+    end
+
+    it "says whether the two share a gender and whether each person's records agree" do
+      gender_everywhere(person_a, :female)
+      gender_everywhere(person_b, :female)
+
+      expect(evidence[:gender]).to eq(relation: "same", person_a: { consistent: true },
+                                      person_b: { consistent: true })
+    end
+
+    it "flags records that disagree" do
+      gender_everywhere(person_a, :female)
+      effort_a.update_columns(gender: :male)
+      gender_everywhere(person_b, :male)
+
+      expect(evidence[:gender]).to eq(relation: "same", person_a: { consistent: false },
+                                      person_b: { consistent: true })
+    end
+
+    it "says when the two never share a gender" do
+      gender_everywhere(person_a, :female)
+      gender_everywhere(person_b, :male)
+
+      expect(evidence.dig(:gender, :relation)).to eq("different")
+    end
+  end
+
   describe ".summary" do
     it "keeps each field's relation and both statuses, and whether the ages fit" do
       person_a.update_columns(email: "jorunner@gmail.com")

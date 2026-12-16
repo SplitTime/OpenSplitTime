@@ -14,4 +14,10 @@ RSpec.describe OstMcp::Serializers::DuplicatePairSerializer do
       evidence: { email: { relation: "same" } },
     )
   end
+
+  it "gives two people the scan never paired as not_paired, with no id or tier" do
+    result = described_class.call(nil, person_a: { id: 1 }, person_b: { id: 2 }, evidence: {})
+
+    expect(result).to include(id: nil, tier: nil, status: "not_paired")
+  end
 end

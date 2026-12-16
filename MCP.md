@@ -176,7 +176,7 @@ someone who set it up. Don't rely on it.
 | Tool | Kind | What it does |
 |---|---|---|
 | `list_duplicate_pairs` | read | Pending pairs by tier, with person summaries, an evidence summary and pending counts |
-| `get_duplicate_pair` | read | One pair, with the full evidence and each person's efforts, lottery entries and historical facts |
+| `get_duplicate_pair` | read | One pair, or any two people by `person_ids`, with the full evidence and each person's efforts, lottery entries and historical facts |
 | `dismiss_duplicate_pair` | write | Dismisses a pending pair as not the same runner |
 | `merge_people` | write | Merges a pair, or two people, previewing `DuplicatePeople::MergePlan`: survivor, each field's kept value, what moves |
 | `search_people` | read | People whose name contains a substring (`Person.name_contains`), optionally by gender and state |

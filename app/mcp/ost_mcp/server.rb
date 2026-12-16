@@ -30,6 +30,7 @@ module OstMcp
       giving the other person's surname, or a surname belonging to neither, can show a name change. Race histories that
       join up without overlapping, with ages that agree, point to the same runner. When the evidence is thin,
       recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
+      get_duplicate_pair also compares two people found with search_people, by person_ids, with the same evidence.
       merge_people merges a pair, or two people found with search_people, keeping the claimed record, then the one
       with more efforts, then the lower id; two claimed records can't be merged. A merge can't be undone: always
       preview it first and show the user which value each field will keep, and merge only when they confirm.

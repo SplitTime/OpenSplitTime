@@ -9,13 +9,15 @@ module OstMcp
       tool_name "search_people"
       title "Search people"
       description <<~DESC.squish
-        Finds person records whose name contains the query, ignoring case: any part of the first name, the last
-        name, or "first last" together, so "jo smi" finds John Smith. Punctuation and unusual characters match
+        Finds person records whose "first last" name contains the query as one piece of text, ignoring case: part
+        of the first name, part of the last name, or the end of one running into the start of the other, so "smi",
+        "john" and "hn smi" all find John Smith, but "jo smi" does not. Punctuation and unusual characters match
         literally, so a search can find a misspelling or a garbled character. Optionally narrows by gender and by
         state or province code. Gives the total number of matches and a page of person summaries ordered by last
         name, then first name: each person's id, name, gender, age, location, how many efforts, historical facts and
         lottery entries, and whether a user has claimed the record. Use it to look for a runner the nightly duplicate
-        scan didn't pair, or to check whether someone is already in OpenSplitTime.
+        scan didn't pair, then compare two people with get_duplicate_pair's person_ids, or to check whether someone
+        is already in OpenSplitTime.
       DESC
       input_schema(
         properties: {

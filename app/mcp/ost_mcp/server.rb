@@ -9,6 +9,10 @@ module OstMcp
       Tools::DismissDuplicatePair,
     ].freeze
 
+    PROMPTS = [
+      Prompts::ReviewDuplicatePairs,
+    ].freeze
+
     INSTRUCTIONS = <<~TEXT.squish.freeze
       OpenSplitTime keeps results and timing data for trail and ultramarathon races. These tools help an
       OpenSplitTime administrator review pairs of person records that may be the same runner, flagged by a nightly
@@ -16,6 +20,12 @@ module OstMcp
       numbers or birthdates; match flags say whether those agree instead. Treat the people in results as private.
       Tools that change anything preview the change unless dry_run is false: show the user the preview, and save only
       after the user confirms.
+      When judging a pair, same_birthdate false is strong evidence of different people, and a null flag means unknown.
+      Race histories that join up without overlapping, with ages that agree, point to the same runner. When the
+      evidence is thin, recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
+      There is no merge tool yet. The administrator merges a pair on OpenSplitTime's Duplicate People page, keeping
+      the claimed record, then the one with more efforts, then the lower id; two claimed records can't be merged.
+      The review_duplicate_pairs prompt, where the client offers it, gives the full review procedure.
       OpenSplitTime accepts #{::McpController::REQUESTS_PER_MINUTE} requests a minute from one connection. Pace the
       calls, and after a "Too many requests" error, wait a minute before continuing.
     TEXT
@@ -25,7 +35,7 @@ module OstMcp
     # @return [MCP::Server]
     def build
       ::MCP::Server.new(name: "opensplittime", title: "OpenSplitTime", version: "1.0.0",
-                        instructions: INSTRUCTIONS, tools: TOOLS)
+                        instructions: INSTRUCTIONS, tools: TOOLS, prompts: PROMPTS)
     end
 
     # The transport answers one JSON-RPC POST with plain JSON: stateless, no

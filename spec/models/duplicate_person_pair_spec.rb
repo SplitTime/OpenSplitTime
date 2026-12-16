@@ -34,5 +34,36 @@ RSpec.describe DuplicatePersonPair do
         expect(pair.reload).to have_attributes(status: "dismissed", reviewed_by: admin, reviewed_at: Time.current)
       end
     end
+
+    it "records the evidence as it stood, without any email, phone or birthdate" do
+      person_a.update!(email: "trailfan.runs@mountainmail.net", phone: "3034718206", birthdate: "1984-06-17")
+      person_b.update!(email: "trailfan.runs@mountainmail.net", phone: "7208835913", birthdate: "1984-06-17")
+
+      pair.dismiss!(admin)
+      evidence = pair.reload.evidence_at_review
+
+      expect(evidence.keys).to contain_exactly("email", "phone", "birthdate", "age")
+      expect(evidence.dig("email", "relation")).to eq("same")
+      expect(evidence.dig("birthdate", "relation")).to eq("same")
+      expect(evidence.to_json).not_to include("trailfan", "mountainmail", "4718206", "8835913", "1984")
+    end
+
+    it "writes a version naming the reviewer", :versioning do
+      pair.dismiss!(admin)
+
+      version = pair.versions.last
+      expect(version.whodunnit).to eq(admin.id.to_s)
+      expect(version.changeset["status"]).to eq(["pending", "dismissed"])
+      expect(version.changeset["evidence_at_review"].last).to be_present
+    end
+  end
+
+  describe ".between" do
+    let!(:pair) { described_class.create!(person_a: person_a, person_b: person_b, tier: :strong) }
+
+    it "finds the pair whichever order the people are given in" do
+      expect(described_class.between(person_b, person_a)).to eq(pair)
+      expect(described_class.between(person_a, person_b)).to eq(pair)
+    end
   end
 end

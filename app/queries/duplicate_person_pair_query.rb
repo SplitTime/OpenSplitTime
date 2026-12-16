@@ -11,7 +11,7 @@ class DuplicatePersonPairQuery < BaseQuery
   #
   # The delete and the upsert run in one statement and see the same snapshot. They never touch the
   # same row: one removes pending pairs absent from found, the other writes pairs present in found.
-  # Dismissed rows are left alone by both, so a dismissed pair stays dismissed.
+  # Reviewed rows (dismissed, or merged and about to be deleted) are left alone by both, so a decision stays put.
   #
   # Two people with efforts in the same event are never the same person, whatever their tier.
   def self.scan

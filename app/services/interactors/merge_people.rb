@@ -5,13 +5,17 @@ module Interactors
     PERSONAL_ATTRIBUTES = [:first_name, :last_name, :gender, :birthdate, :email, :phone, :photo].freeze
     UNIQUE_FACT_KINDS = (HistoricalFact::UNIQUE_PER_PERSON_KINDS + HistoricalFact::UNIQUE_PER_PERSON_YEAR_KINDS).freeze
 
-    def self.perform!(survivor, target)
-      new(survivor, target).perform!
+    # @param survivor [Person]
+    # @param target [Person] merged into survivor and deleted
+    # @param user [User, nil] who is merging, recorded on any duplicate pair between the two; nil in a rake task
+    def self.perform!(survivor, target, user: nil)
+      new(survivor, target, user).perform!
     end
 
-    def initialize(survivor, target)
+    def initialize(survivor, target, user)
       @survivor = survivor
       @target = target
+      @user = user
       @errors = []
     end
 
@@ -30,7 +34,7 @@ module Interactors
 
     private
 
-    attr_reader :survivor, :target, :errors
+    attr_reader :survivor, :target, :user, :errors
 
     def claimed_by_different_users?
       survivor.user_id.present? && target.user_id.present?
@@ -38,6 +42,9 @@ module Interactors
 
     def save_changes
       ActiveRecord::Base.transaction do
+        # Before anything moves, so the pair's evidence is recorded as the reviewer saw it. Deleting the target
+        # then deletes the pair row, and its PaperTrail versions keep the decision.
+        DuplicatePersonPair.between(survivor, target)&.merge!(user)
         # people.user_id is unique, so the target must let go of its claim before the survivor takes it.
         target.update_columns(user_id: nil) if target.user_id.present?
         if survivor.save

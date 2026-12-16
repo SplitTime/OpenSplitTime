@@ -206,5 +206,45 @@ RSpec.describe Interactors::MergePeople do
         expect(survivor.reload.efforts.size).to eq(1)
       end
     end
+
+    context "when the two people are a duplicate pair", :versioning do
+      let(:response) { described_class.perform!(survivor, target, user: admin) }
+      let(:admin) { users(:admin_user) }
+      let!(:pair) do
+        person_a, person_b = [survivor, target].sort_by(&:id)
+        DuplicatePersonPair.create!(person_a: person_a, person_b: person_b, tier: :possible)
+      end
+
+      it "deletes the pair, and its last version records the merge, the reviewer and the evidence" do
+        expect(response).to be_successful
+        expect(DuplicatePersonPair.find_by(id: pair.id)).to be_nil
+
+        version = PaperTrail::Version.where(item_type: "DuplicatePersonPair", item_id: pair.id).last
+        expect(version.whodunnit).to eq(admin.id.to_s)
+        expect(version.changeset["status"]).to eq(["pending", "merged"])
+        expect(version.changeset["reviewed_by_id"]).to eq([nil, admin.id])
+        expect(version.changeset.dig("evidence_at_review", 1).keys).to contain_exactly("email", "phone", "birthdate", "age")
+      end
+
+      it "records the evidence from before the target's efforts moved" do
+        target.update_columns(birthdate: nil)
+        target.efforts.first.update_columns(age: 40, birthdate: nil)
+        target_side = target.id < survivor.id ? "person_a" : "person_b"
+        response
+
+        version = PaperTrail::Version.where(item_type: "DuplicatePersonPair", item_id: pair.id).last
+        expect(version.changeset.dig("evidence_at_review", 1, "age", target_side, "window_days")).to be_between(365, 366)
+      end
+
+      context "when the merge fails" do
+        before { target.efforts.first.update_columns(first_name: nil) }
+
+        it "leaves the pair pending and records no decision" do
+          expect(response).not_to be_successful
+          expect(pair.reload).to be_pending
+          expect(pair.versions.where(event: "update")).to be_empty
+        end
+      end
+    end
   end
 end

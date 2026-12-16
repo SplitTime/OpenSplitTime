@@ -38,6 +38,11 @@ class PersonPolicy < ApplicationPolicy
     user.admin?
   end
 
+  # Finding any person by name, concealed or not, with their record counts (the MCP search_people tool).
+  def search?
+    user.admin?
+  end
+
   def combine?
     user.admin?
   end

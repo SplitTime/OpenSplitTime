@@ -48,6 +48,7 @@ namespace :madmin do
     resources :slugs
   end
   resources :stewardships
+  resources :duplicate_person_pairs
   resources :efforts
   resources :splits
   resources :split_times

@@ -47,7 +47,9 @@ module OstMcp
             pair,
             person_a: ::OstMcp::Serializers::PersonSummarySerializer.call(person_a, user),
             person_b: ::OstMcp::Serializers::PersonSummarySerializer.call(person_b, user),
-            flags: ::DuplicatePersonPairMatchFlags.new(people.values).for(person_a, person_b),
+            evidence: ::DuplicatePeople::Evidence.summary(
+              ::DuplicatePeople::Evidence.new(people.values).for(person_a, person_b)
+            ),
           )
         end
       end

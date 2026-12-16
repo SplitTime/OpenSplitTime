@@ -49,13 +49,16 @@ RSpec.describe "MCP duplicate pair tools" do
       expect(JSON.parse(tool_result.dig("content", 0, "text"))).to eq(content)
     end
 
-    it "describes each pair with a summary of both people and the match flags" do
+    it "describes each pair with a summary of both people and of the evidence" do
       call_tool("list_duplicate_pairs", tier: "definitive")
 
       pair = content["pairs"].sole
-      expect(pair.keys).to eq(%w[id tier status person_a person_b same_email same_phone same_birthdate])
+      expect(pair.keys).to eq(%w[id tier status person_a person_b evidence])
       expect(pair["person_a"].keys).to eq(summary_keys)
       expect(pair.dig("person_a", "id")).to eq(definitive_pair.person_a_id)
+      expect(pair["evidence"].keys).to eq(%w[email phone birthdate age])
+      expect(pair.dig("evidence", "email").keys).to eq(%w[relation person_a person_b])
+      expect(pair.dig("evidence", "age").keys).to eq(%w[windows_overlap days_apart])
     end
 
     it "filters by tier and pages with limit and offset" do
@@ -164,6 +167,19 @@ RSpec.describe "MCP duplicate pair tools" do
 
       expect(response.body).not_to include(rachelle.email, rachelle.phone, rachelle.birthdate.iso8601,
                                            finished_first.birthdate.iso8601)
+    end
+
+    it "gives the full evidence without any email, phone number or birthdate, or any part of one" do
+      rachelle.update_columns(email: "rachelle.runs@trailmail.net", phone: "303-867-5309", birthdate: "1992-01-11")
+      rachelle.efforts.update_all(email: "r.eichmann@oldmail.org", phone: "720-441-2288", birthdate: "1992-01-11")
+      finished_first.update_columns(email: "rachelle.runs@trailmail.net", phone: "(720) 441-2288")
+      call_tool("get_duplicate_pair", id: definitive_pair.id)
+
+      expect(content["evidence"].keys).to eq(%w[email phone birthdate age])
+      expect(content.dig("evidence", "email", "relation")).to eq("same")
+      expect(content.dig("evidence", "phone", "relation")).to eq("same")
+      expect(response.body).not_to include("rachelle.runs", "trailmail", "eichmann@", "oldmail", "8675309", "4412288",
+                                           "441-2288", "1992-01-11", "1992")
     end
 
     it "answers an unknown id with a tool error" do

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe DefinitiveDuplicateMerger do
+RSpec.describe DuplicatePeople::DefinitiveMerger do
   subject(:outcomes) { described_class.perform(commit: commit, limit: limit) }
 
   let(:commit) { false }

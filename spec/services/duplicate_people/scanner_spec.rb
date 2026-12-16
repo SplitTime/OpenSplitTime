@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe DuplicatePersonPairScanner do
+RSpec.describe DuplicatePeople::Scanner do
   subject(:result) { described_class.perform }
 
   let(:person_1) { people(:carmine_adams) }

@@ -74,7 +74,7 @@ module OstMcp
             pair,
             person_a: person_with_history(person_a, records, user),
             person_b: person_with_history(person_b, records, user),
-            evidence: ::DuplicatePersonPairEvidence.new(people.values).for(person_a, person_b),
+            evidence: ::DuplicatePeople::Evidence.new(people.values).for(person_a, person_b),
           )
         end
 

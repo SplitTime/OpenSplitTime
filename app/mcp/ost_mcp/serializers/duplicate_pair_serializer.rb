@@ -5,7 +5,7 @@ module OstMcp
       # @param pair [DuplicatePersonPair]
       # @param person_a [Hash] person_a, already serialized
       # @param person_b [Hash] person_b, already serialized
-      # @param evidence [Hash] from DuplicatePersonPairEvidence, in full or as its summary
+      # @param evidence [Hash] from DuplicatePeople::Evidence, in full or as its summary
       # @return [Hash]
       def self.call(pair, person_a:, person_b:, evidence:)
         {

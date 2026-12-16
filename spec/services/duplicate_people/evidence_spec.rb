@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe DuplicatePersonPairEvidence do
+RSpec.describe DuplicatePeople::Evidence do
   let(:person_a) { people(:carmine_adams) }
   let(:person_b) { people(:alfreda_cruickshank) }
   let(:effort_a) { person_a.efforts.sole }

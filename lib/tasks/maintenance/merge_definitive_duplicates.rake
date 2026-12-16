@@ -10,7 +10,7 @@ namespace :maintenance do
     csv << %w[pair_id action reason survivor_id survivor_name survivor_slug target_id target_name target_slug message]
 
     ActiveJob::Base.logger.silence do
-      DefinitiveDuplicateMerger.perform(commit: commit, limit: limit) do |outcome|
+      DuplicatePeople::DefinitiveMerger.perform(commit: commit, limit: limit) do |outcome|
         counts[[outcome.action, outcome.reason].compact.join(": ")] += 1
         csv << [outcome.pair_id, outcome.action, outcome.reason,
                 outcome.survivor.id, outcome.survivor.full_name, outcome.survivor.slug,

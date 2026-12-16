@@ -2,7 +2,7 @@ class FindDuplicatePeopleJob < ApplicationJob
   queue_as :default
 
   def perform
-    result = DuplicatePersonPairScanner.perform
+    result = DuplicatePeople::Scanner.perform
     return if result.added.zero?
 
     AdminMailer.job_report(self.class.name, report_text(result)).deliver_later

@@ -105,7 +105,7 @@ can edit a person, and admins can edit everyone.
 - **Allowlist only.** Never `as_json`, `to_json` or `attributes` on a model: a new column would leak.
 - **Never** an email, phone number, birthdate, address, emergency contact, or a historical fact's `comments` (which
   can hold an old email or an emergency contact), nor any part of one: no email domain, area code or birth year.
-- **Comparisons instead of values.** `DuplicatePersonPairEvidence` compares every email, phone and birthdate two
+- **Comparisons instead of values.** `DuplicatePeople::Evidence` compares every email, phone and birthdate two
   people have given, on their person records and on their efforts, lottery entries and historical facts, and race
   ages from efforts, and returns only categories, booleans, counts, distances and dates of activity: how close two
   values are (`same`, a typo, a transposition), whether each side's value is usable, missing, filler or shared by

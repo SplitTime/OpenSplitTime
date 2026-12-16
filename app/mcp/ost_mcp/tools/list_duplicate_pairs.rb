@@ -60,7 +60,7 @@ module OstMcp
 
         def serialize(pairs, user)
           people = load_people(pairs.flat_map { |pair| [pair.person_a_id, pair.person_b_id] })
-          evidence = ::DuplicatePersonPairEvidence.new(people.values)
+          evidence = ::DuplicatePeople::Evidence.new(people.values)
 
           pairs.map do |pair|
             person_a = people.fetch(pair.person_a_id)
@@ -69,7 +69,7 @@ module OstMcp
               pair,
               person_a: ::OstMcp::Serializers::PersonSummarySerializer.call(person_a, user),
               person_b: ::OstMcp::Serializers::PersonSummarySerializer.call(person_b, user),
-              evidence: ::DuplicatePersonPairEvidence.summary(evidence.for(person_a, person_b)),
+              evidence: ::DuplicatePeople::Evidence.summary(evidence.for(person_a, person_b)),
             )
           end
         end

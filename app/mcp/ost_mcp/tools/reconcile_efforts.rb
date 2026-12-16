@@ -18,8 +18,11 @@ module OstMcp
         in the same event, since one runner can't enter an event twice. With dry_run true (the default) nothing is
         saved: it answers with the person as they would be (id null for a new person), the efforts, and
         changed_fields, the person's fields that linking would fill or replace (first_name, last_name, gender,
-        birthdate, email, phone, location), never the email, phone or birthdate values. Show the user the preview,
-        and call again with dry_run false, and the same arguments, only after they confirm.
+        birthdate, email, phone, location), never the email, phone or birthdate values; and conflicts, each pair
+        among these efforts, or between one of them and the person's own efforts, that compare_efforts finds can't
+        be one runner, with why (birthdate, age, same_date, gender). Raise any conflict with the user before linking.
+        Show the user the preview, and call again with dry_run false, and the same arguments, only after they
+        confirm.
       DESC
       input_schema(
         properties: {
@@ -104,6 +107,7 @@ module OstMcp
             person: summary(person, preview, efforts.size, user),
             efforts: efforts.reverse.map { |effort| ::OstMcp::Serializers::EffortHistorySerializer.call(effort) },
             changed_fields: changed_fields(preview),
+            conflicts: conflicts(person, efforts),
           }
           return respond_with(result) if dry_run
 
@@ -151,6 +155,15 @@ module OstMcp
               lottery_entrant_count: 0, claimed: false,
             }
           end
+        end
+
+        # The pairs among these efforts, and between them and the person's own, that can't be one runner.
+        def conflicts(person, efforts)
+          existing = person ? ::Effort.where(person_id: person.id).includes(event: :event_group).to_a : []
+          ::DuplicatePeople::EffortComparison.new(efforts + existing)
+                                             .pairs(efforts.map(&:id))
+                                             .select { |pair| pair[:conflicts].any? }
+                                             .map { |pair| pair.slice(:effort_ids, :conflicts) }
         end
 
         def changed_fields(preview)

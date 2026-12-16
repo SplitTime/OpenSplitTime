@@ -12,7 +12,11 @@ module DuplicatePeople
         history.emails.reject { |value| Values.placeholder_email?(value.key) }
                .flat_map { |value| EmailComparison.surname_candidates(value.key, history) }
       end
-      @index = PeopleIndex.new(histories.values, candidates)
+      @index = PeopleIndex.new(
+        emails: histories.values.flat_map { |history| history.emails.map(&:key) },
+        phones: histories.values.flat_map { |history| history.phones.map(&:key) },
+        surname_candidates: candidates,
+      )
     end
 
     # @param person_a [Person]

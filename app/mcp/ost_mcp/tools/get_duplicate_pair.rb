@@ -32,8 +32,8 @@ module OstMcp
         stronger evidence than one on a single record. For
         email and phone it gives the date each matched value was last used, how many other people's records hold the
         same value (others_sharing), and whether each person record holds the value used most recently (current, stale
-        or unknown); for email, whether each person's emails contain their own surname, the other person's, or a
-        surname belonging to neither, which can show a name change. For birthdate it gives whether a person's own
+        or unknown); for email, whether each person's emails contain their own surname, the other person's (only when
+        it differs from their own), or a surname belonging to neither, which can show a name change. For birthdate it gives whether a person's own
         records give conflicting birthdates. Age compares the birth dates each person's ages at races allow, with any
         birthdates: whether the two windows overlap, how many days apart they are if not, each window's width in days,
         and whether a person's own ages contradict each other, which suggests someone else's efforts on their record.

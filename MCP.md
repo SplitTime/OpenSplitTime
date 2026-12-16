@@ -29,7 +29,14 @@ This is developer documentation. User-facing help lives in `docs/`, published to
   API Tokens** (`ApiToken`, prefixed `ost_`), or an OAuth access token an admin granted a client (see "OAuth").
   `OstMcp::TokenVerifier` tells them apart by the prefix and applies the same checks to both.
 - **Admins only, for now.** The verifier refuses tokens owned by anyone else, and the consent screen refuses to issue
-  them. Opening the server to other users means deciding, tool by tool, what each role may see.
+  them. The server is meant to serve race directors, stewards and other users later. Opening it up means deciding,
+  tool by tool, what each role may see, and then updating everything that assumes an administrator:
+  - `OstMcp::TokenVerifier#check_user!` and `Oauth::AuthorizationsController#refuse_unserved_user`, which refuse
+    non-admins
+  - `ApiTokenPolicy#index?`, which also hides API Tokens and Connected Apps from the settings sidebar
+  - who may grant `write` on the consent screen and when creating an API token (today, any admin)
+  - `OstMcp::Server::INSTRUCTIONS`, the tool descriptions and any prompts, which address "an administrator"
+  - this document's introduction, and the user guides on Connected Apps (#2356)
 - **API tokens scoped to an event group are refused.** Those are for posting raw times through `/api/v1` (#2252).
 - **The user comes only from the token.** Tools never take a user id.
 - **Every tool authorizes with Pundit**, using the policy the web UI uses for the same data, so an account sees

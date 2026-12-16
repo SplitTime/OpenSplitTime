@@ -31,11 +31,13 @@ class Person < ApplicationRecord
   }
   scope :standard_includes, -> { includes(efforts: :person).with_age_and_effort_count }
   scope :with_historical_fact_and_lottery_entrant_counts, lambda {
-    select("people.*",
-           "(SELECT COUNT(*) FROM historical_facts WHERE historical_facts.person_id = people.id) " \
-           "AS historical_fact_count",
-           "(SELECT COUNT(*) FROM lottery_entrants WHERE lottery_entrants.person_id = people.id) " \
-           "AS lottery_entrant_count")
+    counts = [HistoricalFact, LotteryEntrant].map do |model|
+      model.where(model.arel_table[:person_id].eq(arel_table[:id]))
+           .select(Arel.star.count)
+           .arel
+           .as("#{model.model_name.singular}_count")
+    end
+    select(arel_table[Arel.star], *counts)
   }
 
   SQL = {

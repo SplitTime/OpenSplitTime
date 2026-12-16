@@ -185,6 +185,9 @@ someone who set it up. Don't rely on it.
 | `list_unreconciled_efforts` | read | Unreconciled efforts by name (`name_contains`), with the likeliest people ranked by `DuplicatePeople::EffortCandidates` |
 | `reconcile_efforts` | write | Links unreconciled efforts to a person, or one new person, through `Interactors::AssignPeopleToEfforts` |
 | `compare_efforts` | read | Compares efforts pairwise (`DuplicatePeople::EffortComparison`, the evidence's relations) and groups those that match on a detail |
+| `get_person_history` | read | A person's PaperTrail versions with emails, phones and birthdates as `DuplicatePeople::DetailTokens`, who holds each value now, and related efforts' person moves |
+| `get_effort_history` | read | An effort's PaperTrail versions, even once destroyed; tokens optionally numbered in a person's frame |
+| `restore_person_details` | write | Restores a person's email, phone, birthdate or location to before a version; refuses claimed records |
 
 | Prompt | What it does |
 |---|---|

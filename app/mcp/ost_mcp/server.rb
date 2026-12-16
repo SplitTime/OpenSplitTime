@@ -14,6 +14,9 @@ module OstMcp
       Tools::ListUnreconciledEfforts,
       Tools::ReconcileEfforts,
       Tools::CompareEfforts,
+      Tools::GetPersonHistory,
+      Tools::GetEffortHistory,
+      Tools::RestorePersonDetails,
     ].freeze
 
     PROMPTS = [
@@ -36,8 +39,9 @@ module OstMcp
       giving the other person's surname, or a surname belonging to neither, can show a name change. Two people's
       efforts that join up without overlapping, with ages that agree, point to the same runner. A match whose only
       source on one side is the person record (matched sources ["person"]) may have been copied there when another
-      runner's effort was wrongly linked to it: check that person's own efforts before trusting it. When the
-      evidence is thin, recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
+      runner's effort was wrongly linked to it: check that person's own efforts, and get_person_history shows when
+      the value arrived and who else holds it; restore_person_details puts the record back. When the evidence is
+      thin, recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
       One record can also hold several runners with the same name, matched by name alone: get_person shows each
       effort's age and location, compare_efforts sorts efforts into runners by the details they share, unlink_efforts
       returns the ones that don't fit to their reconcile pages, and list_unreconciled_efforts and reconcile_efforts

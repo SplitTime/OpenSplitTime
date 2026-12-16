@@ -77,6 +77,10 @@ module OstMcp
           a few months is weak evidence.
         - Efforts on the same date in different events.
         - A common name with nothing else in common.
+        - Matches found only on one side's person record (matched sources ["person"]), especially when that
+          person's own ages aren't consistent: the details may have been copied from the other runner's effort.
+          get_person_history shows when they arrived; suggest dismissing the pair and restoring the record with
+          restore_person_details.
         - An email or phone relation of different on its own is weak evidence: people change both. Check
           last_used and person_record: an old address on one side and a new one on the other is expected.
 

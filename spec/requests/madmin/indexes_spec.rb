@@ -37,6 +37,18 @@ RSpec.describe "Madmin index pages" do
     expect(response).to have_http_status(:ok)
   end
 
+  it "names a deleted record's type and id in the versions index", :versioning do
+    people = [people(:carmine_adams), people(:alfreda_cruickshank)].sort_by(&:id)
+    pair = DuplicatePersonPair.create!(person_a: people.first, person_b: people.last, tier: :possible)
+    pair.dismiss!(admin_user)
+    pair.delete
+
+    get "/madmin/paper_trail/versions"
+
+    expect(response.body).to match(/>\s*DuplicatePersonPair\s*</)
+    expect(response.body).to match(/>\s*#{pair.id}\s*</)
+  end
+
   it "renders association columns with display names rather than 'Model #N' labels" do
     get "/madmin/efforts"
 

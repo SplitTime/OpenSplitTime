@@ -14,7 +14,8 @@ This is developer documentation. User-facing help lives in `docs/`, published to
 ## Shape of the server
 
 - **Tools run in-process.** A tool calls OST's models, queries and interactors directly. There is no hop through
-  `/api/v1`, which stays OST Remote's frozen contract, and no `/api/v2`.
+  `/api/v1`, which stays the stable contract with every API consumer (OST Remote, timing integrations and anyone
+  else using it), and no `/api/v2`. MCP tools can change with OST; the API can't.
 - **Stateless.** `OstMcp::Server.transport` builds a fresh server and transport for each request: no sessions, no
   server-sent events, and every POST is authenticated on its own. `McpController` hands the request to the MCP gem's
   transport and copies back its answer.

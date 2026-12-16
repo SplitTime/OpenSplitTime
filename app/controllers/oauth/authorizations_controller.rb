@@ -38,6 +38,14 @@ module Oauth
       redirect_to with_issuer, allow_other_host: true
     end
 
+    # Runs only on Allow, so Deny, the code exchange, and refreshes send nothing.
+    def after_successful_authorization(context)
+      super
+      loopback = ::OauthApplication.loopback_redirect?(::URI.parse(pre_auth.redirect_uri))
+      ::AccountSecurityMailer.app_connected(current_user, pre_auth.client.application,
+                                            loopback: loopback, write: pre_auth.scopes.exists?("write")).deliver_later
+    end
+
     # Doorkeeper builds the authorization from these, so on Allow the scope is the one the user chose.
     def pre_auth_params
       permitted = super

@@ -1,0 +1,13 @@
+Hello <%= @user.first_name %>!
+
+A new API token was just created on your OpenSplitTime account (<%= @user.email %>):
+
+- Name: <%= @api_token.name %>
+- Access: <%= @api_token.scope?(:write) ? "Read and write" : "Read only" %>
+- Created: <%= @api_token.created_at.utc.strftime("%B %-d, %Y at %H:%M UTC") %>
+- Expires: <%= @api_token.expires_at ? l(@api_token.expires_at.to_date, format: :long) : "Never" %>
+
+If you created it, there's nothing more to do.
+
+If you didn't, someone else may have access to your account. Revoke the token under User Settings > API Tokens
+(<%= user_settings_api_tokens_url %>), then reset your password (<%= new_user_password_url %>).

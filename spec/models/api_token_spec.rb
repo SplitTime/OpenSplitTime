@@ -200,6 +200,22 @@ RSpec.describe ApiToken do
     end
   end
 
+  describe "the created email" do
+    it "emails the owner once when a token is created" do
+      expect { create_token }
+        .to have_enqueued_mail(AccountSecurityMailer, :api_token_created).once
+    end
+
+    it "sends nothing when a token is updated or revoked" do
+      token = api_tokens(:admin_laptop)
+
+      expect do
+        token.update!(name: "Renamed")
+        token.revoke!
+      end.not_to have_enqueued_mail(AccountSecurityMailer, :api_token_created)
+    end
+  end
+
   describe "#revoke!" do
     subject(:token) { api_tokens(:admin_laptop) }
 

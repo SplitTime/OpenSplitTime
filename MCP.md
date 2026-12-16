@@ -39,6 +39,10 @@ This is developer documentation. User-facing help lives in `docs/`, published to
   - this document's introduction, and the user guides on Connected Apps (#2356)
 - **API tokens scoped to an event group are refused.** Those are for posting raw times through `/api/v1` (#2252).
 - **The user comes only from the token.** Tools never take a user id.
+- **The owner is emailed about new access** (`AccountSecurityMailer`), so a hijacked session can't quietly add any:
+  when an API token is created (`ApiToken`'s `after_create_commit`, however it's made) and when they choose Allow on
+  the consent screen (`Oauth::AuthorizationsController#after_successful_authorization`, so not on Deny, the code
+  exchange or a refresh). Neither email ever includes a token.
 - **Every tool authorizes with Pundit**, using the policy the web UI uses for the same data, so an account sees
   through MCP exactly what it sees in the UI.
 - **Scopes:** every token has `read`, which `/mcp` requires. Write tools also need `write` (see "Writes").

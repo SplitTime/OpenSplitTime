@@ -11,8 +11,9 @@ module DuplicatePeople
       FIELDS = %i[email phone birthdate last_name gender city state_code country_code].freeze
       Record = Data.define(:source, *FIELDS, :date)
       # One distinct value a person has given, with where they gave it, on how many records, and the latest activity
-      # it came from.
-      Value = Data.define(:key, :sources, :uses, :last_used) do
+      # it came from. latest is the record of that activity (or the person record, when no use is dated), which holds
+      # the value as given rather than as compared: never disclose it.
+      Value = Data.define(:key, :sources, :uses, :last_used, :latest) do
         def on_person_record?
           sources.include?(:person)
         end
@@ -112,6 +113,11 @@ module DuplicatePeople
         @event_dates ||= records.select { |record| record.source == :effort }.map(&:date)
       end
 
+      # @return [Date, nil] the date of the person's latest effort, lottery entry or historical fact
+      def latest_activity
+        @latest_activity ||= records.filter_map(&:date).max
+      end
+
       def first_name
         @first_name ||= Values.name(person.first_name)
       end
@@ -130,8 +136,9 @@ module DuplicatePeople
 
       def distinct(&)
         records.group_by(&).except(nil).map do |key, group|
-          Value.new(key: key, sources: group.map(&:source).uniq, uses: group.size,
-                    last_used: group.filter_map(&:date).max)
+          latest = group.select(&:date).max_by(&:date) ||
+                   group.find { |record| record.source == :person } || group.first
+          Value.new(key: key, sources: group.map(&:source).uniq, uses: group.size, last_used: latest.date, latest:)
         end
       end
     end

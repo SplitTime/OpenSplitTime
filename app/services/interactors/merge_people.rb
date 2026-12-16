@@ -2,30 +2,29 @@ module Interactors
   class MergePeople
     include Interactors::Errors
 
-    PERSONAL_ATTRIBUTES = [:first_name, :last_name, :gender, :birthdate, :email, :phone, :photo].freeze
-    UNIQUE_FACT_KINDS = (HistoricalFact::UNIQUE_PER_PERSON_KINDS + HistoricalFact::UNIQUE_PER_PERSON_YEAR_KINDS).freeze
-
     # @param survivor [Person]
     # @param target [Person] merged into survivor and deleted
     # @param user [User, nil] who is merging, recorded on any duplicate pair between the two; nil in a rake task
-    def self.perform!(survivor, target, user: nil)
-      new(survivor, target, user).perform!
+    # @param plan [DuplicatePeople::MergePlan, nil] the plan a preview showed, to merge exactly as previewed
+    def self.perform!(survivor, target, user: nil, plan: nil)
+      new(survivor, target, user, plan).perform!
     end
 
-    def initialize(survivor, target, user)
+    def initialize(survivor, target, user, plan)
       @survivor = survivor
       @target = target
       @user = user
+      @plan = plan || DuplicatePeople::MergePlan.new(survivor, target)
       @errors = []
     end
 
     def perform!
-      if claimed_by_different_users?
+      if plan.both_claimed?
         errors << people_claimed_by_different_users_error(survivor, target)
+      elsif plan.errors.any?
+        errors << merge_refused_error(survivor, target, plan.errors)
       else
-        Interactors::PullAttributes.perform(target, survivor, PERSONAL_ATTRIBUTES)
-        Interactors::PullGeoAttributes.perform(target, survivor)
-        Interactors::RefreshContactAttributes.perform(target, survivor)
+        plan.apply!
         survivor.user_id ||= target.user_id
         save_changes
       end
@@ -34,11 +33,7 @@ module Interactors
 
     private
 
-    attr_reader :survivor, :target, :user, :errors
-
-    def claimed_by_different_users?
-      survivor.user_id.present? && target.user_id.present?
-    end
+    attr_reader :survivor, :target, :user, :plan, :errors
 
     def save_changes
       ActiveRecord::Base.transaction do
@@ -47,11 +42,13 @@ module Interactors
         DuplicatePersonPair.between(survivor, target)&.merge!(user)
         # people.user_id is unique, so the target must let go of its claim before the survivor takes it.
         target.update_columns(user_id: nil) if target.user_id.present?
+        # A new name or location gives the survivor a new slug when it saves.
+        survivor_slug = survivor.slug
         if survivor.save
           move_efforts
           move_historical_facts
           target.lottery_entrants.update_all(person_id: survivor.id)
-          move_slug_history
+          move_slug_history(survivor_slug)
           errors << resource_error_object(target) if errors.empty? && !target.destroy
           adopt_simpler_slug if errors.empty?
         else
@@ -68,14 +65,14 @@ module Interactors
       end
     end
 
-    # The target's URLs keep working by redirecting to the survivor. Its current slug is recorded too, since
-    # records older than slug history have no history row for it. Skipped for an obscured survivor, so a slug
-    # revealing the full name never resolves to that person.
-    def move_slug_history
+    # The target's URLs keep working by redirecting to the survivor, and so do the survivor's own old URLs. Both
+    # current slugs are recorded, since records older than slug history have no history row for theirs. Skipped
+    # for an obscured survivor, so a slug revealing the full name never resolves to that person.
+    def move_slug_history(survivor_slug)
       return if survivor.obscure_name?
 
       target.slugs.update_all(sluggable_id: survivor.id)
-      survivor.slugs.find_or_create_by!(slug: target.slug)
+      [target.slug, survivor_slug].compact.each { |slug| survivor.slugs.find_or_create_by!(slug: slug) }
     end
 
     # When the target's slug was shorter (say "jane-doe" against "jane-doe-co-us"), the target is gone now,
@@ -89,18 +86,8 @@ module Interactors
     end
 
     def move_historical_facts
-      duplicate_target_facts.each(&:destroy!)
+      plan.duplicate_facts.each(&:destroy!)
       target.historical_facts.update_all(person_id: survivor.id)
-    end
-
-    def duplicate_target_facts
-      survivor_keys = survivor.historical_facts.where(kind: UNIQUE_FACT_KINDS).to_set { |fact| uniqueness_key(fact) }
-      target.historical_facts.where(kind: UNIQUE_FACT_KINDS).select { |fact| uniqueness_key(fact).in?(survivor_keys) }
-    end
-
-    def uniqueness_key(fact)
-      year = fact.kind.in?(HistoricalFact::UNIQUE_PER_PERSON_YEAR_KINDS) ? fact.year : nil
-      [fact.organization_id, fact.kind, year]
     end
 
     def response_message

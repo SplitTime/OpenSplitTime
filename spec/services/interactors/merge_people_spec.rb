@@ -23,6 +23,7 @@ RSpec.describe Interactors::MergePeople do
     it "assigns the attributes of the target to the survivor" do
       target.update(test_attributes.zip(test_values).to_h)
       survivor.update(test_attributes.zip([nil]).to_h)
+      Effort.where(person: [survivor, target]).update_all(country_code: nil, state_code: nil, city: nil)
 
       response
       survivor.reload
@@ -39,16 +40,17 @@ RSpec.describe Interactors::MergePeople do
       expect(Person.find_by(id: target.id)).to be_nil
     end
 
-    context "when both people have contact details" do
+    context "when both people have contact details only on their person records" do
       before do
-        survivor.update!(email: "survivor@example.com")
-        target.update!(email: "target@example.com")
+        survivor.update!(email: "survivor.runner@gmail.com")
+        target.update!(email: "target.runner@gmail.com")
+        Effort.where(person: [survivor, target]).update_all(email: nil)
       end
 
       it "keeps the survivor's email when the survivor raced more recently" do
         response
 
-        expect(survivor.reload.email).to eq("survivor@example.com")
+        expect(survivor.reload.email).to eq("survivor.runner@gmail.com")
       end
 
       context "when the target raced more recently" do
@@ -58,8 +60,33 @@ RSpec.describe Interactors::MergePeople do
         it "takes the target's email" do
           response
 
-          expect(survivor.reload.email).to eq("target@example.com")
+          expect(survivor.reload.email).to eq("target.runner@gmail.com")
         end
+      end
+    end
+
+    context "when the survivor's person record is stale but its own latest effort is current" do
+      before do
+        survivor.update!(email: "old.address@gmail.com")
+        target.update!(email: "target.runner@gmail.com")
+        Effort.where(person: target).update_all(email: nil)
+        Effort.where(person: survivor).update_all(email: "new.address@gmail.com")
+      end
+
+      it "takes the email the survivor used most recently" do
+        response
+
+        expect(survivor.reload.email).to eq("new.address@gmail.com")
+      end
+    end
+
+    context "when the efforts are in the same event" do
+      before { target.efforts.first.update_columns(event_id: survivor.efforts.first.event_id) }
+
+      it "merges nothing" do
+        expect(response).not_to be_successful
+        expect(response.errors.first.dig(:detail, :messages).first).to include("one runner can't enter an event twice")
+        expect(Person.find_by(id: target.id)).to be_present
       end
     end
 

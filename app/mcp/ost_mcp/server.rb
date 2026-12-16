@@ -13,6 +13,7 @@ module OstMcp
       Tools::UnlinkEfforts,
       Tools::ListUnreconciledEfforts,
       Tools::ReconcileEfforts,
+      Tools::CompareEfforts,
     ].freeze
 
     PROMPTS = [
@@ -38,8 +39,9 @@ module OstMcp
       runner's effort was wrongly linked to it: check that person's own efforts before trusting it. When the
       evidence is thin, recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
       One record can also hold several runners with the same name, matched by name alone: get_person shows each
-      effort's age and location, unlink_efforts returns the ones that don't fit to their reconcile pages, and
-      list_unreconciled_efforts and reconcile_efforts link them to the right person or a new one, one call per runner.
+      effort's age and location, compare_efforts sorts efforts into runners by the details they share, unlink_efforts
+      returns the ones that don't fit to their reconcile pages, and list_unreconciled_efforts and reconcile_efforts
+      link them to the right person or a new one, one call per runner.
       get_duplicate_pair also compares two people found with search_people, by person_ids, with the same evidence.
       merge_people merges a pair, or two people found with search_people, keeping the claimed record, then the one
       with more efforts, then the lower id; two claimed records can't be merged. A merge can't be undone: always

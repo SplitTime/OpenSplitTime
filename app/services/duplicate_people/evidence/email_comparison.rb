@@ -28,6 +28,27 @@ module DuplicatePeople
         end.uniq
       end
 
+      # @param email_a [String] as Values.email gives it
+      # @param email_b [String]
+      # @return [String] one of RELATIONS
+      def self.relation(email_a, email_b)
+        return "same" if email_a == email_b
+
+        local_a, domain_a = Values.canonical_email(email_a)
+        local_b, domain_b = Values.canonical_email(email_b)
+        return "same_after_normalizing" if local_a == local_b && domain_a == domain_b
+        return "same_local_part" if local_a == local_b && local_a.length >= MIN_LOCAL_PART_LENGTH
+
+        address_a = "#{local_a}@#{domain_a}"
+        address_b = "#{local_b}@#{domain_b}"
+        if [address_a.length, address_b.length].min >= MIN_ADDRESS_LENGTH_FOR_EDITS &&
+           EditDistance.distance(address_a, address_b) <= 2
+          return "one_or_two_edits"
+        end
+
+        "different"
+      end
+
       private
 
       def side(history, other, _matched_value)
@@ -58,24 +79,6 @@ module DuplicatePeople
 
       def count(email)
         index.email_count(email)
-      end
-
-      def relation(email_a, email_b)
-        return "same" if email_a == email_b
-
-        local_a, domain_a = Values.canonical_email(email_a)
-        local_b, domain_b = Values.canonical_email(email_b)
-        return "same_after_normalizing" if local_a == local_b && domain_a == domain_b
-        return "same_local_part" if local_a == local_b && local_a.length >= MIN_LOCAL_PART_LENGTH
-
-        address_a = "#{local_a}@#{domain_a}"
-        address_b = "#{local_b}@#{domain_b}"
-        if [address_a.length, address_b.length].min >= MIN_ADDRESS_LENGTH_FOR_EDITS &&
-           EditDistance.distance(address_a, address_b) <= 2
-          return "one_or_two_edits"
-        end
-
-        "different"
       end
     end
   end

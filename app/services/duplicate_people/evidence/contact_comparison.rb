@@ -59,13 +59,13 @@ module DuplicatePeople
         latest = usable(history).select(&:last_used).max_by { |value| [value.last_used, value == record_value ? 1 : 0] }
         return "unknown" unless latest
 
-        relation(record_value.key, latest.key).in?(self.class::SAME_RELATIONS) ? "current" : "stale"
+        self.class.relation(record_value.key, latest.key).in?(self.class::SAME_RELATIONS) ? "current" : "stale"
       end
 
       def closest_match
         relations = self.class::RELATIONS
         usable(history_a).product(usable(history_b))
-                         .map { |value_a, value_b| Match.new(relation(value_a.key, value_b.key), value_a, value_b) }
+                         .map { |a, b| Match.new(self.class.relation(a.key, b.key), a, b) }
                          .min_by do |match|
           [relations.index(match.relation), -([match.value_a.last_used, match.value_b.last_used].compact.max&.jd || 0)]
         end

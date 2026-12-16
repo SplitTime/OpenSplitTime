@@ -184,6 +184,7 @@ someone who set it up. Don't rely on it.
 | `unlink_efforts` | write | Unlinks efforts from a person; flags, and optionally clears, an email, phone or birthdate only those efforts gave |
 | `list_unreconciled_efforts` | read | Unreconciled efforts by name (`name_contains`), with the likeliest people ranked by `DuplicatePeople::EffortCandidates` |
 | `reconcile_efforts` | write | Links unreconciled efforts to a person, or one new person, through `Interactors::AssignPeopleToEfforts` |
+| `compare_efforts` | read | Compares efforts pairwise (`DuplicatePeople::EffortComparison`, the evidence's relations) and groups those that match on a detail |
 
 | Prompt | What it does |
 |---|---|

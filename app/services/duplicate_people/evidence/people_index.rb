@@ -28,11 +28,12 @@ module DuplicatePeople
         ]
       )
 
-      # @param histories [Array<ContactHistory>]
-      # @param surname_candidates [Array<String>] letter runs from their emails that might be surnames
-      def initialize(histories, surname_candidates)
-        @email_counts = counts(EMAIL, histories.flat_map { |history| history.emails.map(&:key) })
-        @phone_counts = counts(PHONE, histories.flat_map { |history| history.phones.map(&:key) })
+      # @param emails [Array<String>] as Values.email gives them
+      # @param phones [Array<String>] as ContactHistory keys them
+      # @param surname_candidates [Array<String>] letter runs from the emails that might be surnames
+      def initialize(emails:, phones:, surname_candidates: [])
+        @email_counts = counts(EMAIL, emails)
+        @phone_counts = counts(PHONE, phones)
         @surnames = if surname_candidates.empty?
                       Set.new
                     else

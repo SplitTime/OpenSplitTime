@@ -121,6 +121,63 @@ RSpec.describe "MCP person and effort reconcile tools" do
     end
   end
 
+  describe "compare_efforts" do
+    let(:benedict_2015) { efforts(:hardrock_2015_benedict_davis) }
+
+    before do
+      effort_2014.update_columns(birthdate: "1992-06-14")
+      effort_2015.update_columns(email: "Rachelle.Runs@TrailMail.net ")
+    end
+
+    def pair_for(id_a, id_b)
+      content["pairs"].find { |pair| pair["effort_ids"].sort == [id_a, id_b].sort }
+    end
+
+    it "compares the efforts pair by pair and groups those that share a detail, without the values" do
+      call_tool("compare_efforts", effort_ids: [effort_2015.id, effort_2014.id, benedict_2015.id])
+
+      expect(tool_result["isError"]).to be(false)
+      expect(content["efforts"].pluck("id")).to eq([effort_2015.id, effort_2014.id, benedict_2015.id])
+      expect(content["efforts"].first).to include(
+        "name" => "Rachelle Eichmann", "person_id" => rachelle.id, "event_name" => "Hardrock 2015",
+        "details" => { "email" => "present", "phone" => "placeholder", "birthdate" => "present" },
+      )
+      expect(pair_for(effort_2014.id, effort_2015.id)).to include(
+        "email" => "same", "phone" => nil, "birthdate" => "same", "same_name" => true, "gender" => "same",
+        "location" => "same_state", "age" => { "windows_overlap" => true, "days_apart" => 0 },
+        "same_event" => false, "same_date" => false, "matches" => %w[email birthdate], "conflicts" => [],
+      )
+      expect(content["groups"]).to eq([[effort_2015.id, effort_2014.id], [benedict_2015.id]])
+      expect_no_private_values
+    end
+
+    it "names what keeps two efforts from being one runner" do
+      call_tool("compare_efforts", effort_ids: [effort_2015.id, benedict_2015.id])
+
+      expect(pair_for(effort_2015.id, benedict_2015.id)).to include(
+        "same_name" => false, "gender" => "different", "same_event" => true,
+        "conflicts" => contain_exactly("age", "same_event", "gender"),
+      )
+    end
+
+    it "flags birthdates that can't be one runner's" do
+      effort_2014.update_columns(birthdate: "1980-03-02")
+      call_tool("compare_efforts", effort_ids: [effort_2014.id, effort_2015.id])
+
+      expect(pair_for(effort_2014.id, effort_2015.id)).to include("birthdate" => "different", "matches" => ["email"])
+      expect(pair_for(effort_2014.id, effort_2015.id)["conflicts"]).to include("birthdate")
+      expect(content["groups"]).to contain_exactly([effort_2014.id], [effort_2015.id])
+    end
+
+    it "answers an unknown effort, or fewer than two, with a tool error" do
+      call_tool("compare_efforts", effort_ids: [effort_2014.id, 999_999_999])
+      expect(error_text).to eq("There is no effort 999999999.")
+
+      call_tool("compare_efforts", effort_ids: [effort_2014.id, effort_2014.id])
+      expect(error_text).to eq("Give at least two different efforts.")
+    end
+  end
+
   context "with Rachelle's efforts unreconciled" do
     before do
       Effort.where(id: [effort_2014.id, effort_2015.id]).update_all(person_id: nil)
@@ -233,6 +290,33 @@ RSpec.describe "MCP person and effort reconcile tools" do
 
         expect(content["person"]).to include("id" => nil, "name" => "Rachelle Eichmann", "effort_count" => 2)
         expect(content["changed_fields"]).to include("first_name", "last_name", "email", "phone", "birthdate")
+      end
+
+      it "finds no conflicts among efforts that can be one runner" do
+        call_tool("reconcile_efforts", effort_ids: [effort_2014.id, effort_2015.id])
+
+        expect(content["conflicts"]).to eq([])
+      end
+
+      it "flags efforts that can't be one runner, without the values" do
+        effort_2014.update_columns(birthdate: "1980-03-02")
+        call_tool("reconcile_efforts", effort_ids: [effort_2014.id, effort_2015.id])
+
+        expect(content["conflicts"]).to contain_exactly(
+          "effort_ids" => contain_exactly(effort_2014.id, effort_2015.id), "conflicts" => ["birthdate"],
+        )
+        expect(response.body).not_to include("1980-03-02")
+      end
+
+      it "flags a conflict with the person's own efforts" do
+        benedict = people(:benedict_davis)
+        call_tool("reconcile_efforts", effort_ids: [effort_2014.id], person_id: benedict.id)
+
+        own = Effort.where(person_id: benedict.id).pluck(:id)
+        expect(content["conflicts"]).not_to be_empty
+        expect(content["conflicts"].pluck("effort_ids")).to all(include(effort_2014.id))
+        expect(content["conflicts"].pluck("effort_ids").flatten - [effort_2014.id]).to all(be_in(own))
+        expect(content["conflicts"].pluck("conflicts")).to all(include("gender"))
       end
 
       it "refuses an effort already linked to a person" do

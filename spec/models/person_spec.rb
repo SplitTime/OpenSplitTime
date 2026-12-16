@@ -90,6 +90,27 @@ RSpec.describe Person, type: :model do
     end
   end
 
+  describe ".name_contains" do
+    let(:carmine) { people(:carmine_adams) }
+    let(:humberto) { people(:humberto_adams) }
+
+    it "matches part of a first or last name, ignoring case" do
+      expect(described_class.name_contains("aDaM")).to contain_exactly(carmine, humberto)
+      expect(described_class.name_contains("armin")).to contain_exactly(carmine)
+    end
+
+    it "matches across the first and last name" do
+      expect(described_class.name_contains("mine ada")).to contain_exactly(carmine)
+    end
+
+    it "matches % and _ literally" do
+      expect(described_class.name_contains("ad_ms")).to be_empty
+
+      carmine.update!(last_name: "Ad%ams")
+      expect(described_class.name_contains("d%a")).to contain_exactly(carmine)
+    end
+  end
+
   describe "#current_age" do
     let(:person) { build_stubbed(:person, birthdate: 40.years.ago.to_date, hide_age: hide_age) }
 

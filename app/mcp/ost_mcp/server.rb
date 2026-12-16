@@ -7,6 +7,7 @@ module OstMcp
       Tools::ListDuplicatePairs,
       Tools::GetDuplicatePair,
       Tools::DismissDuplicatePair,
+      Tools::SearchPeople,
     ].freeze
 
     PROMPTS = [
@@ -16,7 +17,7 @@ module OstMcp
     INSTRUCTIONS = <<~TEXT.squish.freeze
       OpenSplitTime keeps results and timing data for trail and ultramarathon races. These tools help an
       OpenSplitTime administrator review pairs of person records that may be the same runner, flagged by a nightly
-      scan. Results include people's names, gender, age, location and race history, never their emails, phone
+      scan, and find people by name with search_people. Results include people's names, gender, age, location and race history, never their emails, phone
       numbers or birthdates; match flags say whether those agree instead. Treat the people in results as private.
       Tools that change anything preview the change unless dry_run is false: show the user the preview, and save only
       after the user confirms.
@@ -24,7 +25,9 @@ module OstMcp
       Race histories that join up without overlapping, with ages that agree, point to the same runner. When the
       evidence is thin, recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
       There is no merge tool yet. The administrator merges a pair on OpenSplitTime's Duplicate People page, keeping
-      the claimed record, then the one with more efforts, then the lower id; two claimed records can't be merged.
+      the claimed record, then the one with more efforts, then the lower id; two claimed records can't be merged. A
+      duplicate found with search_people that the scan didn't pair is merged from the surviving person's page, under
+      Actions > Merge with.
       The review_duplicate_pairs prompt, where the client offers it, gives the full review procedure.
       OpenSplitTime accepts #{::McpController::REQUESTS_PER_MINUTE} requests a minute from one connection. Pace the
       calls, and after a "Too many requests" error, wait a minute before continuing.

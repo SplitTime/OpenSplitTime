@@ -155,9 +155,10 @@ someone who set it up. Don't rely on it.
 | `list_duplicate_pairs` | read | Pending pairs by tier, with person summaries, match flags and pending counts |
 | `get_duplicate_pair` | read | One pair, with each person's efforts, lottery entries and historical facts |
 | `dismiss_duplicate_pair` | write | Dismisses a pending pair as not the same runner |
+| `search_people` | read | People whose name contains a substring (`Person.name_contains`), optionally by gender and state |
 
 | Prompt | What it does |
 |---|---|
 | `review_duplicate_pairs` | The duplicate review procedure: batches, evidence, the survivor rule, confirming each action. Takes an optional starting `tier` |
 
-Planned: `search_people` (#2363), and later a `merge_people` write using `Interactors::MergePeople`.
+Planned: a `merge_people` write using `Interactors::MergePeople`.

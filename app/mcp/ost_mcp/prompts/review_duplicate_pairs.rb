@@ -28,8 +28,11 @@ module OstMcp
         4. Act only on what I confirm, a pair at a time or an approved batch:
            - Dismiss: call dismiss_duplicate_pair with dry_run left as true, show me the preview, then call it again
              with dry_run false. For an approved batch, preview one, then commit the rest without previewing each.
-           - Merge: there is no merge tool yet. Tell me the survivor and the target (see below), and I'll merge them
-             on OpenSplitTime's Duplicate People page, which has a button for each direction.
+           - Merge: call merge_people with the pair_id and dry_run left as true, and show me the whole preview: the
+             survivor and why, each field's kept value and why, what moves, and any refusals. If a field keeps the
+             wrong value, such as a garbled name, suggest a keep override and preview again. Call it with dry_run
+             false only after I confirm that preview; a merge can't be undone, so preview and confirm every merge,
+             even in an approved batch.
         5. Move to the next batch. Stay under 60 requests a minute; after a "Too many requests" error, wait a minute,
            then repeat the refused call.
 
@@ -80,8 +83,10 @@ module OstMcp
 
         ## Choosing the survivor
 
-        The claimed record survives (a user has claimed it), then the one with more efforts, then the lower id. If
-        both records are claimed, they can't be merged: tell me, and I'll sort it out with the two users.
+        merge_people keeps the claimed record (a user has claimed it), then the one with more efforts, then the lower
+        id; pass survivor_id only when there's a reason to keep the other. A claimed record's details are its user's
+        to manage, so they never change except to fill blanks. If both records are claimed, they can't be merged:
+        tell me, and I'll sort it out with the two users.
 
         ## Privacy
 

@@ -50,14 +50,14 @@ RSpec.describe "MCP endpoint" do
         .to include("never their emails, phone numbers or birthdates", "accepts 60 requests a minute", "wait a minute")
     end
 
-    it "lists every tool as read-only and closed to unknown arguments" do
+    it "lists every tool, marking writes and the one destructive write, closed to unknown arguments" do
       rpc("tools/list")
 
       tools = json.dig("result", "tools")
       expect(tools.to_h { |tool| [tool["name"], tool.dig("annotations", "readOnlyHint")] })
         .to eq("list_duplicate_pairs" => true, "get_duplicate_pair" => true, "dismiss_duplicate_pair" => false,
-               "search_people" => true)
-      expect(tools.map { |tool| tool.dig("annotations", "destructiveHint") }).to all(be(false))
+               "merge_people" => false, "search_people" => true)
+      expect(tools.select { |tool| tool.dig("annotations", "destructiveHint") }.pluck("name")).to eq(["merge_people"])
       expect(tools.map { |tool| tool.dig("inputSchema", "additionalProperties") }).to all(be(false))
     end
 

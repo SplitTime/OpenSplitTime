@@ -92,6 +92,11 @@ Web and desktop assistants can't send a pasted token, so OST is also an OAuth au
   preview saves nothing, is computed from unsaved records, and answers the same shape as a commit:
   `{ "dry_run": true, "pair": { ... } }`, the record as it would look afterwards. The descriptions and the server's
   instructions tell the assistant to show the preview and commit only after the user confirms.
+- **A write that can't be undone previews the whole change.** `merge_people` answers with what
+  `DuplicatePeople::MergePlan` will do: the survivor and why, each personal field's source, reason and deciding
+  date, what moves, and the refusals that stop it, found before anything runs. The commit runs
+  `Interactors::MergePeople` with that plan, and the prompt asks for a preview and confirmation of every merge, even
+  in an approved batch.
 - **Refusals are tool errors** with a message for the assistant (an unknown id, a pair already dismissed).
 - **Who did it is recorded** the same way the UI records it (`reviewed_by` for a dismissal). A tool that changes a
   versioned model must set PaperTrail's whodunnit to the user, since `McpController` doesn't.
@@ -169,10 +174,9 @@ someone who set it up. Don't rely on it.
 | `list_duplicate_pairs` | read | Pending pairs by tier, with person summaries, an evidence summary and pending counts |
 | `get_duplicate_pair` | read | One pair, with the full evidence and each person's efforts, lottery entries and historical facts |
 | `dismiss_duplicate_pair` | write | Dismisses a pending pair as not the same runner |
+| `merge_people` | write | Merges a pair, or two people, previewing `DuplicatePeople::MergePlan`: survivor, each field's kept value, what moves |
 | `search_people` | read | People whose name contains a substring (`Person.name_contains`), optionally by gender and state |
 
 | Prompt | What it does |
 |---|---|
 | `review_duplicate_pairs` | The duplicate review procedure: batches, evidence, the survivor rule, confirming each action. Takes an optional starting `tier` |
-
-Planned: a `merge_people` write using `Interactors::MergePeople`.

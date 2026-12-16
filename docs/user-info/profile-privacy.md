@@ -61,3 +61,9 @@ Email address, phone number, birthdate, and emergency contact information are ne
 ## Claiming your person record
 
 To use any of these controls, you need to claim your person record first. From your person page, click **Claim this profile** if you see it there. Once claimed, you can edit your own profile directly.
+
+## Keeping your details current
+
+Once you've claimed your person record, OpenSplitTime leaves its location, email and phone to you: signing up for a race or a lottery doesn't change them. To see what your record holds, click **My Stuff** in the navigation. The **My Runner Profile** card shows your location, email, phone and birthdate, with links to your public person page and to **Edit**.
+
+If your most recent race or lottery entry gave a different location, email or phone, the card says so. Nothing changes unless you edit your profile.

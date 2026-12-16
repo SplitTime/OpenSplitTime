@@ -41,6 +41,13 @@ class MyStuffPresenter < BasePresenter
     Person.where(user_id: current_user.id).none?
   end
 
+  # @return [RunnerProfilePresenter, nil] nil when the user hasn't claimed a person
+  def runner_profile
+    return unless avatar
+
+    @runner_profile ||= RunnerProfilePresenter.new(current_user)
+  end
+
   def steward_organizations
     current_user.organizations.where.not(created_by: current_user.id).order(:name)
   end

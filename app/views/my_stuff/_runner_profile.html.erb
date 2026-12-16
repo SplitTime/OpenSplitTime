@@ -1,0 +1,30 @@
+<%# locals: (profile:) %>
+
+<h4 class="card-text fw-bold"><%= profile.full_name %></h4>
+<dl class="row mb-2">
+  <dt class="col-4">Location</dt>
+  <dd class="col-8"><%= profile.flexible_geolocation.presence || "Not given" %></dd>
+  <dt class="col-4">Email</dt>
+  <dd class="col-8 text-break"><%= profile.email.presence || "Not given" %></dd>
+  <dt class="col-4">Phone</dt>
+  <dd class="col-8"><%= profile.phone.presence || "Not given" %></dd>
+  <dt class="col-4">Birthdate</dt>
+  <dd class="col-8"><%= profile.birthdate ? l(profile.birthdate, format: :long) : "Not given" %></dd>
+</dl>
+
+<% if profile.differences.any? %>
+  <div class="alert alert-info">
+    <p class="mb-1">Your most recent entry, <%= profile.latest_entry_description %>, listed something different:</p>
+    <ul class="mb-1">
+      <% profile.differences.each do |difference| %>
+        <li><%= difference.label %>: <%= difference.value %></li>
+      <% end %>
+    </ul>
+    <p class="mb-0 small">If that's more current, edit your profile. Nothing changes unless you do.</p>
+  </div>
+<% end %>
+
+<div class="d-flex gap-2">
+  <%= link_to "View public page", person_path(profile.person), class: "btn btn-outline-secondary" %>
+  <%= link_to "Edit", edit_person_path(profile.person), class: "btn btn-outline-primary" %>
+</div>

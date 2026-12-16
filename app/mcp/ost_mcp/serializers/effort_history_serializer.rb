@@ -1,6 +1,6 @@
 module OstMcp
   module Serializers
-    # One entry in a person's race history.
+    # One of a person's efforts, as their history lists it.
     module EffortHistorySerializer
       # @param effort [Effort] loaded with Effort.ranking_subquery and its event
       # @return [Hash]

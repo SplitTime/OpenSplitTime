@@ -127,8 +127,9 @@ module OstMcp
         # The person with every effort's details applied, unsaved, as AssignPeopleToEfforts would apply them.
         def preview_person(person, efforts)
           preview = person ? ::Person.find(person.id) : ::Person.new
+          attributes = ::Interactors::AssignPeopleToEfforts::PERSONAL_ATTRIBUTES
           efforts.each do |effort|
-            ::Interactors::PullAttributes.perform(effort, preview, ::Interactors::AssignPeopleToEfforts::PERSONAL_ATTRIBUTES)
+            ::Interactors::PullAttributes.perform(effort, preview, attributes)
             ::Interactors::PullGeoAttributes.perform(effort, preview)
             ::Interactors::RefreshContactAttributes.perform(effort, preview)
           end

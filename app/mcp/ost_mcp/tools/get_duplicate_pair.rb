@@ -1,6 +1,6 @@
 module OstMcp
   module Tools
-    # One duplicate pair, or any two people, with the evidence and both people's race histories.
+    # One duplicate pair, or any two people, with the evidence and both people's efforts.
     class GetDuplicatePair < Tool
       tool_name "get_duplicate_pair"
       title "Get a duplicate pair"
@@ -10,7 +10,7 @@ module OstMcp
         search_people that the scan didn't pair: status not_paired, with id and tier null, unless the scan paired
         them. It gives the pair's tier and status (pending or dismissed), evidence on whether they are one
         runner, and for each person their name, gender, age, location, whether a user has claimed the record, and,
-        newest first, their race history (event, date, age then, and finished with overall place, dropped, in
+        newest first, their efforts (event, date, age then, and finished with overall place, dropped, in
         progress or not started), lottery entries and historical facts (imported by organizations for lottery ticket
         counts). A merge moves all of these to the surviving record. Two records with efforts in the same event are
         never flagged, and can't be merged.

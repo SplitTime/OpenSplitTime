@@ -44,7 +44,7 @@ module OstMcp
         }
       end
 
-      # A person's summary with their races, lottery entries and historical facts, each newest first.
+      # A person's summary with their efforts, lottery entries and historical facts, each newest first.
       #
       # @param person [Person] as load_people returns it
       # @param records [Hash] from load_histories

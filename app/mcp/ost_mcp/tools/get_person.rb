@@ -6,7 +6,7 @@ module OstMcp
       title "Get a person"
       description <<~DESC.squish
         Gets one person record by id, as search_people, list_duplicate_pairs or get_duplicate_pair give it: their
-        name, gender, age, location, whether a user has claimed the record, and, newest first, their race history
+        name, gender, age, location, whether a user has claimed the record, and, newest first, their efforts
         (each effort's id, event name and date, their age and location then, and whether they finished, with their
         overall place, dropped, are still in progress or never started), lottery entries and historical facts. Never
         an email, phone or birthdate. Use it to check whether one record holds more than one runner: ages that imply

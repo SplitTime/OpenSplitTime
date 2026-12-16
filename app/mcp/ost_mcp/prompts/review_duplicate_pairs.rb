@@ -57,8 +57,8 @@ module OstMcp
         - A match on the email or phone of the user account that claimed a record (matched sources include user),
           which is the surest contact we have.
         - Age windows that overlap.
-        - Race histories that don't overlap and that join up: one record's efforts end where the other's begin, or
-          they alternate across years.
+        - Two people's efforts that don't overlap and that join up: one record's efforts end where the other's begin,
+          or they alternate across years.
         - Ages that agree: the age at each effort rises with the event dates, and current ages are within a year or
           two.
         - Name variants: a nickname (Rob and Robert), a middle name added or dropped, a hyphen or apostrophe moved, a

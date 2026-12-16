@@ -16,7 +16,7 @@ module OstMcp
         transposition, or different; null when they can't be compared) and whether each person has a usable value
         (present, missing, shared by many people, or placeholder filler), and whether the birth dates their race ages
         allow overlap, with how many days apart they are if not. Also gives how many pairs are pending in each tier.
-        Use get_duplicate_pair for the full evidence and both people's race histories.
+        Use get_duplicate_pair for the full evidence and both people's efforts.
       DESC
       input_schema(
         properties: {

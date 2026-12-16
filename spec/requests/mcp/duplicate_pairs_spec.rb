@@ -108,7 +108,7 @@ RSpec.describe "MCP duplicate pair tools" do
   end
 
   describe "get_duplicate_pair" do
-    it "gives both people with their race histories, newest first" do
+    it "gives both people with their efforts, newest first" do
       call_tool("get_duplicate_pair", id: definitive_pair.id)
 
       expect(tool_result["isError"]).to be(false)

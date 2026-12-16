@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_150004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_052823) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -211,6 +211,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_150004) do
     t.datetime "reviewed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "evidence_at_review"
     t.index ["person_a_id", "person_b_id"], name: "index_duplicate_person_pairs_on_person_a_id_and_person_b_id", unique: true
     t.index ["person_a_id"], name: "index_duplicate_person_pairs_on_person_a_id"
     t.index ["person_b_id"], name: "index_duplicate_person_pairs_on_person_b_id"

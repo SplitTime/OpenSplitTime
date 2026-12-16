@@ -2,7 +2,9 @@ module Oauth
   # Resolves an OAuth client that identifies itself with a Client ID Metadata
   # Document: its client_id is an HTTPS URL, and the JSON there names the client
   # and lists its redirect URIs. Every client is treated as public (PKCE, no client
-  # authentication at the token endpoint).
+  # authentication at the token endpoint), even when its document prefers another
+  # method, as ChatGPT's prefers private_key_jwt: it also supports none, which is
+  # all OST's metadata advertises.
   #
   # Only client_ids on TRUSTED_HOSTS are accepted, which also bounds what OST ever
   # fetches. Documents are fetched only at the signed-in authorize step, the first
@@ -11,7 +13,7 @@ module Oauth
   #
   # @see https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/
   class ClientIdMetadataDocument
-    TRUSTED_HOSTS = %w[claude.ai].freeze
+    TRUSTED_HOSTS = %w[claude.ai chatgpt.com].freeze
     REFRESH_AFTER = 1.day
     MAX_NAME_LENGTH = 100
 

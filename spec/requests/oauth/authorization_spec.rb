@@ -388,6 +388,49 @@ RSpec.describe "OAuth sign-in for MCP clients" do
     end
   end
 
+  describe "ChatGPT" do
+    # ChatGPT's real document, as served at its client_id URL. It prefers private_key_jwt but also supports none,
+    # which is all OST advertises.
+    let(:client_id) { "https://chatgpt.com/oauth/client.json" }
+    let(:redirect_uri) { "https://chatgpt.com/connector_platform_oauth_redirect" }
+
+    before do
+      allow(Oauth::ClientIdMetadataDocument::Fetcher).to receive(:call) do
+        { client_id: client_id, client_uri: "https://chatgpt.com/", redirect_uris: [redirect_uri],
+          token_endpoint_auth_method: "private_key_jwt", token_endpoint_auth_methods_supported: %w[none private_key_jwt],
+          grant_types: %w[authorization_code refresh_token urn:ietf:params:oauth:grant-type:jwt-bearer],
+          response_types: ["code"], client_name: "ChatGPT", token_endpoint_auth_signing_alg: "RS256",
+          jwks_uri: "https://chatgpt.com/oauth/jwks.json" }.to_json
+      end
+    end
+
+    it "asks for consent, listing read access even when ChatGPT asks only for offline_access" do
+      login_as user, scope: :user
+      get oauth_authorization_path, params: authorize_params(scope: "offline_access")
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Connect ChatGPT to OpenSplitTime?", "chatgpt.com",
+                                       "See OpenSplitTime information", "Stay connected until you disconnect it")
+    end
+
+    it "saves ChatGPT as a public client" do
+      authorization_code
+
+      expect(OauthApplication.find_by(uid: client_id))
+        .to have_attributes(name: "ChatGPT", confidential: false, redirect_uris: [redirect_uri])
+    end
+
+    it "issues tokens for read and offline_access, and refreshes them" do
+      exchange(authorization_code(scope: "read offline_access"))
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include("scope" => "read offline_access")
+
+      refresh(response.parsed_body.fetch("refresh_token"))
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch("access_token")).to be_present
+    end
+  end
+
   describe "log filtering" do
     let(:filter) { ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters) }
 

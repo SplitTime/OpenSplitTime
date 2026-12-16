@@ -147,6 +147,44 @@ RSpec.describe DuplicatePeople::Scanner do
     end
   end
 
+  context "when two people share a last name, a phone and a birthdate but not a first name" do
+    before do
+      reshape(person_1, first_name: "Katherine", last_name: "Quillfeather", phone: "3035550147", birthdate: "1980-06-14")
+      reshape(person_2, first_name: "Katie", last_name: "Quillfeather", phone: "303-555-0147", birthdate: "1980-06-14")
+    end
+
+    it "flags them as a strong pair" do
+      result
+      expect(pair_for(person_1, person_2)).to have_attributes(tier: "strong")
+    end
+  end
+
+  context "when two people share a last name, an email and a placeholder birthdate but not a first name" do
+    before do
+      reshape(person_1, first_name: "Katherine", last_name: "Quillfeather", email: "kq@trailmail.net",
+                        birthdate: "1980-01-01")
+      reshape(person_2, first_name: "Katie", last_name: "Quillfeather", email: "kq@trailmail.net",
+                        birthdate: "1980-01-01")
+    end
+
+    it "flags them as a possible pair" do
+      result
+      expect(pair_for(person_1, person_2)).to have_attributes(tier: "possible")
+    end
+  end
+
+  context "when two people share a last name and a phone but not a first name, with no birthdates" do
+    before do
+      reshape(person_1, first_name: "Katherine", last_name: "Quillfeather", phone: "3035550147")
+      reshape(person_2, first_name: "Katie", last_name: "Quillfeather", phone: "3035550147")
+    end
+
+    it "flags them as a possible pair" do
+      result
+      expect(pair_for(person_1, person_2)).to have_attributes(tier: "possible")
+    end
+  end
+
   context "when two people share a phone but have different birthdates" do
     before do
       reshape(person_1, first_name: "Ann", last_name: "Quillfeather", phone: "3035550147", birthdate: "1970-01-01")

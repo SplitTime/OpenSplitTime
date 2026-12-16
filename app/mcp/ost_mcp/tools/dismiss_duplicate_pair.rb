@@ -6,7 +6,7 @@ module OstMcp
       title "Dismiss a duplicate pair"
       description <<~DESC.squish
         Dismisses one pending pair of person records as not the same runner, by the id list_duplicate_pairs gives, so
-        it leaves the review list; the nightly scan won't flag the pair again. Nothing about either person changes.
+        it leaves the review list; the weekly scan won't flag the pair again. Nothing about either person changes.
         With dry_run true (the default) nothing is saved: show the user the pair, and call again with dry_run false
         only after the user confirms that these two are different people. It answers with the pair as it would be,
         or now is, after dismissal.

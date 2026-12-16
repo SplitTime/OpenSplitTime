@@ -5,7 +5,7 @@ module OstMcp
       tool_name "get_duplicate_pair"
       title "Get a duplicate pair"
       description <<~DESC.squish
-        Gets one pair of person records that the nightly scan flagged as possibly the same runner, by the id
+        Gets one pair of person records that the weekly scan flagged as possibly the same runner, by the id
         list_duplicate_pairs gives, or compares any two people by person_ids, such as a duplicate found with
         search_people that the scan didn't pair: status not_paired, with id and tier null, unless the scan paired
         them. It gives the pair's tier and status (pending or dismissed), evidence on whether they are one

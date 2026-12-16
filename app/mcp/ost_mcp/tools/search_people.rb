@@ -15,7 +15,7 @@ module OstMcp
         literally, so a search can find a misspelling or a garbled character. Optionally narrows by gender and by
         state or province code. Gives the total number of matches and a page of person summaries ordered by last
         name, then first name: each person's id, name, gender, age, location, how many efforts, historical facts and
-        lottery entries, and whether a user has claimed the record. Use it to look for a runner the nightly duplicate
+        lottery entries, and whether a user has claimed the record. Use it to look for a runner the weekly duplicate
         scan didn't pair, then compare two people with get_duplicate_pair's person_ids, or to check whether someone
         is already in OpenSplitTime.
       DESC

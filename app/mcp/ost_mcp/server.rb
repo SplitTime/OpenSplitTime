@@ -17,7 +17,7 @@ module OstMcp
 
     INSTRUCTIONS = <<~TEXT.squish.freeze
       OpenSplitTime keeps results and timing data for trail and ultramarathon races. These tools help an
-      OpenSplitTime administrator review pairs of person records that may be the same runner, flagged by a nightly
+      OpenSplitTime administrator review pairs of person records that may be the same runner, flagged by a weekly
       scan, and find people by name with search_people. Results include people's names, gender, age, location and
       race history, never their emails, phone numbers or birthdates; each pair's evidence compares those instead,
       across everything each person has given, without showing them. Treat the people in results as private.

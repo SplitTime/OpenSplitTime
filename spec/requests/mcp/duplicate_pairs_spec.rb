@@ -43,7 +43,7 @@ RSpec.describe "MCP duplicate pair tools" do
       call_tool("list_duplicate_pairs")
 
       expect(tool_result["isError"]).to be(false)
-      expect(content).to include("tier" => nil, "limit" => 25, "offset" => 0,
+      expect(content).to include("tier" => nil, "limit" => 10, "offset" => 0,
                                  "pending_counts" => { "definitive" => 1, "strong" => 0, "possible" => 1 })
       expect(content["pairs"].pluck("id")).to eq([definitive_pair.id, possible_pair.id])
       expect(JSON.parse(tool_result.dig("content", 0, "text"))).to eq(content)
@@ -101,7 +101,7 @@ RSpec.describe "MCP duplicate pair tools" do
       call_tool("list_duplicate_pairs", tier: "possible")
 
       expect(Rails.logger).to have_received(:info).with(
-        /\[mcp\] tool=list_duplicate_pairs user_id=#{users(:admin_user).id} token=api_token:\d+ arguments=\{"tier":"possible","limit":25,"offset":0\}/
+        /\[mcp\] tool=list_duplicate_pairs user_id=#{users(:admin_user).id} token=api_token:\d+ arguments=\{"tier":"possible","limit":10,"offset":0\}/
       )
       expect(Rails.logger).not_to have_received(:info).with(/#{slow_finisher.full_name}/)
     end

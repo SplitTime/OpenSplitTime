@@ -2,7 +2,7 @@ module OstMcp
   module Tools
     # The pending pairs on the duplicate people review page, in its order.
     class ListDuplicatePairs < Tool
-      DEFAULT_LIMIT = 25
+      DEFAULT_LIMIT = 10
       MAX_LIMIT = 100
 
       tool_name "list_duplicate_pairs"

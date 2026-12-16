@@ -126,7 +126,8 @@ server, in three layers:
 - **Server instructions** (`OstMcp::Server::INSTRUCTIONS`), sent when a client connects: what the server is for,
   privacy, confirming before writes, pacing, and the judgment rules that span tools.
 - **Prompts**, server-defined procedures a client may offer, such as a slash command. Not every client shows them,
-  so a prompt can add detail and structure, but nothing essential may live only in a prompt.
+  so a prompt can add detail and structure, but nothing essential may live only in a prompt. Prompts live in
+  `app/mcp/ost_mcp/prompts/` (subclasses of `MCP::Prompt`) and are listed in `OstMcp::Server::PROMPTS`.
 
 Client-side guidance (a Claude skill, ChatGPT custom instructions, a repo file) reaches only one client, and only
 someone who set it up. Don't rely on it.
@@ -154,5 +155,9 @@ someone who set it up. Don't rely on it.
 | `list_duplicate_pairs` | read | Pending pairs by tier, with person summaries, match flags and pending counts |
 | `get_duplicate_pair` | read | One pair, with each person's efforts, lottery entries and historical facts |
 | `dismiss_duplicate_pair` | write | Dismisses a pending pair as not the same runner |
+
+| Prompt | What it does |
+|---|---|
+| `review_duplicate_pairs` | The duplicate review procedure: batches, evidence, the survivor rule, confirming each action. Takes an optional starting `tier` |
 
 Planned: `search_people` (#2363), and later a `merge_people` write using `Interactors::MergePeople`.

@@ -2,6 +2,7 @@ class DuplicatePersonPair < ApplicationRecord
   has_paper_trail
 
   enum :tier, { definitive: 0, strong: 1, possible: 2 }
+  # A merged row lives only inside the merge's transaction; the cascade deletes it, and its version records the merge.
   enum :status, { pending: 0, dismissed: 1, merged: 2 }
 
   belongs_to :person_a, class_name: "Person"

@@ -69,7 +69,8 @@ module DuplicatePeople
 
         {
           status: status,
-          source: matched_value && (matched_value.on_person_record? ? "person" : matched_value.sources.first.to_s),
+          value_count: usable.size,
+          matched: matched_value&.provenance,
           conflicting: usable.map(&:key).combination(2).any? do |date_a, date_b|
             NEAR_MISS_RELATIONS.exclude?(self.class.relation(date_a, date_b))
           end,

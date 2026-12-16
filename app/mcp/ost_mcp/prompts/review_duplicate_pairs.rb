@@ -44,7 +44,10 @@ module OstMcp
         - An email, phone or birthdate relation of same, or a near miss: same_after_normalizing, one_or_two_edits,
           digits_transposed, one_digit_off or day_month_swapped. Discount a match on a placeholder value, and a phone
           or email that others_sharing shows other people also use (a household, or a team contact).
-        - An email that contains the other person's surname, or a surname belonging to neither: often a name change.
+        - A race, lottery entry or email giving the other person's surname (surname.other_surname, or the email's
+          contains_other_surname), or a surname belonging to neither: often a name change.
+        - A match on the email or phone of the user account that claimed a record (matched sources include user),
+          which is the surest contact we have.
         - Age windows that overlap.
         - Race histories that don't overlap and that join up: one record's efforts end where the other's begin, or
           they alternate across years.

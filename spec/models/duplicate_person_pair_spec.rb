@@ -42,7 +42,7 @@ RSpec.describe DuplicatePersonPair do
       pair.dismiss!(admin)
       evidence = pair.reload.evidence_at_review
 
-      expect(evidence.keys).to contain_exactly("email", "phone", "birthdate", "age")
+      expect(evidence.keys).to contain_exactly("email", "phone", "birthdate", "age", "surname")
       expect(evidence.dig("email", "relation")).to eq("same")
       expect(evidence.dig("birthdate", "relation")).to eq("same")
       expect(evidence.to_json).not_to include("trailfan", "mountainmail", "4718206", "8835913", "1984")

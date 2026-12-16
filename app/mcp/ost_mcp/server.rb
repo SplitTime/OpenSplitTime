@@ -25,8 +25,8 @@ module OstMcp
       When judging a pair, a matching email, phone or birthdate, or a near miss such as a transposition or a typo,
       points to the same runner, unless the value is placeholder filler. A different birthdate, or race ages whose
       birth windows are more than a year apart, is strong evidence of different people; a gap of a few months is
-      weak, since some races record age at year end. A null relation means unknown, not different. An email holding
-      the other person's surname, or a surname belonging to neither, can show a name change. Race histories that
+      weak, since some races record age at year end. A null relation means unknown, not different. A record or email
+      giving the other person's surname, or a surname belonging to neither, can show a name change. Race histories that
       join up without overlapping, with ages that agree, point to the same runner. When the evidence is thin,
       recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
       There is no merge tool yet. The administrator merges a pair on OpenSplitTime's Duplicate People page, keeping

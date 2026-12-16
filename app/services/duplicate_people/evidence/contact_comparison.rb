@@ -22,8 +22,8 @@ module DuplicatePeople
           relation: match&.relation,
           last_used: match && { person_a: match.value_a.last_used, person_b: match.value_b.last_used },
           others_sharing: match&.relation == "same" ? others_sharing(match.value_a.key) : nil,
-          person_a: side(history_a, history_b),
-          person_b: side(history_b, history_a),
+          person_a: side(history_a, history_b, match&.value_a),
+          person_b: side(history_b, history_a, match&.value_b),
         }
       end
 
@@ -31,7 +31,7 @@ module DuplicatePeople
 
       attr_reader :history_a, :history_b, :index
 
-      def side(history, _other)
+      def side(history, _other, matched_value)
         values = values(history)
         statuses = values.map { |value| status(value) }
         status = %i[present shared placeholder].find { |candidate| statuses.include?(candidate) } || :missing
@@ -41,6 +41,8 @@ module DuplicatePeople
           status: status.to_s,
           shared_with: status == :shared ? shared.map { |value| others_holding(value) }.min : nil,
           person_record: person_record_currency(history),
+          value_count: usable(history).size,
+          matched: matched_value&.provenance,
         }
       end
 

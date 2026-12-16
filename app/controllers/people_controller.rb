@@ -69,7 +69,7 @@ class PeopleController < ApplicationController
   def combine
     authorize @person
     target = Person.friendly.find(params[:target_id])
-    response = Interactors::MergePeople.perform!(@person, target)
+    response = Interactors::MergePeople.perform!(@person, target, user: current_user)
     set_flash_message(response)
     redirect_to url_from(params[:return_to]) || person_path(@person)
   end

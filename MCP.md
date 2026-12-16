@@ -94,7 +94,9 @@ Web and desktop assistants can't send a pasted token, so OST is also an OAuth au
   instructions tell the assistant to show the preview and commit only after the user confirms.
 - **Refusals are tool errors** with a message for the assistant (an unknown id, a pair already dismissed).
 - **Who did it is recorded** the same way the UI records it (`reviewed_by` for a dismissal). A tool that changes a
-  versioned model must set PaperTrail's whodunnit to the user.
+  versioned model must set PaperTrail's whodunnit to the user, since `McpController` doesn't.
+  `DuplicatePersonPair#dismiss!` and `#merge!` set it themselves, and save the evidence as it stood in
+  `evidence_at_review`.
 
 ## Serializers: what assistants may see
 

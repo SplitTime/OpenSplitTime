@@ -212,7 +212,19 @@ RSpec.describe "MCP duplicate pair tools" do
         expect(definitive_pair.reload).to have_attributes(status: "dismissed",
                                                           reviewed_by: users(:admin_user),
                                                           reviewed_at: Time.current)
+        expect(definitive_pair.evidence_at_review.keys).to contain_exactly("email", "phone", "birthdate", "age")
       end
+    end
+
+    it "names the admin as the version's whodunnit", :versioning do
+      call_tool("dismiss_duplicate_pair", id: definitive_pair.id, dry_run: false)
+
+      expect(definitive_pair.versions.last.whodunnit).to eq(users(:admin_user).id.to_s)
+    end
+
+    it "writes no version on a dry run", :versioning do
+      expect { call_tool("dismiss_duplicate_pair", id: definitive_pair.id) }
+        .not_to(change { definitive_pair.versions.count })
     end
 
     it "logs the call, with dry_run" do

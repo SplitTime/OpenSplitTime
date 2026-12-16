@@ -141,6 +141,46 @@ RSpec.describe "MCP person and effort reconcile tools" do
         expect_no_private_values
       end
 
+      it "compares each suggested person with the effort, without the values" do
+        call_tool("list_unreconciled_efforts", query: "chelle eich")
+
+        effort = content["efforts"].first
+        match = effort["possible_matches"].find { |person| person["id"] == rachelle.id }["match"]
+        expect(effort["candidate_count"]).to be >= 1
+        expect(match).to eq("email" => "unknown", "phone" => "unknown", "birthdate" => "same",
+                            "same_name" => true, "age_gap" => 0)
+        expect_no_private_values
+      end
+
+      context "with a namesake who has the effort's birthdate" do
+        let!(:namesake) do
+          Person.create!(first_name: "Rachelle", last_name: "Eichmann", gender: :female,
+                         birthdate: "1992-06-14", email: "chelle.e@peakpost.org")
+        end
+
+        before { rachelle.update_columns(birthdate: "1980-03-02") }
+
+        it "ranks the person whose details match ahead of the one with the lower id" do
+          call_tool("list_unreconciled_efforts", query: "chelle eich")
+
+          effort = content["efforts"].first
+          expect(effort["candidate_count"]).to eq(2)
+          expect(effort["possible_matches"].pluck("id")).to eq([namesake.id, rachelle.id])
+          expect(effort["possible_matches"].pluck("match").pluck("birthdate")).to eq(%w[same different])
+        end
+
+        it "suggests a person whose email differs from the effort's, which the reconcile page leaves out" do
+          call_tool("list_unreconciled_efforts", query: "chelle eich")
+
+          older = content["efforts"].find { |effort| effort["id"] == effort_2014.id }
+          expect(effort_2014.possible_matching_people).not_to include(namesake)
+          expect(older["possible_matches"].pluck("id")).to include(namesake.id)
+          expect(older["possible_matches"].find { |person| person["id"] == namesake.id }["match"])
+            .to include("email" => "different")
+          expect(response.body).not_to include("peakpost")
+        end
+      end
+
       it "leaves out efforts linked to a person" do
         call_tool("list_unreconciled_efforts", query: "benedict davis")
 

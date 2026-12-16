@@ -14,10 +14,16 @@ module OstMcp
         text, ignoring case, as search_people matches names. These are entries waiting on an event group's reconcile
         page, including efforts unlinked with unlink_efforts. Gives the total number of matches and a page of
         efforts, newest first: each effort's id, name, gender, age and location as entered, the event's name and
-        date, whether they finished (with their overall place), dropped, are still in progress or never started, and
-        up to #{MAX_MATCHES} person records the reconcile page would suggest, as person summaries: people with a
-        similar name whose email or phone matches or is blank. Never an email, phone or birthdate. Link efforts to a
-        person, or to a new person, with reconcile_efforts.
+        date, whether they finished (with their overall place), dropped, are still in progress or never started, how many
+        person records might be this runner (candidate_count: those the reconcile page would suggest, plus anyone
+        with the same name whatever their email or phone), and the best #{MAX_MATCHES} of them as person summaries.
+        Each has a match comparing the effort with that person record, without the values: email, phone and
+        birthdate each same, different or unknown (missing or placeholder on either side), compared as
+        get_duplicate_pair compares them; same_name, whether the full names agree ignoring case and punctuation; and
+        age_gap, the years between the person's current age and the age the effort implies today (null when either
+        is unknown). They are ranked by matches, then fewest differences, then same name, then age_gap, then most
+        efforts. A candidate with no same and an age_gap of a few years is weak; when none fits, reconcile_efforts
+        without a person_id makes a new person. Never an email, phone or birthdate.
       DESC
       input_schema(
         properties: {
@@ -61,10 +67,9 @@ module OstMcp
 
         def serialize(ids, user)
           efforts = ::Effort.where(id: ids).ranking_subquery.includes(:event).index_by(&:id)
-          matches = ids.index_with do |id|
-            efforts.fetch(id).possible_matching_people.order(:id).limit(MAX_MATCHES).pluck(:id)
-          end
-          people = load_people(matches.values.flatten.uniq)
+          candidates = ids.index_with { |id| ::DuplicatePeople::EffortCandidates.new(efforts.fetch(id)) }
+          best = candidates.transform_values { |pool| pool.best(MAX_MATCHES) }
+          people = load_people(best.values.flatten.map { |candidate| candidate.person.id }.uniq)
 
           ids.map do |id|
             effort = efforts.fetch(id)
@@ -73,8 +78,10 @@ module OstMcp
               name: effort.display_full_name_conditionally_obscured(user),
               gender: effort.gender,
               **::OstMcp::Serializers::EffortHistorySerializer.call(effort).except(:id),
-              possible_matches: matches.fetch(id).map do |person_id|
-                ::OstMcp::Serializers::PersonSummarySerializer.call(people.fetch(person_id), user)
+              candidate_count: candidates.fetch(id).count,
+              possible_matches: best.fetch(id).map do |candidate|
+                ::OstMcp::Serializers::PersonSummarySerializer.call(people.fetch(candidate.person.id), user)
+                                                              .merge(match: candidate.comparison)
               end,
             }
           end

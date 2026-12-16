@@ -30,6 +30,13 @@ class Person < ApplicationRecord
     from(select(SQL[:age_and_effort_count]).left_joins(efforts: :event).group("people.id"), :people)
   }
   scope :standard_includes, -> { includes(efforts: :person).with_age_and_effort_count }
+  scope :with_historical_fact_and_lottery_entrant_counts, lambda {
+    select("people.*",
+           "(SELECT COUNT(*) FROM historical_facts WHERE historical_facts.person_id = people.id) " \
+           "AS historical_fact_count",
+           "(SELECT COUNT(*) FROM lottery_entrants WHERE lottery_entrants.person_id = people.id) " \
+           "AS lottery_entrant_count")
+  }
 
   SQL = {
     age_and_effort_count: "people.*, COUNT(efforts.id) as effort_count, " \

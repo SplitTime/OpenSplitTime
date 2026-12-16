@@ -7,6 +7,9 @@ RSpec.describe "MCP duplicate pair tools" do
   let(:slow_finisher) { people(:slow_finisher) }
   let(:not_started) { people(:not_started) }
   let(:people_in_pair) { [rachelle, finished_first].sort_by(&:id) }
+  let(:summary_keys) do
+    %w[id name gender age location effort_count historical_fact_count lottery_entrant_count claimed]
+  end
   let!(:definitive_pair) do
     DuplicatePersonPair.create!(person_a: people_in_pair.first, person_b: people_in_pair.last, tier: :definitive)
   end
@@ -51,7 +54,7 @@ RSpec.describe "MCP duplicate pair tools" do
 
       pair = content["pairs"].sole
       expect(pair.keys).to eq(%w[id tier status person_a person_b same_email same_phone same_birthdate])
-      expect(pair["person_a"].keys).to eq(%w[id name gender age location effort_count claimed])
+      expect(pair["person_a"].keys).to eq(summary_keys)
       expect(pair.dig("person_a", "id")).to eq(definitive_pair.person_a_id)
     end
 
@@ -119,6 +122,28 @@ RSpec.describe "MCP duplicate pair tools" do
       )
     end
 
+    it "gives each person's lottery entries and historical facts, newest first" do
+      lottery_entrants(:lottery_entrant_0001).update!(person: people(:carmine_adams))
+      a, b = [people(:carmine_adams), people(:alfreda_cruickshank)].sort_by(&:id)
+      pair = DuplicatePersonPair.create!(person_a: a, person_b: b, tier: :possible)
+      call_tool("get_duplicate_pair", id: pair.id)
+
+      person = content.values_at("person_a", "person_b").find { |entry| entry["id"] == people(:carmine_adams).id }
+      expect(person).to include("effort_count" => 1, "historical_fact_count" => 10, "lottery_entrant_count" => 1)
+      expect(person["lottery_entries"]).to eq(
+        [{ "lottery_name" => "Lottery With Tickets And Draws", "division_name" => "Veterans",
+           "lottery_date" => "2020-11-11", "withdrawn" => false }]
+      )
+      expect(person["historical_facts"].first(4).map { |fact| fact.values_at("kind", "year") }).to eq(
+        [["lottery_application", 2024], ["emergency_contact", 2023], ["lottery_division_legacy", 2023],
+         ["lottery_ticket_count_legacy", 2023]]
+      )
+      expect(person["historical_facts"].first).to eq(
+        "organization_name" => "Hardrock", "kind" => "lottery_application", "year" => 2024, "quantity" => nil
+      )
+      expect(response.body).not_to include("Sarai Klein", "280-567-7592")
+    end
+
     it "gives statuses other than finished without a place" do
       call_tool("get_duplicate_pair", id: possible_pair.id)
 
@@ -158,7 +183,7 @@ RSpec.describe "MCP duplicate pair tools" do
       expect(tool_result["isError"]).to be(false)
       expect(content).to include("dry_run" => true)
       expect(content["pair"]).to include("id" => definitive_pair.id, "status" => "dismissed")
-      expect(content.dig("pair", "person_a").keys).to eq(%w[id name gender age location effort_count claimed])
+      expect(content.dig("pair", "person_a").keys).to eq(summary_keys)
       expect(definitive_pair.reload).to be_pending
     end
 

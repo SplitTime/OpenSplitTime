@@ -10,9 +10,10 @@ module OstMcp
       description <<~DESC.squish
         Lists pairs of person records that the nightly scan flagged as possibly the same runner and that no one has
         reviewed yet, ordered by tier (definitive, then strong, then possible) and then by the people's ids. Each pair
-        gives its id, its tier, a summary of each person (name, gender, age, location, how many efforts, and whether a
-        user has claimed the record), and whether the two share an email, a phone number or a birthdate: true, false,
-        or null when either record lacks it or the email or phone is shared by more than
+        gives its id, its tier, a summary of each person (name, gender, age, location, how many efforts, historical
+        facts and lottery entries, and whether a user has claimed the record), and whether the two share an email, a
+        phone number or a birthdate: true, false, or null when either record lacks it or the email or phone is shared
+        by more than
         #{::DuplicatePersonPairQuery::MAX_PEOPLE_SHARING_CONTACT} people (likely a race director's contact). Also
         gives how many pairs are pending in each tier. Use get_duplicate_pair for both people's race histories.
       DESC
@@ -57,9 +58,7 @@ module OstMcp
         private
 
         def serialize(pairs, user)
-          people = ::Person.where(id: pairs.flat_map { |pair| [pair.person_a_id, pair.person_b_id] })
-                           .with_age_and_effort_count
-                           .index_by(&:id)
+          people = load_people(pairs.flat_map { |pair| [pair.person_a_id, pair.person_b_id] })
           match_flags = ::DuplicatePersonPairMatchFlags.new(people.values)
 
           pairs.map do |pair|

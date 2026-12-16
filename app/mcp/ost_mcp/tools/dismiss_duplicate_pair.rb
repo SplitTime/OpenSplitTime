@@ -39,7 +39,7 @@ module OstMcp
         private
 
         def serialize(pair, user)
-          people = ::Person.where(id: [pair.person_a_id, pair.person_b_id]).with_age_and_effort_count.index_by(&:id)
+          people = load_people([pair.person_a_id, pair.person_b_id])
           person_a = people.fetch(pair.person_a_id)
           person_b = people.fetch(pair.person_b_id)
 

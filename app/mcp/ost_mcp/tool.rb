@@ -25,6 +25,15 @@ module OstMcp
         )
       end
 
+      # @param ids [Array<Integer>]
+      # @return [Hash{Integer => Person}] with the counts PersonSummarySerializer needs
+      def load_people(ids)
+        ::Person.where(id: ids)
+                .with_age_and_effort_count
+                .with_historical_fact_and_lottery_entrant_counts
+                .index_by(&:id)
+      end
+
       # @param user [User]
       # @param record [Object] what Pundit authorizes, e.g. ::DuplicatePersonPair
       # @param query [Symbol] the policy method, e.g. :index?

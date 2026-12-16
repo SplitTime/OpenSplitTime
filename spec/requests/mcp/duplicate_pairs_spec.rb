@@ -188,6 +188,68 @@ RSpec.describe "MCP duplicate pair tools" do
       expect(tool_result).to include("isError" => true)
       expect(tool_result.dig("content", 0, "text")).to eq("There is no duplicate pair 999999999.")
     end
+
+    context "with person_ids" do
+      let(:alfreda) { people(:alfreda_cruickshank) }
+      let(:carmine) { people(:carmine_adams) }
+
+      it "compares two people the scan never paired, with the full evidence and histories" do
+        call_tool("get_duplicate_pair", person_ids: [carmine.id, alfreda.id])
+
+        expect(tool_result["isError"]).to be(false)
+        expect(content).to include("id" => nil, "tier" => nil, "status" => "not_paired")
+        expect(content.dig("person_a", "id")).to eq([carmine.id, alfreda.id].min)
+        expect(content.dig("person_b", "id")).to eq([carmine.id, alfreda.id].max)
+        person = content.values_at("person_a", "person_b").find { |entry| entry["id"] == carmine.id }
+        expect(person.keys).to include("efforts", "lottery_entries", "historical_facts")
+        expect(person["effort_count"]).to eq(1)
+        expect(content["evidence"].keys).to eq(%w[email phone birthdate age surname location gender])
+      end
+
+      it "gives the scan's pair when there is one, in either order" do
+        call_tool("get_duplicate_pair", person_ids: people_in_pair.map(&:id).reverse)
+
+        expect(content).to include("id" => definitive_pair.id, "tier" => "definitive", "status" => "pending")
+        expect(content.dig("person_a", "id")).to eq(definitive_pair.person_a_id)
+      end
+
+      it "never includes emails, phone numbers or birthdates" do
+        alfreda.update_columns(email: "alfreda.runs@trailmail.net", phone: "303-867-5309", birthdate: "1990-04-17")
+        carmine.update_columns(email: "alfreda.runs@trailmail.net", phone: "303-867-5309", birthdate: "1990-04-17")
+        call_tool("get_duplicate_pair", person_ids: [alfreda.id, carmine.id])
+
+        expect(content.dig("evidence", "email", "relation")).to eq("same")
+        expect(response.body).not_to include("alfreda.runs", "trailmail", "8675309", "867-5309", "1990-04-17")
+      end
+
+      it "refuses an unknown person" do
+        call_tool("get_duplicate_pair", person_ids: [alfreda.id, 999_999_999])
+
+        expect(tool_result).to include("isError" => true)
+        expect(tool_result.dig("content", 0, "text")).to eq("There is no person 999999999.")
+      end
+
+      it "refuses the same person twice" do
+        call_tool("get_duplicate_pair", person_ids: [alfreda.id, alfreda.id])
+
+        expect(tool_result).to include("isError" => true)
+        expect(tool_result.dig("content", 0, "text")).to eq("Give a duplicate pair's id, or two different person_ids.")
+      end
+
+      it "refuses both id and person_ids" do
+        call_tool("get_duplicate_pair", id: definitive_pair.id, person_ids: [alfreda.id, carmine.id])
+
+        expect(tool_result).to include("isError" => true)
+        expect(tool_result.dig("content", 0, "text")).to eq("Give either id or person_ids, not both.")
+      end
+
+      it "refuses neither" do
+        call_tool("get_duplicate_pair")
+
+        expect(tool_result).to include("isError" => true)
+        expect(tool_result.dig("content", 0, "text")).to eq("Give a duplicate pair's id, or two different person_ids.")
+      end
+    end
   end
 
   describe "dismiss_duplicate_pair" do

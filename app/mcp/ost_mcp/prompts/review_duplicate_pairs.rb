@@ -22,7 +22,10 @@ module OstMcp
 
         1. Call list_duplicate_pairs to see the pending counts, then work one tier at a time. Take a batch of about
            10 pairs.
-        2. For each pair in the batch, call get_duplicate_pair and weigh the evidence below.
+        2. For each pair in the batch, call get_duplicate_pair and weigh the evidence below. If it hints at another
+           record for the same runner, such as others_sharing on a matched email or phone, or the same runner under
+           a different first name, which the scan never pairs, look for it with search_people and compare it with
+           get_duplicate_pair's person_ids; merge_people takes person_ids too.
         3. Show me the batch as a short table: pair id, the two names, your recommendation (merge, dismiss or unsure)
            and the deciding evidence in a few words. Put the unsure ones last.
         4. Act only on what I confirm, a pair at a time or an approved batch:

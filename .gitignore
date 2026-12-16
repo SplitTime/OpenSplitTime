@@ -118,5 +118,6 @@ storage/
 /app/assets/builds/*
 !/app/assets/builds/.keep
 
-# Claude Code
-.claude
+# Claude Code: local settings and worktrees stay out; project skills are shared
+/.claude/*
+!/.claude/skills/

@@ -35,8 +35,17 @@ module OstMcp
 
         ## Evidence
 
+        Each pair's evidence compares every email, phone and birthdate the two people have given, on their person
+        records and on their efforts, lottery entries and historical facts, without showing the values. A null
+        relation means the two can't be compared (a value is missing, filler or shared by many people), not that
+        they differ.
+
         The same runner, more likely:
-        - same_birthdate true, or same_email or same_phone true. (null means unknown, not different.)
+        - An email, phone or birthdate relation of same, or a near miss: same_after_normalizing, one_or_two_edits,
+          digits_transposed, one_digit_off or day_month_swapped. Discount a match on a placeholder value, and a phone
+          or email that others_sharing shows other people also use (a household, or a team contact).
+        - An email that contains the other person's surname, or a surname belonging to neither: often a name change.
+        - Age windows that overlap.
         - Race histories that don't overlap and that join up: one record's efforts end where the other's begin, or
           they alternate across years.
         - Ages that agree: the age at each effort rises with the event dates, and current ages are within a year or
@@ -49,10 +58,17 @@ module OstMcp
           historical-fact import for someone who already had a record.
 
         Different people, more likely:
-        - same_birthdate false. Birthdates rarely change; treat this as strong evidence against.
-        - Efforts on the same date in different events, or current ages more than 2 years apart.
+        - A birthdate relation of different, same_year or same_month_and_day. Birthdates rarely change; treat this as
+          strong evidence against.
+        - Age windows more than a year apart. Some races record age as of December 31 or at registration, so a gap of
+          a few months is weak evidence.
+        - Efforts on the same date in different events.
         - A common name with nothing else in common.
-        - same_email false on its own is weak evidence: people change email addresses.
+        - An email or phone relation of different on its own is weak evidence: people change both. Check
+          last_used and person_record: an old address on one side and a new one on the other is expected.
+
+        Look twice at a person whose own birthdates conflict or whose ages aren't consistent: their record may
+        already hold someone else's efforts.
 
         When the evidence is thin either way, say "unsure" and leave the pair pending. A wrong merge is much harder to
         undo than a missed one.

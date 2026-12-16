@@ -7,15 +7,34 @@ module OstMcp
       description <<~DESC.squish
         Gets one pair of person records that the nightly scan flagged as possibly the same runner, by the id
         list_duplicate_pairs gives. It gives the pair's tier and status (pending, or dismissed as not a duplicate),
-        whether the two share an email, a phone number or a birthdate (true, false, or null when unknown), and for each
-        person their name, gender, age, location, whether a user has claimed the record, and their race history,
-        newest first: each event's name and date, their age then, and whether they finished (with their overall place),
-        dropped, are still in progress or never started. It also gives each person's lottery entries, newest first
-        (lottery and division name, the lottery's date, and whether they withdrew), and their historical facts, newest
-        first (the organization, the kind of fact, such as finished, dns, volunteer_year or lottery_application, its
-        year and any quantity), which organizations import for lottery ticket counts. A person with no efforts may
-        still have these, and a merge moves them to the surviving record. Two records with efforts in the same event
-        are never flagged, since one runner can't enter an event twice.
+        evidence on whether they are one runner, and for each person their name, gender, age, location, whether a
+        user has claimed the record, and their race history, newest first: each event's name and date, their age
+        then, and whether they finished (with their overall place), dropped, are still in progress or never started.
+        It also gives each person's lottery entries, newest first (lottery and division name, the lottery's date, and
+        whether they withdrew), and their historical facts, newest first (the organization, the kind of fact, such
+        as finished, dns, volunteer_year or lottery_application, its year and any quantity), which organizations
+        import for lottery ticket counts. A person with no efforts may still have these, and a merge moves them to the
+        surviving record. Two records with efforts in the same event are never flagged, since one runner can't enter
+        an event twice.
+        The evidence compares every email, phone and birthdate each person has given, on their person record and on
+        their efforts, lottery entries and historical facts, without ever showing the values. For each of email, phone
+        and birthdate it gives the closest relation between the two people's values (email: same,
+        same_after_normalizing, same_local_part, one_or_two_edits or different; phone: same, digits_transposed,
+        one_digit_off, same_last_seven or different; birthdate: same, day_month_swapped, digits_transposed,
+        one_digit_off, same_month_and_day, same_year or different, with days_apart), or null when they can't be
+        compared, and for each person a status: present, missing, shared (held by more than
+        #{::DuplicatePersonPairQuery::MAX_PEOPLE_SHARING_CONTACT} people, likely a race director's contact; shared_with
+        says how many others) or placeholder (filler such as a January 1 or December 31 birthdate, a 555 phone number
+        or a none@ email). Placeholder and shared values are left out of the comparison. For email and phone it gives
+        the date each matched value was last used, how many other people's records hold the same value
+        (others_sharing), and whether each person record holds the value used most recently (current, stale or
+        unknown); for email, whether each person's emails contain their own surname, the other person's, or a surname
+        belonging to neither, which can show a name change. For birthdate it gives where each matched date came from
+        and whether a person's own records give conflicting birthdates. Age compares the birth dates each person's ages
+        at races allow, with any birthdates: whether the two windows overlap, how many days apart they are if not, each
+        window's width in days, and whether a person's own ages contradict each other, which suggests someone else's
+        efforts on their record. Some races record age as of December 31 or at registration, so a gap of a few months
+        is weak evidence; a gap of well over a year is strong.
       DESC
       input_schema(
         properties: {
@@ -55,7 +74,7 @@ module OstMcp
             pair,
             person_a: person_with_history(person_a, records, user),
             person_b: person_with_history(person_b, records, user),
-            flags: ::DuplicatePersonPairMatchFlags.new(people.values).for(person_a, person_b),
+            evidence: ::DuplicatePersonPairEvidence.new(people.values).for(person_a, person_b),
           )
         end
 

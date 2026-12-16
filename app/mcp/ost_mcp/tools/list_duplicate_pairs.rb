@@ -11,11 +11,12 @@ module OstMcp
         Lists pairs of person records that the nightly scan flagged as possibly the same runner and that no one has
         reviewed yet, ordered by tier (definitive, then strong, then possible) and then by the people's ids. Each pair
         gives its id, its tier, a summary of each person (name, gender, age, location, how many efforts, historical
-        facts and lottery entries, and whether a user has claimed the record), and whether the two share an email, a
-        phone number or a birthdate: true, false, or null when either record lacks it or the email or phone is shared
-        by more than
-        #{::DuplicatePersonPairQuery::MAX_PEOPLE_SHARING_CONTACT} people (likely a race director's contact). Also
-        gives how many pairs are pending in each tier. Use get_duplicate_pair for both people's race histories.
+        facts and lottery entries, and whether a user has claimed the record), and a summary of the evidence: for email,
+        phone and birthdate, the closest relation between the two people's values (such as same, a typo or
+        transposition, or different; null when they can't be compared) and whether each person has a usable value
+        (present, missing, shared by many people, or placeholder filler), and whether the birth dates their race ages
+        allow overlap, with how many days apart they are if not. Also gives how many pairs are pending in each tier.
+        Use get_duplicate_pair for the full evidence and both people's race histories.
       DESC
       input_schema(
         properties: {
@@ -59,7 +60,7 @@ module OstMcp
 
         def serialize(pairs, user)
           people = load_people(pairs.flat_map { |pair| [pair.person_a_id, pair.person_b_id] })
-          match_flags = ::DuplicatePersonPairMatchFlags.new(people.values)
+          evidence = ::DuplicatePersonPairEvidence.new(people.values)
 
           pairs.map do |pair|
             person_a = people.fetch(pair.person_a_id)
@@ -68,7 +69,7 @@ module OstMcp
               pair,
               person_a: ::OstMcp::Serializers::PersonSummarySerializer.call(person_a, user),
               person_b: ::OstMcp::Serializers::PersonSummarySerializer.call(person_b, user),
-              flags: match_flags.for(person_a, person_b),
+              evidence: ::DuplicatePersonPairEvidence.summary(evidence.for(person_a, person_b)),
             )
           end
         end

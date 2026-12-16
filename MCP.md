@@ -104,8 +104,13 @@ can edit a person, and admins can edit everyone.
 
 - **Allowlist only.** Never `as_json`, `to_json` or `attributes` on a model: a new column would leak.
 - **Never** an email, phone number, birthdate, address, emergency contact, or a historical fact's `comments` (which
-  can hold an old email or an emergency contact). Match flags (`same_email`, `same_phone`, `same_birthdate`) say
-  whether two people's details agree instead.
+  can hold an old email or an emergency contact), nor any part of one: no email domain, area code or birth year.
+- **Comparisons instead of values.** `DuplicatePersonPairEvidence` compares every email, phone and birthdate two
+  people have given, on their person records and on their efforts, lottery entries and historical facts, and race
+  ages from efforts, and returns only categories, booleans, counts, distances and dates of activity: how close two
+  values are (`same`, a typo, a transposition), whether each side's value is usable, missing, filler or shared by
+  many people, whether a person record's value is the one used most recently, whether an email holds a surname, and
+  whether the birth dates race ages allow overlap. The values never leave the server.
 - **Names and ages go through the privacy helpers** (`display_full_name_conditionally_obscured`,
   `current_age_conditionally_obscured`), so a person who asked to be obscured stays obscured.
 - The specs in `spec/mcp/ost_mcp/serializers/` pin each serializer's exact output, and request specs check that
@@ -157,8 +162,8 @@ someone who set it up. Don't rely on it.
 
 | Tool | Kind | What it does |
 |---|---|---|
-| `list_duplicate_pairs` | read | Pending pairs by tier, with person summaries, match flags and pending counts |
-| `get_duplicate_pair` | read | One pair, with each person's efforts, lottery entries and historical facts |
+| `list_duplicate_pairs` | read | Pending pairs by tier, with person summaries, an evidence summary and pending counts |
+| `get_duplicate_pair` | read | One pair, with the full evidence and each person's efforts, lottery entries and historical facts |
 | `dismiss_duplicate_pair` | write | Dismisses a pending pair as not the same runner |
 | `search_people` | read | People whose name contains a substring (`Person.name_contains`), optionally by gender and state |
 

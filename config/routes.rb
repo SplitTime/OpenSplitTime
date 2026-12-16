@@ -59,6 +59,7 @@ Rails.application.routes.draw do
   get "/.well-known/oauth-protected-resource/mcp", to: "oauth/protected_resource_metadata#show",
                                                    as: :mcp_protected_resource_metadata
   get "/.well-known/oauth-protected-resource", to: "oauth/protected_resource_metadata#show"
+  match "/mcp", to: "mcp#handle", via: [:get, :post, :delete]
 
   namespace :webhooks do
     resources :mailgun_events, only: [:create]

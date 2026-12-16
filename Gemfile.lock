@@ -303,6 +303,7 @@ GEM
       activesupport (>= 6.1)
     groupdate (6.8.0)
       activesupport (>= 7.2)
+    hana (1.3.7)
     hashdiff (1.2.2)
     hashie (5.2.0)
       logger
@@ -327,6 +328,11 @@ GEM
     jsbundling-rails (1.3.1)
       railties (>= 6.0.0)
     json (3.1.0)
+    json_schemer (2.5.0)
+      bigdecimal
+      hana (~> 1.3)
+      regexp_parser (~> 2.0)
+      simpleidn (~> 0.2)
     jsonapi-serializer (2.2.0)
       activesupport (>= 4.2)
     jwt (3.3.0)
@@ -361,6 +367,8 @@ GEM
       zeitwerk
     marcel (1.2.1)
     matrix (0.4.3)
+    mcp (1.14.0)
+      json_schemer (>= 2.4)
     memory_profiler (1.1.0)
     method_source (1.1.0)
     mini_histogram (0.3.1)
@@ -633,6 +641,7 @@ GEM
     securerandom (0.4.1)
     shortener (1.0.2)
       voight_kampff (~> 2.0)
+    simpleidn (0.3.0)
     sitemap_generator (7.1.1)
       builder (~> 3.0)
     smart_properties (1.17.0)
@@ -770,6 +779,7 @@ DEPENDENCIES
   local_time
   madmin (~> 2.0)
   mailgun-ruby
+  mcp (~> 1.14)
   mission_control-jobs
   name_of_person
   normalize_country

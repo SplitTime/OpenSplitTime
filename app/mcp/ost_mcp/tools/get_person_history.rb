@@ -16,12 +16,15 @@ module OstMcp
         changes: has_creation is false when the record predates PaperTrail, so its early changes were never recorded,
         and may_have_gaps is true when older changes between the creation and the oldest one kept may have been
         deleted. The newest changes are always kept. current gives the token of each value the record holds now.
-        tokens gives, for each token, who holds that value now (held_by: person ids, with the kinds of record holding it there and
-        any effort ids; a birthdate only among records with this person's surname). A value on this record that none
-        of its own records give, and that another person holds, was likely copied. related_efforts are efforts not
-        linked to this person that hold one of its values, with every move of their person_id PaperTrail kept.
-        get_effort_history gives one effort's full history; restore_person_details puts fields back to their values
-        before a version. Never an email, phone or birthdate.
+        tokens gives, for each token, who holds that value now (held_by: person ids, with the kinds of record holding
+        it there and the ids of those efforts, lottery entries and historical facts; a birthdate only among records
+        with this person's surname). A value on this record that none of its own records give, and that another
+        person holds, was likely copied. related_efforts, related_historical_facts and related_lottery_entrants are
+        the efforts, historical facts and lottery entries not linked to this person that hold one of its values, with
+        every move of their person_id PaperTrail kept, those ever linked to this person first: reconciling an effort
+        or a fact to a person copies its details onto the record, so one linked here for a while and moved away is
+        the likeliest source of a copied value. get_effort_history gives one effort's full history;
+        restore_person_details puts fields back to their values before a version. Never an email, phone or birthdate.
       DESC
       input_schema(
         properties: {
@@ -50,6 +53,8 @@ module OstMcp
             current: history.current,
             tokens: history.described_tokens,
             related_efforts: history.related_efforts,
+            related_historical_facts: history.related_historical_facts,
+            related_lottery_entrants: history.related_lottery_entrants,
           )
         end
       end

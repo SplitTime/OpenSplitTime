@@ -78,11 +78,17 @@ module DuplicatePeople
         {
           person_id:,
           on: held.map(&:source).uniq.map(&:to_s),
-          effort_ids: held.select { |holding| holding.source == :effort }.map(&:record_id).sort,
+          effort_ids: record_ids(held, :effort),
+          lottery_entrant_ids: record_ids(held, :lottery_entrant),
+          historical_fact_ids: record_ids(held, :historical_fact),
         }
       end
       people = people.sort_by { |person| [person[:person_id] ? 0 : 1, person[:person_id].to_i] }
       { holder_count: people.size, held_by: people.first(MAX_HOLDERS) }
+    end
+
+    def record_ids(held, source)
+      held.select { |holding| holding.source == source }.map(&:record_id).sort
     end
 
     # @return [Hash{Object => Array<Holding>}] by key

@@ -4,8 +4,10 @@ module DuplicatePeople
   # on the person's own efforts, lottery entries, historical facts and claiming account. An effort's history numbered
   # in this person's frame starts from the same numbering, so its tokens mean the same.
   class PersonHistory
-    MAX_RELATED_EFFORTS = 25
+    MAX_RELATED = 25
     OWN_SOURCES = [::Effort, ::LotteryEntrant, ::HistoricalFact].freeze
+    INCLUDES = { ::Effort => :event, ::HistoricalFact => :organization,
+                 ::LotteryEntrant => %i[division lottery] }.freeze
 
     # @param person [Person]
     # @param user [User]
@@ -36,31 +38,35 @@ module DuplicatePeople
     #
     # @return [Array<Hash>]
     def related_efforts
-      ids = described_tokens.values.flat_map do |token|
-        token[:held_by].reject { |holder| holder[:person_id] == person.id }.flat_map { |holder| holder[:effort_ids] }
-      end.uniq.sort.first(MAX_RELATED_EFFORTS)
-      efforts = ::Effort.where(id: ids).includes(:event).index_by(&:id)
-      moves = self.class.person_moves(ids)
-
-      ids.map do |id|
-        effort = efforts[id]
-        event = effort&.event
-        effort_moves = moves.fetch(id, [])
-        {
-          id:,
-          event_name: event&.name,
-          event_date: event&.scheduled_start_time&.to_date,
-          person_id: effort&.person_id,
-          ever_linked_to_this_person: effort_moves.any? { |move| [move[:from], move[:to]].include?(person.id) },
-          person_moves: effort_moves,
-        }
+      related(::Effort, :effort_ids) do |effort|
+        { event_name: effort.event&.name, event_date: effort.event&.scheduled_start_time&.to_date }
       end
     end
 
-    # @param effort_ids [Array<Integer>]
-    # @return [Hash{Integer => Array<Hash>}] each effort's person_id changes, oldest first
-    def self.person_moves(effort_ids)
-      ::PaperTrail::Version.where(item_type: "Effort", item_id: effort_ids).order(:created_at, :id).each_with_object(
+    # Historical facts not linked to this person that hold one of its values, with their person_id moves: a fact
+    # reconciled to this person for a while copies its details onto the record as an effort does.
+    #
+    # @return [Array<Hash>]
+    def related_historical_facts
+      related(::HistoricalFact, :historical_fact_ids) do |fact|
+        { organization_name: fact.organization&.name, kind: fact.kind, year: fact.year }
+      end
+    end
+
+    # Lottery entries not linked to this person that hold one of its values, with their person_id moves.
+    #
+    # @return [Array<Hash>]
+    def related_lottery_entrants
+      related(::LotteryEntrant, :lottery_entrant_ids) do |entrant|
+        { lottery_name: entrant.lottery&.name, division_name: entrant.division&.name }
+      end
+    end
+
+    # @param model [Class] Effort, HistoricalFact or LotteryEntrant
+    # @param ids [Array<Integer>]
+    # @return [Hash{Integer => Array<Hash>}] each record's person_id changes, oldest first
+    def self.person_moves(model, ids)
+      ::PaperTrail::Version.where(item_type: model.name, item_id: ids).order(:created_at, :id).each_with_object(
         Hash.new { |hash, id| hash[id] = [] }
       ) do |version, moves|
         from, to = version.changeset["person_id"]
@@ -74,6 +80,27 @@ module DuplicatePeople
     private
 
     attr_reader :person, :record
+
+    # Records once linked to this person come first, since they are the likeliest source of a copied value.
+    def related(model, ids_key)
+      ids = described_tokens.values.flat_map do |token|
+        token[:held_by].reject { |holder| holder[:person_id] == person.id }.flat_map { |holder| holder[ids_key] }
+      end.uniq.sort
+      records = model.where(id: ids).includes(INCLUDES.fetch(model)).index_by(&:id)
+      moves = self.class.person_moves(model, ids)
+
+      entries = ids.map do |id|
+        record_moves = moves.fetch(id, [])
+        {
+          id:,
+          **(records[id] ? yield(records[id]) : {}),
+          person_id: records[id]&.person_id,
+          ever_linked_to_this_person: record_moves.any? { |move| [move[:from], move[:to]].include?(person.id) },
+          person_moves: record_moves,
+        }
+      end
+      entries.partition { |entry| entry[:ever_linked_to_this_person] }.flatten.first(MAX_RELATED)
+    end
 
     def number_current_values
       DetailTokens::FIELDS.each { |field| tokens.token(field, person[field]) }

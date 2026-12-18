@@ -207,8 +207,14 @@ RSpec.describe "MCP person and effort history tools", :versioning do
       it "clears nothing on the entry in a dry run" do
         call_tool("restore_person_details", **arguments, clear_lottery_entries: true)
 
-        expect(content["lottery_entries"].first).to include("cleared" => true)
+        expect(content["lottery_entries"].first).to include("cleared" => false, "would_clear" => true)
         expect(entrant.reload.phone).to eq("7204182296")
+      end
+
+      it "says in a preview that the entry would not be cleared unless asked" do
+        call_tool("restore_person_details", **arguments)
+
+        expect(content["lottery_entries"].first).to include("cleared" => false, "would_clear" => false)
       end
     end
 

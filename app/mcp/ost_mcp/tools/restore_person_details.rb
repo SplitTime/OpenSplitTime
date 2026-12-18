@@ -26,7 +26,9 @@ module OstMcp
         application lacks them, so a copied value can also sit on this person's lottery entries: lottery_entries
         names each entry holding a value being restored away (the person's current value, or the one that version
         brought in, even when the person record was already put right), with those fields, and
-        clear_lottery_entries true also clears them there. Never an email, phone or birthdate.
+        clear_lottery_entries true also clears them there. Each entry's cleared is true only once its fields were
+        cleared, so it is false in a preview, where would_clear says whether they would be. Never an email, phone or
+        birthdate.
       DESC
       input_schema(
         properties: {
@@ -92,7 +94,8 @@ module OstMcp
             fields: fields.index_with { |field| change(field, person, attributes, history) },
             lottery_entries: entries.map do |entrant, entry_fields|
               entry = ::OstMcp::Serializers::LotteryEntrySerializer.call(entrant)
-              entry.merge(fields: entry_fields, cleared: clear_lottery_entries)
+              entry.merge!(fields: entry_fields, cleared: clear_lottery_entries && !dry_run)
+              dry_run ? entry.merge(would_clear: clear_lottery_entries) : entry
             end,
           }
           return respond_with(result) if dry_run

@@ -116,11 +116,23 @@ RSpec.describe Interactors::MergePeople do
         )
       end
 
-      it "moves a record that fails a validation unrelated to the merge" do
+      it "moves records that fail a validation unrelated to the merge" do
         HistoricalFact.where(id: target_fact_ids.first).update_all(phone: "not a phone")
+        target_effort = target.efforts.first
+        Effort.where(id: target_effort.id).update_all(email: "not an email")
 
         expect(response).to be_successful
         expect(HistoricalFact.find(target_fact_ids.first).person_id).to eq(survivor.id)
+        expect(target_effort.reload.person_id).to eq(survivor.id)
+      end
+
+      it "records each effort's move in PaperTrail", :versioning do
+        target_effort_ids = target.efforts.ids
+        response
+        moves = PaperTrail::Version.where(item_type: "Effort", item_id: target_effort_ids)
+                                   .map { |version| [version.item_id, version.changeset["person_id"]] }
+
+        expect(moves).to eq(target_effort_ids.map { |id| [id, [target.id, survivor.id]] })
       end
     end
 
@@ -226,12 +238,12 @@ RSpec.describe Interactors::MergePeople do
       end
     end
 
-    context "when the target is claimed and an effort cannot be moved" do
+    context "when the target is claimed and cannot be deleted" do
       let(:user) { users(:third_user) }
 
       before do
         target.update_columns(user_id: user.id)
-        target.efforts.first.update_columns(first_name: nil)
+        allow(target).to receive(:destroy).and_return(false)
       end
 
       it "leaves the claim with the target" do
@@ -241,8 +253,8 @@ RSpec.describe Interactors::MergePeople do
       end
     end
 
-    context "when an effort cannot be moved" do
-      before { target.efforts.first.update_columns(first_name: nil) }
+    context "when the target cannot be deleted" do
+      before { allow(target).to receive(:destroy).and_return(false) }
 
       it "merges nothing and keeps the target" do
         expect(response).not_to be_successful
@@ -283,7 +295,7 @@ RSpec.describe Interactors::MergePeople do
       end
 
       context "when the merge fails" do
-        before { target.efforts.first.update_columns(first_name: nil) }
+        before { allow(target).to receive(:destroy).and_return(false) }
 
         it "leaves the pair pending and records no decision" do
           expect(response).not_to be_successful

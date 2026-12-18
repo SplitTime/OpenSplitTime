@@ -22,7 +22,11 @@ module OstMcp
         phones and birthdates as get_person_history's tokens with their relation, given_by_own_records (the kinds
         of this person's own records that give the value it would have, empty when none do), and whether it would be
         blank. Show the user the preview, and call again with dry_run false, and the same arguments, only after they
-        confirm. Never an email, phone or birthdate.
+        confirm. A lottery sync fills an entrant's email, phone and birthdate from the person record when the
+        application lacks them, so a copied value can also sit on this person's lottery entries: lottery_entries
+        names each entry holding a value being restored away (the person's current value, or the one that version
+        brought in, even when the person record was already put right), with those fields, and
+        clear_lottery_entries true also clears them there. Never an email, phone or birthdate.
       DESC
       input_schema(
         properties: {
@@ -35,6 +39,11 @@ module OstMcp
             type: "array", items: { type: "string", enum: FIELDS.keys }, minItems: 1, uniqueItems: true,
             description: "The fields to restore.",
           },
+          clear_lottery_entries: {
+            type: "boolean", default: false,
+            description: "true to also clear, on this person's lottery entries, the emails, phones and birthdates " \
+                         "being restored away. Default false.",
+          },
           dry_run: DRY_RUN_PROPERTY,
         },
         required: %w[person_id before_version fields],
@@ -43,8 +52,8 @@ module OstMcp
       annotations(read_only_hint: false, destructive_hint: false, idempotent_hint: false, open_world_hint: false)
 
       class << self
-        def call(person_id:, before_version:, fields:, server_context:, dry_run: true)
-          log_call(server_context, { person_id:, before_version:, fields:, dry_run: })
+        def call(person_id:, before_version:, fields:, server_context:, clear_lottery_entries: false, dry_run: true)
+          log_call(server_context, { person_id:, before_version:, fields:, clear_lottery_entries:, dry_run: })
           return read_only unless write_access?(server_context)
 
           user = current_user(server_context)
@@ -62,14 +71,15 @@ module OstMcp
                                       "get_person_history gives them.")
           end
 
-          restore(person, version, fields.uniq, user, dry_run)
+          restore(person, version, fields.uniq, user, clear_lottery_entries:, dry_run:)
         end
 
         private
 
-        def restore(person, version, fields, user, dry_run)
+        def restore(person, version, fields, user, clear_lottery_entries:, dry_run:)
           before = version.event == "create" ? ::Person.new : version.reify
           attributes = fields.flat_map { |field| FIELDS.fetch(field) }.index_with { |attribute| before[attribute] }
+          entries = entries_holding_removed_values(person, version, fields & TOKEN_FIELDS, attributes)
           history = ::DuplicatePeople::PersonHistory.new(person, user)
           (fields & TOKEN_FIELDS).each do |field|
             [person[field], attributes.fetch(field)].each { |value| history.tokens.token(field.to_sym, value) }
@@ -80,10 +90,21 @@ module OstMcp
             before_version: version.id,
             version_at: version.created_at,
             fields: fields.index_with { |field| change(field, person, attributes, history) },
+            lottery_entries: entries.map do |entrant, entry_fields|
+              entry = ::OstMcp::Serializers::LotteryEntrySerializer.call(entrant)
+              entry.merge(fields: entry_fields, cleared: clear_lottery_entries)
+            end,
           }
           return respond_with(result) if dry_run
 
-          as_user(user) { ::Person.find(person.id).update!(attributes) }
+          as_user(user) do
+            ::Person.transaction do
+              ::Person.find(person.id).update!(attributes)
+              next unless clear_lottery_entries
+
+              entries.each { |entrant, entry_fields| entrant.update!(entry_fields.index_with { nil }) }
+            end
+          end
           reloaded = load_people([person.id]).fetch(person.id)
           respond_with(result.merge(person: ::OstMcp::Serializers::PersonSummarySerializer.call(reloaded, user)))
         rescue ::ActiveRecord::RecordInvalid => e
@@ -103,6 +124,29 @@ module OstMcp
             given_by_own_records: own_sources(history, token, person),
             blank_after: token.nil?,
           }
+        end
+
+        # The values a restore takes away: the person's current value and the one the version brought in, which differ
+        # when the record was already put right but a lottery entry still holds the copy.
+        #
+        # @return [Array<Array(LotteryEntrant, Array<String>)>] each of the person's lottery entries holding one,
+        #   with the fields that hold it
+        def entries_holding_removed_values(person, version, token_fields, attributes)
+          removed = token_fields.index_with do |field|
+            taken = [person[field], version.changeset[field]&.last].filter_map { |value| key(field, value) }
+            taken - [key(field, attributes.fetch(field))]
+          end
+          removed.select! { |_, keys| keys.any? }
+          return [] if removed.empty?
+
+          person.lottery_entrants.includes(division: :lottery).order(:id).filter_map do |entrant|
+            entry_fields = removed.select { |field, keys| keys.include?(key(field, entrant[field])) }.keys
+            [entrant, entry_fields] if entry_fields.any?
+          end
+        end
+
+        def key(field, value)
+          ::DuplicatePeople::DetailTokens.key(field.to_sym, value)
         end
 
         def location_change(person, attributes)

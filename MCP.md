@@ -187,7 +187,7 @@ someone who set it up. Don't rely on it.
 | `compare_efforts` | read | Compares efforts pairwise (`DuplicatePeople::EffortComparison`, the evidence's relations) and groups those that match on a detail |
 | `get_person_history` | read | A person's PaperTrail versions with emails, phones and birthdates as `DuplicatePeople::DetailTokens`, who holds each value now, and related efforts' person moves |
 | `get_effort_history` | read | An effort's PaperTrail versions, even once destroyed; tokens optionally numbered in a person's frame |
-| `restore_person_details` | write | Restores a person's email, phone, birthdate or location to before a version; refuses claimed records |
+| `restore_person_details` | write | Restores a person's email, phone, birthdate or location to before a version; refuses claimed records. Names the person's lottery entries holding a value it removes (a lottery sync copies them from the person record), and with `clear_lottery_entries` clears them there too |
 
 | Prompt | What it does |
 |---|---|

@@ -166,6 +166,52 @@ RSpec.describe "MCP person and effort history tools", :versioning do
       expect_no_private_values
     end
 
+    context "when a lottery sync copied the values onto the person's lottery entry" do
+      let(:entrant) { lottery_entrants(:lottery_entrant_0001) }
+
+      before do
+        entrant.update_columns(person_id: rachelle.id, email: "blythe.h@example.org", phone: "7204182296",
+                               birthdate: "1983-02-17")
+      end
+
+      it "names the entry and the fields holding them, changing nothing unless asked" do
+        call_tool("restore_person_details", **arguments, dry_run: false)
+
+        expect(content["lottery_entries"]).to eq(
+          [{ "lottery_name" => entrant.division.lottery.name, "division_name" => "Veterans",
+             "lottery_date" => entrant.division.lottery.scheduled_start_date.iso8601, "withdrawn" => false,
+             "fields" => %w[phone birthdate], "cleared" => false }]
+        )
+        expect(entrant.reload.phone).to eq("7204182296")
+        expect_no_private_values
+      end
+
+      it "clears those fields on the entry when asked, leaving its others" do
+        call_tool("restore_person_details", **arguments, clear_lottery_entries: true, dry_run: false)
+
+        expect(content["lottery_entries"].first).to include("cleared" => true)
+        entrant.reload
+        expect(entrant.slice(:phone, :birthdate, :email))
+          .to eq("phone" => nil, "birthdate" => nil, "email" => "blythe.h@example.org")
+        expect(entrant.versions.last.whodunnit).to eq(admin.id.to_s)
+      end
+
+      it "finds the copy on the entry after the person record was already put right" do
+        rachelle.update_columns(phone: "3034180001", birthdate: "1992-06-14")
+        call_tool("restore_person_details", **arguments, clear_lottery_entries: true, dry_run: false)
+
+        expect(content["lottery_entries"].first).to include("fields" => %w[phone birthdate], "cleared" => true)
+        expect(entrant.reload.slice(:phone, :birthdate)).to eq("phone" => nil, "birthdate" => nil)
+      end
+
+      it "clears nothing on the entry in a dry run" do
+        call_tool("restore_person_details", **arguments, clear_lottery_entries: true)
+
+        expect(content["lottery_entries"].first).to include("cleared" => true)
+        expect(entrant.reload.phone).to eq("7204182296")
+      end
+    end
+
     it "refuses a claimed person" do
       rachelle.update_columns(user_id: users(:third_user).id)
       call_tool("restore_person_details", **arguments, dry_run: false)

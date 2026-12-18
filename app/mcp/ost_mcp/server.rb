@@ -16,6 +16,7 @@ module OstMcp
       Tools::CompareEfforts,
       Tools::GetPersonHistory,
       Tools::GetEffortHistory,
+      Tools::GetHistoricalFacts,
       Tools::RestorePersonDetails,
     ].freeze
 
@@ -46,6 +47,8 @@ module OstMcp
       effort's age and location, compare_efforts sorts efforts into runners by the details they share, unlink_efforts
       returns the ones that don't fit to their reconcile pages, and list_unreconciled_efforts and reconcile_efforts
       link them to the right person or a new one, one call per runner.
+      get_historical_facts gives a person's historical facts in detail: the names they were given with, and safe
+      comments such as an applicant's answer to whether they ever finished, which the fact's kind alone doesn't say.
       get_duplicate_pair also compares two people found with search_people, by person_ids, with the same evidence.
       merge_people merges a pair, or two people found with search_people, keeping the claimed record, then the one
       with more efforts, then the lower id; two claimed records can't be merged. A merge can't be undone: always

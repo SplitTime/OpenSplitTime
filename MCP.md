@@ -188,7 +188,7 @@ someone who set it up. Don't rely on it.
 | `get_person_history` | read | A person's PaperTrail versions with emails, phones and birthdates as `DuplicatePeople::DetailTokens`, who holds each value now, and related efforts' person moves |
 | `get_effort_history` | read | An effort's PaperTrail versions, even once destroyed; tokens optionally numbered in a person's frame |
 | `get_historical_facts` | read | A person's historical facts with the first and last name, gender and location each was given with, and the comment only for kinds on an allowlist (never an emergency contact, old email or free text) |
-| `check_lottery_entrants` | read | A lottery's entrants whose records in its organization may be split across person records (`DuplicatePeople::LotteryCheck`): other entrants, people and unreconciled efforts or facts found by a shared detail or surname and first initial, with the evidence summary and what the other record holds |
+| `check_lottery_entrants` | read | A lottery's entrants whose records in its organization may be split across person records (`DuplicatePeople::LotteryCheck`): other entrants, people and unreconciled efforts or facts found by a shared detail or surname and first initial, with the evidence summary and what the other record holds. Pages by entrant: the candidate index covers the whole organization, the evidence only the page's entrants |
 | `restore_person_details` | write | Restores a person's email, phone, birthdate or location to before a version; refuses claimed records. Names the person's lottery entries holding a value it removes (a lottery sync copies them from the person record), and with `clear_lottery_entries` clears them there too |
 
 | Prompt | What it does |

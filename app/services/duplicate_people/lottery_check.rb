@@ -43,10 +43,20 @@ module DuplicatePeople
       @include_dismissed = include_dismissed
     end
 
-    # @return [Array<Finding>] the entrants with something to look at, most urgent first
-    def findings
-      @findings ||= linked_entrants.filter_map { |entrant| finding(entrant) }
-                                   .sort_by.with_index { |finding, index| [*finding.sort_key, index] }
+    # The candidates come from the whole organization, but the evidence, the costly part, is weighed only for the
+    # entrants asked about, so a large lottery can be checked a page of entrants at a time.
+    #
+    # @param page [Array<LotteryEntrant>] some of #linked_entrants; all of them by default
+    # @return [Array<Finding>] those entrants with something to look at, most urgent first
+    def findings(page = linked_entrants)
+      @page_person_ids = page.map(&:person_id)
+      @people = @evidence = @pairs = nil
+      page.filter_map { |entrant| finding(entrant) }.sort_by.with_index { |finding, index| [*finding.sort_key, index] }
+    end
+
+    # @return [Array<LotteryEntrant>] one entrant per linked person, by name: the order pages are taken in
+    def linked_entrants
+      @linked_entrants ||= entrants.select(&:person_id).uniq(&:person_id)
     end
 
     # @return [Array<LotteryEntrant>] entrants no person record is linked to, whose records the calculation can't see
@@ -56,7 +66,7 @@ module DuplicatePeople
 
     # @return [Array<LotteryEntrant>]
     def entrants
-      @entrants ||= lottery.entrants.includes(:division).order(:last_name, :first_name).to_a
+      @entrants ||= lottery.entrants.includes(:division).order(:last_name, :first_name, :id).to_a
     end
 
     # @return [Array<Record>] the organization's efforts and, once per distinct set of details, historical facts
@@ -66,11 +76,7 @@ module DuplicatePeople
 
     private
 
-    attr_reader :include_dismissed
-
-    def linked_entrants
-      entrants.select(&:person_id).uniq(&:person_id)
-    end
+    attr_reader :include_dismissed, :page_person_ids
 
     def entrant_by_person_id
       @entrant_by_person_id ||= entrants.select(&:person_id).index_by(&:person_id)
@@ -219,10 +225,10 @@ module DuplicatePeople
       @evidence ||= Evidence.new(people.values)
     end
 
-    # Everyone in a pair to compare: the entrants with candidates and the people found for them.
+    # Everyone in a pair to compare: the page's entrants and the people found for them.
     def people
       @people ||= begin
-        ids = candidates.flat_map { |person_id, others| [person_id, *others.grep(Integer)] }.uniq
+        ids = page_person_ids.flat_map { |person_id| [person_id, *candidates.fetch(person_id).grep(Integer)] }.uniq
         ::Person.where(id: ids).index_by(&:id)
       end
     end

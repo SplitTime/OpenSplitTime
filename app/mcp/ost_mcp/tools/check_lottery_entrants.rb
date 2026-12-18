@@ -2,7 +2,8 @@ module OstMcp
   module Tools
     # A lottery's entrants whose records in its organization may be split across person records.
     class CheckLotteryEntrants < Tool
-      MAX_LIMIT = 100
+      DEFAULT_LIMIT = 100
+      MAX_LIMIT = 250
       MAX_UNLINKED = 100
 
       tool_name "check_lottery_entrants"
@@ -16,16 +17,19 @@ module OstMcp
         runner, found by a shared email or phone, a birthdate and first initial, or surname and first initial (the
         last word of the surname, so a compound surname split differently still matches), and leaves out those found
         by name alone whose evidence says they are someone else (conflicts: a different birthdate, ages more than a
-        year apart, a different gender or efforts in the same event). It answers, page by page, with the entrants
-        that have something to look at, most urgent first: another entrant who may be the same runner (two entries),
-        then matches on an email, phone or birthdate (matched_on), then names alone. Each match gives the other
+        year apart, a different gender or efforts in the same event). It checks the entrants linked to a person in
+        name order, limit of them from offset, and answers with those that have something to look at, most urgent
+        first within the page: another entrant who may be the same runner (two entries), then matches on an email,
+        phone or birthdate (matched_on), then names alone. Many pages have few findings or none: keep calling with
+        page.next_offset until it is null to check the whole lottery. Each match gives the other
         person, whether they are an entrant too, the evidence summary (person_a is the entrant), any duplicate pair
         the weekly scan made, and the organization's efforts and historical facts they hold, which are what a merge
         would add to the entrant's calculation. unreconciled lists the organization's efforts and historical facts
-        linked to no one that may be the entrant's. unlinked_entrants lists entrants linked to no person, whom the
-        calculation can't see. Pairs already dismissed are left out unless include_dismissed is true. Judge each with
-        get_duplicate_pair (person_ids) and get_historical_facts; after a merge or reconcile, the lottery's
-        calculations must be synced again for the tickets to change. Never an email, phone or birthdate.
+        linked to no one that may be the entrant's. unlinked_entrants, on the first page only, lists entrants linked
+        to no person, whom the calculation can't see. Pairs already dismissed are left out unless include_dismissed
+        is true. Judge each with get_duplicate_pair (person_ids) and get_historical_facts; after a merge or
+        reconcile, the lottery's calculations must be synced again for the tickets to change. Never an email, phone
+        or birthdate.
       DESC
       input_schema(
         properties: {
@@ -37,10 +41,10 @@ module OstMcp
             type: "boolean", default: false,
             description: "true to also list people already dismissed as a duplicate pair with the entrant.",
           },
-          limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 25,
-                   description: "How many entrants to return. Default 25." },
+          limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: DEFAULT_LIMIT,
+                   description: "How many entrants to check. Default #{DEFAULT_LIMIT}." },
           offset: { type: "integer", minimum: 0, default: 0,
-                    description: "How many entrants to skip, for paging. Default 0." },
+                    description: "How many entrants to skip, as the last page's next_offset gives it. Default 0." },
         },
         required: ["lottery"],
         additionalProperties: false
@@ -48,7 +52,7 @@ module OstMcp
       annotations(read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false)
 
       class << self
-        def call(lottery:, server_context:, include_dismissed: false, limit: 25, offset: 0)
+        def call(lottery:, server_context:, include_dismissed: false, limit: DEFAULT_LIMIT, offset: 0)
           log_call(server_context, { lottery:, include_dismissed:, limit:, offset: })
           user = current_user(server_context)
           return not_authorized unless authorized?(user, ::DuplicatePersonPair, :index?)
@@ -57,13 +61,12 @@ module OstMcp
           return respond_with_error("There is no lottery #{lottery}.") unless record
 
           check = ::DuplicatePeople::LotteryCheck.new(record, include_dismissed:)
-          page = check.findings.drop(offset).first(limit.clamp(1, MAX_LIMIT))
+          page = check.linked_entrants.drop(offset).first(limit.clamp(1, MAX_LIMIT))
           respond_with(
             lottery: lottery_summary(record, check),
-            flagged_count: check.findings.size,
-            limit:, offset:,
-            entrants: serialize_findings(page, record, user),
-            unlinked_entrants: check.unlinked_entrants.first(MAX_UNLINKED).map { |entrant| unlinked(entrant) },
+            page: page_summary(check, page, offset, limit),
+            entrants: serialize_findings(check.findings(page), record, user),
+            unlinked_entrants: offset.zero? ? check.unlinked_entrants.first(MAX_UNLINKED).map { |e| unlinked(e) } : [],
           )
         end
 
@@ -73,6 +76,16 @@ module OstMcp
           ::Lottery.friendly.find(param)
         rescue ActiveRecord::RecordNotFound
           ::Lottery.find_by(name: param)
+        end
+
+        def page_summary(check, page, offset, limit)
+          checked_through = offset + page.size
+          {
+            offset:, limit:,
+            entrants_checked: page.size,
+            linked_entrant_count: check.linked_entrants.size,
+            next_offset: (checked_through if checked_through < check.linked_entrants.size),
+          }
         end
 
         def unlinked(entrant)

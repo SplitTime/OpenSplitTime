@@ -154,10 +154,20 @@ RSpec.describe "MCP check_lottery_entrants tool" do
     expect(tool_result.dig("content", 0, "text")).to eq("There is no lottery no-such-lottery.")
   end
 
-  it "pages through the entrants it flags" do
-    call_tool(lottery: lottery.id.to_s, limit: 1)
+  it "checks a page of entrants at a time, finding on the pages together what it finds at once" do
+    call_tool(lottery: lottery.id.to_s)
+    all_at_once = content["entrants"].map { |finding| finding.dig("entrant", "id") }
 
-    expect(content["entrants"].size).to eq(1)
-    expect(content["flagged_count"]).to be >= 2
+    paged = []
+    offset = 0
+    while offset
+      call_tool(lottery: lottery.id.to_s, limit: 1, offset: offset)
+      expect(content["page"]).to include("limit" => 1, "entrants_checked" => 1, "linked_entrant_count" => 4)
+      expect(content["unlinked_entrants"]).to be_empty unless offset.zero?
+      paged += content["entrants"].map { |finding| finding.dig("entrant", "id") }
+      offset = content.dig("page", "next_offset")
+    end
+
+    expect(paged).to match_array(all_at_once)
   end
 end

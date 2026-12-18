@@ -26,6 +26,10 @@ Full documentation for OST Remote, the easiest way to enter live time entries.
 
 How to use the OpenSplitTime API.
 
+### [Lotteries](lotteries/)
+
+Running a lottery for your race, from entrants and tickets to the drawing and service forms.
+
 ### [User Information](user-info/)
 
 Navigating OpenSplitTime as a User.

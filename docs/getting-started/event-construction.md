@@ -6,7 +6,7 @@ nav_order: 2
 
 # Event Construction
 
-This page walks through assembling everything OpenSplitTime needs before your race day: an Organization, an Event Group, one or more Events, the Course they run on, and the list of Entrants who'll be participating. See the [Overview](overview/) for the meaning of each of these terms.
+This page walks through assembling everything OpenSplitTime needs before your race day: an Organization, an Event Group, one or more Events, the Course they run on, and the list of Entrants who'll be participating. See the [Overview](../overview/) for the meaning of each of these terms.
 
 The flow is:
 
@@ -67,7 +67,7 @@ There are two ways to load Entrants into an Event Group:
 
 If your race uses an external registration platform (as of this writing, Runsignup and Rattlesnake Ramble are supported), or if your entrants were determined using an OpenSplitTime lottery, OpenSplitTime can pull entrants directly. From the Event Group, go to **Admin > Construction > Entrants > Connections**. Pick a service from the dropdown, enter your service-specific identifier (e.g. RunSignup race ID), and connect each Event in the group to its corresponding event in the external service.
 
-For RunSignup, see the [RunSignup Integration](../runsignup-integration/) section for getting API credentials and connecting your race.
+For RunSignup, see the [RunSignup Integration](../../runsignup-integration/) section for getting API credentials and connecting your race. For an OpenSplitTime lottery, see [Bringing Entrants into Your Event Group](../../lotteries/after-the-draw/#bringing-entrants-into-your-event-group).
 
 Once connected, OpenSplitTime can sync entrants on demand. Pulling new registrations later takes just a few clicks; you don't have to re-import.
 
@@ -104,7 +104,7 @@ OpenSplitTime copies the Event Group and all of its Events (each pointing at the
 
 ## Once you're ready
 
-For a live event, switch the group out of Construction Mode (**Admin > Construction > Group Actions > Enable or Disable Live**) and record times as they happen using the live entry tools, [OST Remote](../ost-remote/), or [RaceResult RFID](../raceresult-integration/) chip timing.
+For a live event, switch the group out of Construction Mode (**Admin > Construction > Group Actions > Enable or Disable Live**) and record times as they happen using the live entry tools, [OST Remote](../../ost-remote/), or [RaceResult RFID](../../raceresult-integration/) chip timing.
 
 For a historical event, import time data after entrants are loaded; [contact us](mailto:mark@opensplittime.org) if you need help with the time-data import format.
 

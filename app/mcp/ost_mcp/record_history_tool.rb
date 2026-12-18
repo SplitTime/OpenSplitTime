@@ -46,7 +46,9 @@ module OstMcp
       end
 
       def tokens_for(person_id, record, user)
-        return ::DuplicatePeople::DetailTokens.new(last_name: record.last_name) unless person_id
+        unless person_id
+          return ::DuplicatePeople::DetailTokens.new(first_name: record.first_name, last_name: record.last_name)
+        end
 
         person = ::Person.find_by(id: person_id)
         person && ::DuplicatePeople::PersonHistory.new(person, user).tokens

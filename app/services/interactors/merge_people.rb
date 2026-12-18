@@ -47,7 +47,7 @@ module Interactors
         if survivor.save
           move_efforts
           move_historical_facts
-          target.lottery_entrants.update_all(person_id: survivor.id)
+          move_records(target.lottery_entrants.reload)
           move_slug_history(survivor_slug)
           errors << resource_error_object(target) if errors.empty? && !target.destroy
           adopt_simpler_slug if errors.empty?
@@ -87,7 +87,16 @@ module Interactors
 
     def move_historical_facts
       plan.duplicate_facts.each(&:destroy!)
-      target.historical_facts.update_all(person_id: survivor.id)
+      move_records(target.historical_facts.reload)
+    end
+
+    # One at a time, so PaperTrail records each move. Validation is skipped because changing the person can't make
+    # a record invalid, and an old import's stray detail shouldn't stop the merge.
+    def move_records(records)
+      records.each do |record|
+        record.person = survivor
+        record.save!(validate: false)
+      end
     end
 
     def response_message

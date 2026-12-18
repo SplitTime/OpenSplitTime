@@ -104,6 +104,24 @@ RSpec.describe Interactors::MergePeople do
         expect(HistoricalFact.where(id: target_fact_ids).pluck(:person_id)).to all eq(survivor.id)
         expect(LotteryEntrant.where(id: target_entrant_ids).pluck(:person_id)).to all eq(survivor.id)
       end
+
+      it "records each move in PaperTrail", :versioning do
+        response
+        moves = PaperTrail::Version.where(item_type: %w[HistoricalFact LotteryEntrant])
+                                   .map { |version| [version.item_type, version.item_id, version.changeset["person_id"]] }
+
+        expect(moves).to contain_exactly(
+          *target_fact_ids.map { |id| ["HistoricalFact", id, [target.id, survivor.id]] },
+          *target_entrant_ids.map { |id| ["LotteryEntrant", id, [target.id, survivor.id]] },
+        )
+      end
+
+      it "moves a record that fails a validation unrelated to the merge" do
+        HistoricalFact.where(id: target_fact_ids.first).update_all(phone: "not a phone")
+
+        expect(response).to be_successful
+        expect(HistoricalFact.find(target_fact_ids.first).person_id).to eq(survivor.id)
+      end
     end
 
     context "when the target and survivor have the same unique historical fact" do

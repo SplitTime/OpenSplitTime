@@ -82,7 +82,7 @@ class DuplicatePersonPairQuery < BaseQuery
                COALESCE(a.email = b.email OR a.phone = b.phone, FALSE) AS same_contact,
                COALESCE(a.email = b.email OR a.phone = b.phone OR a.birthdate = b.birthdate, FALSE) AS same_identifier,
                COALESCE(a.birthdate <> b.birthdate, FALSE) AS birthdate_conflict,
-               COALESCE(a.birthdate = b.birthdate AND TO_CHAR(a.birthdate, 'MM-DD') NOT IN ('01-01', '12-31'), FALSE) AS same_real_birthdate,
+               COALESCE(a.birthdate = b.birthdate AND TO_CHAR(a.birthdate, 'MM-DD') <> '01-01', FALSE) AS same_real_birthdate,
                COALESCE(a.email <> b.email, FALSE) AS email_conflict,
                ABS(a.age - b.age) < 2 AS age_close
         FROM candidates c

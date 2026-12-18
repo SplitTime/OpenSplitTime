@@ -211,11 +211,16 @@ RSpec.describe DuplicatePeople::Evidence do
       expect(birthdate_relation("1997-05-25", "1985-11-02")).to include(relation: "different")
     end
 
-    it "treats January 1, December 31 and impossible dates as placeholders" do
-      ["1997-01-01", "1997-12-31", 1.year.from_now.to_date.iso8601, "1899-06-15", "2014-06-15"].each do |filler|
+    it "treats January 1 and impossible dates as placeholders" do
+      ["1997-01-01", 1.year.from_now.to_date.iso8601, "1899-06-15", "2014-06-15"].each do |filler|
         expect(birthdate_relation(filler, filler)).to include(relation: nil)
         expect(evidence.dig(:birthdate, :person_a, :status)).to eq("placeholder")
       end
+    end
+
+    it "treats December 31 as a real birthday" do
+      expect(birthdate_relation("1997-12-31", "1997-12-31")).to include(relation: "same", days_apart: 0)
+      expect(evidence.dig(:birthdate, :person_a, :status)).to eq("present")
     end
 
     it "uses a birthdate from a linked record, saying where it came from" do

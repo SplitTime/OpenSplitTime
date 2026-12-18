@@ -22,7 +22,7 @@ module OstMcp
         one_digit_off, same_month_and_day, same_year or different, with days_apart), or null when they can't be
         compared, and for each person a status: present, missing, shared (held by more than
         #{::DuplicatePersonPairQuery::MAX_PEOPLE_SHARING_CONTACT} people, likely a race director's contact;
-        shared_with counts them) or placeholder (filler such as a January 1 or December 31 birthdate, a 555 phone or a
+        shared_with counts them) or placeholder (filler such as a January 1 birthdate, a 555 phone or a
         none@ email), which is left out of the comparison. value_count is how many usable values a person has given;
         matched gives the kinds of record holding the matched value (person, effort, lottery_entrant, historical_fact,
         or user: the claiming account, the surest contact) and how many records in all (uses): a value given across

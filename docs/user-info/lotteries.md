@@ -12,6 +12,8 @@ For entrants who are accepted or placed on a waitlist, OpenSplitTime provides or
 Once a Lottery is finished and the organizer has uploaded a service form, entrants can download that form, fill it out, complete it, and then
 upload a completed form.
 
+This page is for entrants. If you're an organizer running a lottery, see the [Lotteries](../../lotteries/) section.
+
 ## Downloading a Service Form
 
 If you have been accepted or waitlisted, and you need to download a service form, here are the steps:

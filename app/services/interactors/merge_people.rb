@@ -45,9 +45,9 @@ module Interactors
         # A new name or location gives the survivor a new slug when it saves.
         survivor_slug = survivor.slug
         if survivor.save
-          move_efforts
+          move_records(target.efforts.reload)
           move_historical_facts
-          target.lottery_entrants.update_all(person_id: survivor.id)
+          move_records(target.lottery_entrants.reload)
           move_slug_history(survivor_slug)
           errors << resource_error_object(target) if errors.empty? && !target.destroy
           adopt_simpler_slug if errors.empty?
@@ -57,12 +57,6 @@ module Interactors
         raise ActiveRecord::Rollback if errors.present?
       end
       survivor.efforts.reset
-    end
-
-    def move_efforts
-      target.efforts.each do |effort|
-        errors << resource_error_object(effort) unless effort.update(person: survivor)
-      end
     end
 
     # The target's URLs keep working by redirecting to the survivor, and so do the survivor's own old URLs. Both
@@ -87,7 +81,17 @@ module Interactors
 
     def move_historical_facts
       plan.duplicate_facts.each(&:destroy!)
-      target.historical_facts.update_all(person_id: survivor.id)
+      move_records(target.historical_facts.reload)
+    end
+
+    # One at a time, so PaperTrail records each move. Validation is skipped because changing the person can't make
+    # a record invalid, and an old import's stray detail shouldn't stop the merge: whether two people may be merged
+    # at all, such as efforts in the same event, is MergePlan's to say.
+    def move_records(records)
+      records.each do |record|
+        record.person = survivor
+        errors << resource_error_object(record) unless record.save(validate: false)
+      end
     end
 
     def response_message

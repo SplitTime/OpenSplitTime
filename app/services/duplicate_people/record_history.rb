@@ -1,8 +1,9 @@
 module DuplicatePeople
-  # A person's or an effort's PaperTrail versions, oldest first, as changes an administrator can read without seeing
-  # an email, phone or birthdate: those become DetailTokens, with how the old and new values relate. Names, gender
-  # and location are shown as they are, unless the record's name or age is hidden from the user. Any other field
-  # that changed is named but not shown, so an emergency contact never appears. PaperTrail keeps a record's creation
+  # A person's, effort's, historical fact's or lottery entry's PaperTrail versions, oldest first, as changes an
+  # administrator can read without seeing an email, phone or birthdate: those become DetailTokens, with how the old
+  # and new values relate. Names, gender and location are shown as they are, unless the record's name or age is
+  # hidden from the user. Any other field that changed is named but not shown, so an emergency contact, a street
+  # address or a fact's comments never appear. PaperTrail keeps a record's creation
   # and only its latest changes (PaperTrail.config.version_limit), so older changes in between may be gone.
   class RecordHistory
     SHOWN_FIELDS = {
@@ -10,11 +11,16 @@ module DuplicatePeople
                      hide_age obscure_name user_id],
       "Effort" => %w[person_id event_id first_name last_name gender age bib_number city state_code state_name
                      country_code country_name],
+      "HistoricalFact" => %w[person_id organization_id kind year quantity first_name last_name gender city state_code
+                             state_name country_code country_name],
+      "LotteryEntrant" => %w[person_id lottery_division_id first_name last_name gender number_of_tickets withdrawn
+                             pre_selected drawn_at service_completed_date city state_code state_name country_code
+                             country_name],
     }.freeze
     IGNORED_FIELDS = %w[created_at updated_at slug overall_performance synced_at topic_resource_key].freeze
     NAME_FIELDS = %w[first_name last_name].freeze
 
-    # @param item_type [String] "Person" or "Effort"
+    # @param item_type [String] a key of SHOWN_FIELDS
     # @param item_id [Integer]
     # @param tokens [DetailTokens] numbers the emails, phones and birthdates as it meets them
     # @param names_hidden [Boolean] whether the user may see only initials
@@ -49,7 +55,7 @@ module DuplicatePeople
 
     # Whether the user may see the record's names and ages, by the rules PersonalInfo applies to its own display.
     #
-    # @param record [Person, Effort]
+    # @param record [Person, Effort, HistoricalFact, LotteryEntrant]
     # @param user [User]
     # @return [Hash{Symbol => Boolean}] names_hidden and age_hidden
     def self.privacy(record, user)

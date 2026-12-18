@@ -173,6 +173,20 @@ RSpec.describe DuplicatePeople::Scanner do
     end
   end
 
+  context "when two people share a last name, an email and a December 31 birthdate but not a first name" do
+    before do
+      reshape(person_1, first_name: "Katherine", last_name: "Quillfeather", email: "kq@trailmail.net",
+                        birthdate: "1980-12-31")
+      reshape(person_2, first_name: "Katie", last_name: "Quillfeather", email: "kq@trailmail.net",
+                        birthdate: "1980-12-31")
+    end
+
+    it "counts the birthdate as real and flags them as a strong pair" do
+      result
+      expect(pair_for(person_1, person_2)).to have_attributes(tier: "strong")
+    end
+  end
+
   context "when two people share a last name and a phone but not a first name, with no birthdates" do
     before do
       reshape(person_1, first_name: "Katherine", last_name: "Quillfeather", phone: "3035550147")

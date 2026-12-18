@@ -55,11 +55,13 @@ module DuplicatePeople
         key.nil? || key[3, 3] == "555" || key.squeeze.length == 1 || SEQUENTIAL_PHONES.include?(key)
       end
 
+      # January 1 is what registrations fill in when they know only the year: in production it is 6.5 times as common
+      # as chance among efforts. December 31 appears at chance in every kind of record, so it is a real birthday.
+      #
       # @param birthdate [Date]
       # @param event_dates [Array<Date>] the event dates of the person's own efforts
       def placeholder_birthdate?(birthdate, event_dates)
         (birthdate.month == 1 && birthdate.day == 1) ||
-          (birthdate.month == 12 && birthdate.day == 31) ||
           birthdate > Date.current ||
           birthdate.year < 1900 ||
           event_dates.any? { |date| !age_on(date, birthdate).between?(YOUNGEST_PLAUSIBLE_AGE, OLDEST_PLAUSIBLE_AGE) }

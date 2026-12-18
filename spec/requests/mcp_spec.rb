@@ -59,6 +59,7 @@ RSpec.describe "MCP endpoint" do
                "merge_people" => false, "search_people" => true, "get_person" => true, "unlink_efforts" => false,
                "list_unreconciled_efforts" => true, "reconcile_efforts" => false,
                "compare_efforts" => true, "get_person_history" => true, "get_effort_history" => true,
+               "get_historical_fact_history" => true, "get_lottery_entrant_history" => true,
                "get_historical_facts" => true, "check_lottery_entrants" => true,
                "restore_person_details" => false)
       expect(tools.select { |tool| tool.dig("annotations", "destructiveHint") }.pluck("name")).to eq(["merge_people"])

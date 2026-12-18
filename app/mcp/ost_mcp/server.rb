@@ -16,6 +16,8 @@ module OstMcp
       Tools::CompareEfforts,
       Tools::GetPersonHistory,
       Tools::GetEffortHistory,
+      Tools::GetHistoricalFactHistory,
+      Tools::GetLotteryEntrantHistory,
       Tools::GetHistoricalFacts,
       Tools::CheckLotteryEntrants,
       Tools::RestorePersonDetails,
@@ -41,8 +43,10 @@ module OstMcp
       giving the other person's surname, or a surname belonging to neither, can show a name change. Two people's
       efforts that join up without overlapping, with ages that agree, point to the same runner. A match whose only
       source on one side is the person record (matched sources ["person"]) may have been copied there when another
-      runner's effort was wrongly linked to it: check that person's own efforts, and get_person_history shows when
-      the value arrived and who else holds it; restore_person_details puts the record back. When the evidence is
+      runner's effort or historical fact was wrongly linked to it: check that person's own efforts, and
+      get_person_history shows when the value arrived, who else holds it, and the efforts, facts and lottery entries
+      that hold it with their moves between people; get_effort_history, get_historical_fact_history and
+      get_lottery_entrant_history give one record's full history. restore_person_details puts the record back. When the evidence is
       thin, recommend leaving the pair pending: a wrong merge is much harder to undo than a missed one.
       One record can also hold several runners with the same name, matched by name alone: get_person shows each
       effort's age and location, compare_efforts sorts efforts into runners by the details they share, unlink_efforts

@@ -39,7 +39,7 @@ module OstMcp
       def load_histories(ids)
         {
           efforts: ::Effort.where(person_id: ids).ranking_subquery.includes(:event).group_by(&:person_id),
-          lottery_entries: ::LotteryEntrant.where(person_id: ids).includes(division: :lottery).group_by(&:person_id),
+          lottery_entries: ::LotteryEntrant.where(person_id: ids).includes(:division, :lottery).group_by(&:person_id),
           historical_facts: ::HistoricalFact.where(person_id: ids).includes(:organization).group_by(&:person_id),
         }
       end
@@ -53,7 +53,7 @@ module OstMcp
       def person_with_history(person, records, user)
         efforts = records[:efforts].fetch(person.id, []).sort_by { |effort| effort.event.scheduled_start_time }
         entries = records[:lottery_entries].fetch(person.id, [])
-                                           .sort_by { |entrant| entrant.division.lottery.scheduled_start_date }
+                                           .sort_by { |entrant| entrant.lottery.scheduled_start_date }
         facts = records[:historical_facts].fetch(person.id, []).sort_by { |fact| [-fact.year.to_i, fact.kind] }
 
         ::OstMcp::Serializers::PersonSummarySerializer.call(person, user).merge(

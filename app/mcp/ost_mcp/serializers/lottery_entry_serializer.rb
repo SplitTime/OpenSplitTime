@@ -5,7 +5,7 @@ module OstMcp
       # @param entrant [LotteryEntrant] loaded with its division and lottery
       # @return [Hash]
       def self.call(entrant)
-        lottery = entrant.division.lottery
+        lottery = entrant.lottery
         {
           lottery_name: lottery.name,
           division_name: entrant.division.name,

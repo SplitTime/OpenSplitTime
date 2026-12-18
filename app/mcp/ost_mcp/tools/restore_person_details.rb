@@ -65,7 +65,7 @@ module OstMcp
                                       "details. Nothing was restored.")
           end
 
-          version = ::PaperTrail::Version.find_by(id: before_version, item_type: "Person", item_id: person.id)
+          version = person.versions.find_by(id: before_version)
           unless version
             return respond_with_error("Version #{before_version} is not one of person #{person_id}'s versions. " \
                                       "get_person_history gives them.")

@@ -53,6 +53,11 @@ RSpec.describe "MCP person and effort history tools", :versioning do
                                          "1992-06-14", "1983-02-17")
   end
 
+  def holder(person_id, on, effort_ids: [], lottery_entrant_ids: [], historical_fact_ids: [])
+    { "person_id" => person_id, "on" => on, "effort_ids" => effort_ids, "lottery_entrant_ids" => lottery_entrant_ids,
+      "historical_fact_ids" => historical_fact_ids }
+  end
+
   describe "get_person_history" do
     it "shows the copied details as tokens, who made the change, and where the values are held now" do
       call_tool("get_person_history", person_id: rachelle.id)
@@ -68,11 +73,11 @@ RSpec.describe "MCP person and effort history tools", :versioning do
       )
       expect(content["current"]).to eq("email" => "email2", "phone" => "phone2", "birthdate" => "birthdate2")
       expect(content["tokens"]["email2"]["held_by"]).to contain_exactly(
-        { "person_id" => rachelle.id, "on" => ["person"], "effort_ids" => [] },
-        { "person_id" => brinda.id, "on" => ["effort"], "effort_ids" => [source.id] },
+        holder(rachelle.id, ["person"]),
+        holder(brinda.id, ["effort"], effort_ids: [source.id]),
       )
       expect(content["tokens"]["email1"]["held_by"]).to contain_exactly(
-        { "person_id" => rachelle.id, "on" => ["effort"], "effort_ids" => [effort_2014.id] },
+        holder(rachelle.id, ["effort"], effort_ids: [effort_2014.id]),
       )
       expect_no_private_values
     end
@@ -84,6 +89,45 @@ RSpec.describe "MCP person and effort history tools", :versioning do
       expect(related).to include("person_id" => brinda.id, "ever_linked_to_this_person" => true)
       expect(related["person_moves"].pluck("from", "to")).to eq([[brinda.id, rachelle.id], [rachelle.id, brinda.id]])
       expect(related["person_moves"].pluck("by_user_id")).to all(eq(admin.id))
+    end
+
+    context "when a historical fact and a lottery entry hold the copied values" do
+      let(:fact) { historical_facts(:historical_fact_0003) }
+      let(:entrant) { lottery_entrants(:lottery_entrant_0001) }
+
+      # Brinda's fact is reconciled to Rachelle for a while, as her effort was; an entry no one is linked to holds
+      # her email too.
+      before do
+        fact.update_columns(person_id: brinda.id, email: "brinda.f@peakpost.org", phone: nil, birthdate: nil)
+        entrant.update_columns(person_id: nil, email: "brinda.f@peakpost.org", phone: nil, birthdate: nil)
+        PaperTrail.request(whodunnit: admin.id.to_s) do
+          fact.update!(person: rachelle)
+          fact.update!(person: brinda)
+        end
+      end
+
+      it "names them among the holders and lists them with their moves, those once linked here first" do
+        call_tool("get_person_history", person_id: rachelle.id)
+
+        expect(content["tokens"]["email2"]["held_by"]).to include(
+          holder(brinda.id, %w[effort historical_fact], effort_ids: [source.id], historical_fact_ids: [fact.id]),
+          holder(nil, ["lottery_entrant"], lottery_entrant_ids: [entrant.id]),
+        )
+
+        related_fact = content["related_historical_facts"].first
+        expect(related_fact).to include("id" => fact.id, "organization_name" => fact.organization.name,
+                                        "kind" => fact.kind, "year" => fact.year, "person_id" => brinda.id,
+                                        "ever_linked_to_this_person" => true)
+        expect(related_fact["person_moves"].pluck("from", "to")).to eq([[brinda.id, rachelle.id],
+                                                                        [rachelle.id, brinda.id]])
+
+        expect(content["related_lottery_entrants"]).to contain_exactly(
+          include("id" => entrant.id, "lottery_name" => entrant.lottery.name,
+                  "division_name" => entrant.division.name, "person_id" => nil,
+                  "ever_linked_to_this_person" => false, "person_moves" => []),
+        )
+        expect_no_private_values
+      end
     end
 
     it "says when PaperTrail may have deleted older changes, keeping the creation and the newest" do

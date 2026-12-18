@@ -13,7 +13,7 @@ module DuplicatePeople
     # @param user [User]
     def initialize(person, user)
       @person = person
-      @tokens = DetailTokens.new(last_name: person.last_name)
+      @tokens = DetailTokens.new(first_name: person.first_name, last_name: person.last_name)
       @record = RecordHistory.new("Person", person.id, tokens:, **RecordHistory.privacy(person, user))
       record.entries
       number_current_values

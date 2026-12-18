@@ -40,9 +40,13 @@ module DuplicatePeople
       end
     end
 
-    # @param last_name [String] whose namesakes count as holding a birthdate: a birthdate alone is shared by
-    #   hundreds of people, so only records with this surname are listed as holding one
-    def initialize(last_name:)
+    # A birthdate alone is shared by hundreds of people, so only records with this first name or this surname are
+    # listed as holding one. The first name finds the person's own records under an earlier surname.
+    #
+    # @param first_name [String]
+    # @param last_name [String]
+    def initialize(first_name:, last_name:)
+      @first_name = Evidence::Values.name(first_name)
       @last_name = Evidence::Values.name(last_name)
       @keys = FIELDS.index_with { {} }
     end
@@ -69,7 +73,7 @@ module DuplicatePeople
 
     private
 
-    attr_reader :last_name, :keys
+    attr_reader :first_name, :last_name, :keys
 
     Holding = Data.define(:source, :record_id, :person_id)
 
@@ -98,8 +102,8 @@ module DuplicatePeople
       SOURCES.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |(source, model), result|
         next if field == :birthdate && source == :user
 
-        rows(source, model, field, wanted_keys).each do |record_id, person_id, raw, surname|
-          next if field == :birthdate && Evidence::Values.name(surname) != last_name
+        rows(source, model, field, wanted_keys).each do |record_id, person_id, raw, given_name, surname|
+          next if field == :birthdate && !namesake?(given_name, surname)
 
           key = self.class.key(field, raw)
           result[key] << Holding.new(source:, record_id:, person_id:) if wanted_keys.include?(key)
@@ -110,10 +114,15 @@ module DuplicatePeople
     def rows(source, model, field, wanted_keys)
       scope = model.where(expression(model.arel_table, field).in(wanted_keys.map(&:to_s)))
       case source
-      when :person then scope.pluck(:id, :id, field, :last_name)
-      when :user then scope.joins(:avatar).pluck(:id, "people.id", "users.#{field}", "people.last_name")
-      else scope.pluck(:id, :person_id, field, :last_name)
+      when :person then scope.pluck(:id, :id, field, :first_name, :last_name)
+      when :user
+        scope.joins(:avatar).pluck(:id, "people.id", "users.#{field}", "people.first_name", "people.last_name")
+      else scope.pluck(:id, :person_id, field, :first_name, :last_name)
       end
+    end
+
+    def namesake?(given_name, surname)
+      Evidence::Values.name(given_name) == first_name || Evidence::Values.name(surname) == last_name
     end
 
     def expression(table, field)

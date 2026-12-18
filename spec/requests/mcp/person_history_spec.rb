@@ -82,6 +82,27 @@ RSpec.describe "MCP person and effort history tools", :versioning do
       expect_no_private_values
     end
 
+    context "when other records hold the birthdate" do
+      let(:other_efforts) { Effort.where.not(person_id: [rachelle.id, brinda.id]).order(:id).first(2) }
+      let(:earlier_surname) { other_efforts.first }
+      let(:stranger) { other_efforts.second }
+
+      before do
+        earlier_surname.update_columns(first_name: "Rachelle", last_name: "Okafor", birthdate: "1983-02-17")
+        stranger.update_columns(first_name: "Tamsin", last_name: "Okafor", birthdate: "1983-02-17")
+      end
+
+      it "names those given with this person's first name or surname, so an earlier surname is found" do
+        call_tool("get_person_history", person_id: rachelle.id)
+
+        expect(content["tokens"]["birthdate2"]["held_by"]).to contain_exactly(
+          holder(rachelle.id, ["person"]),
+          holder(earlier_surname.person_id, ["effort"], effort_ids: [earlier_surname.id]),
+        )
+        expect_no_private_values
+      end
+    end
+
     it "lists the efforts that hold its values, with their moves between people" do
       call_tool("get_person_history", person_id: rachelle.id)
 

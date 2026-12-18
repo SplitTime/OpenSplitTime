@@ -17,6 +17,7 @@ module OstMcp
       Tools::GetPersonHistory,
       Tools::GetEffortHistory,
       Tools::GetHistoricalFacts,
+      Tools::CheckLotteryEntrants,
       Tools::RestorePersonDetails,
     ].freeze
 
@@ -49,6 +50,9 @@ module OstMcp
       link them to the right person or a new one, one call per runner.
       get_historical_facts gives a person's historical facts in detail: the names they were given with, and safe
       comments such as an applicant's answer to whether they ever finished, which the fact's kind alone doesn't say.
+      Before a lottery's drawing, check_lottery_entrants finds entrants whose records in the lottery's organization
+      may sit on another person record, which a lottery's calculation counts as someone else; after any merge or
+      reconcile, the lottery's calculations must be synced again.
       get_duplicate_pair also compares two people found with search_people, by person_ids, with the same evidence.
       merge_people merges a pair, or two people found with search_people, keeping the claimed record, then the one
       with more efforts, then the lower id; two claimed records can't be merged. A merge can't be undone: always

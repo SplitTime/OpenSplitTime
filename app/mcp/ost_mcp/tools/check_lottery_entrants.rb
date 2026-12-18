@@ -62,7 +62,7 @@ module OstMcp
             lottery: lottery_summary(record, check),
             flagged_count: check.findings.size,
             limit:, offset:,
-            entrants: serialize_findings(page, user),
+            entrants: serialize_findings(page, record, user),
             unlinked_entrants: check.unlinked_entrants.first(MAX_UNLINKED).map { |entrant| unlinked(entrant) },
           )
         end
@@ -81,7 +81,6 @@ module OstMcp
         end
 
         def lottery_summary(lottery, check)
-          records = check.organization_records
           {
             id: lottery.id,
             name: lottery.name,
@@ -89,25 +88,29 @@ module OstMcp
             lottery_date: lottery.scheduled_start_date&.iso8601,
             entrant_count: check.entrants.size,
             unlinked_entrant_count: check.unlinked_entrants.size,
-            organization_efforts: records.count { |record| record.type == :effort },
-            organization_historical_facts: records.count { |record| record.type == :historical_fact },
+            organization_efforts: check.organization_records.count { |record| record.type == :effort },
+            organization_historical_facts: lottery.organization.historical_facts.count,
           }
         end
 
-        def serialize_findings(findings, user)
+        def serialize_findings(findings, lottery, user)
           matches = findings.flat_map(&:matches)
           loose = findings.flat_map(&:loose_records)
           people = load_people((findings.map { |finding| finding.entrant.person_id } + matches.map(&:person_id)).uniq)
           effort_ids = matches.flat_map(&:effort_ids) + loose_ids(loose, :effort)
-          fact_ids = matches.flat_map(&:fact_ids) + loose_ids(loose, :historical_fact)
           efforts = ::Effort.where(id: effort_ids).ranking_subquery.includes(:event).index_by(&:id)
-          facts = ::HistoricalFact.where(id: fact_ids).index_by(&:id)
+          facts = lottery.organization.historical_facts
+                         .where(person_id: matches.map(&:person_id))
+                         .or(lottery.organization.historical_facts.where(id: loose_ids(loose, :historical_fact)))
+                         .ordered_within_person.to_a
+          facts_by_person = facts.group_by(&:person_id)
+          facts_by_id = facts.index_by(&:id)
 
           findings.map do |finding|
             {
               entrant: entrant_summary(finding.entrant, people.fetch(finding.entrant.person_id), user),
-              matches: finding.matches.map { |match| serialize_match(match, people, efforts, facts, user) },
-              unreconciled: finding.loose_records.map { |record| serialize_loose(record, efforts, facts) },
+              matches: finding.matches.map { |match| serialize_match(match, people, efforts, facts_by_person, user) },
+              unreconciled: finding.loose_records.map { |record| serialize_loose(record, efforts, facts_by_id) },
             }
           end
         end
@@ -124,7 +127,7 @@ module OstMcp
           )
         end
 
-        def serialize_match(match, people, efforts, facts, user)
+        def serialize_match(match, people, efforts, facts_by_person, user)
           evidence = match.evidence
           {
             person: ::OstMcp::Serializers::PersonSummarySerializer.call(people.fetch(match.person_id), user),
@@ -139,18 +142,18 @@ module OstMcp
             ),
             pair: match.pair && { id: match.pair.id, tier: match.pair.tier, status: match.pair.status },
             efforts: match.effort_ids.map { |id| effort_summary(efforts.fetch(id)) },
-            historical_facts: match.fact_ids.map { |id| fact_summary(facts.fetch(id)) },
+            historical_facts: facts_by_person.fetch(match.person_id, []).map { |fact| fact_summary(fact) },
           }
         end
 
-        def serialize_loose(record, efforts, facts)
+        def serialize_loose(record, efforts, facts_by_id)
           base = { type: record.type.to_s, id: record.id, matched_on: record.matched_on.map(&:to_s),
                    conflicts: record.conflicts }
           if record.type == :effort
             effort = efforts.fetch(record.id)
             base.merge(name: effort.full_name, **effort_summary(effort).except(:id))
           else
-            fact = facts.fetch(record.id)
+            fact = facts_by_id.fetch(record.id)
             base.merge(name: fact.full_name, **fact_summary(fact))
           end
         end

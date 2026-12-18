@@ -115,6 +115,18 @@ RSpec.describe "MCP check_lottery_entrants tool" do
     )
   end
 
+  it "lists a historical fact of the organization linked to no one that may be the entrant's" do
+    loose_fact = alfreda.historical_facts.order(:id).first
+    loose_fact.update_columns(person_id: nil, email: "rachelle.runs@trailmail.net")
+
+    call_tool(lottery: lottery.id.to_s)
+
+    expect(finding_for(rachelle)["unreconciled"]).to include(
+      include("type" => "historical_fact", "id" => loose_fact.id, "kind" => loose_fact.kind,
+              "name" => "Alfreda Cruickshank", "matched_on" => ["email"])
+    )
+  end
+
   context "when a reviewer dismissed the pair" do
     before do
       a, b = [rachelle, dorothy].sort_by(&:id)

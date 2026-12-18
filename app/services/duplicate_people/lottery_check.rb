@@ -24,7 +24,7 @@ module DuplicatePeople
     end
 
     # Another person record that may hold the entrant's records.
-    Match = Data.define(:person_id, :entrant, :matched_on, :conflicts, :evidence, :pair, :effort_ids, :fact_ids)
+    Match = Data.define(:person_id, :entrant, :matched_on, :conflicts, :evidence, :pair, :effort_ids)
     # An effort or historical fact linked to no one that may be the entrant's.
     Loose = Data.define(:type, :id, :matched_on, :conflicts)
     # One entrant with what to look at, most urgent first: another entrant, then matches on a detail, then names.
@@ -59,7 +59,7 @@ module DuplicatePeople
       @entrants ||= lottery.entrants.includes(:division).order(:last_name, :first_name).to_a
     end
 
-    # @return [Array<Record>] the organization's efforts and historical facts
+    # @return [Array<Record>] the organization's efforts and, once per distinct set of details, historical facts
     def organization_records
       @organization_records ||= organization_efforts + organization_facts
     end
@@ -99,10 +99,9 @@ module DuplicatePeople
       conflicts = conflicts(evidence, person_id, other_id)
       return if matched_on.empty? && conflicts.any?
 
-      held = records_by_holder.fetch(other_id, [])
+      effort_ids = records_by_holder.fetch(other_id, []).select { |record| record.type == :effort }.map(&:id)
       Match.new(person_id: other_id, entrant: entrant_by_person_id[other_id], matched_on:, conflicts:, evidence:,
-                pair:, effort_ids: held.select { |record| record.type == :effort }.map(&:id),
-                fact_ids: held.select { |record| record.type == :historical_fact }.map(&:id))
+                pair:, effort_ids:)
     end
 
     # Two entrants who may be one runner are listed once, under the first of them.
@@ -241,10 +240,18 @@ module DuplicatePeople
                                         .map { |id, *fields| Record.new(:effort, id, *fields) }
     end
 
+    # An application imports several facts a year, each repeating the applicant's details, so a linked person's
+    # facts load once per distinct set of details, without ids. Facts linked to no one keep their ids: each can be
+    # a finding of its own.
     def organization_facts
-      @organization_facts ||= lottery.organization.historical_facts
-                                     .pluck(:id, :person_id, :first_name, :last_name, :email, :phone, :birthdate)
-                                     .map { |id, *fields| Record.new(:historical_fact, id, *fields, nil) }
+      @organization_facts ||= begin
+        facts = lottery.organization.historical_facts
+        linked = facts.where.not(person_id: nil).distinct.pluck(:person_id, *DETAILS)
+                      .map { |person_id, *fields| Record.new(:historical_fact, nil, person_id, *fields, nil) }
+        unlinked = facts.where(person_id: nil).pluck(:id, *DETAILS)
+                        .map { |id, *fields| Record.new(:historical_fact, id, nil, *fields, nil) }
+        linked + unlinked
+      end
     end
   end
 end

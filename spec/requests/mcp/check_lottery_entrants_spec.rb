@@ -95,6 +95,31 @@ RSpec.describe "MCP check_lottery_entrants tool" do
     expect(finding_for(rachelle).then { |finding| finding && match_in(finding, alfreda) }).to be_nil
   end
 
+  # Gives the person another runner's effort in the event of one of the given person's own efforts.
+  def give_effort_in_same_event(person, as_in:)
+    event_id = as_in.efforts.order(:id).first.event_id
+    Effort.where(event_id:).where.not(person_id: [as_in.id, person.id]).order(:id).first
+          .update_columns(person_id: person.id)
+  end
+
+  it "leaves out a person who shares an email but ran in the same event, as a household does" do
+    give_effort_in_same_event(dorothy, as_in: rachelle)
+
+    call_tool(lottery: lottery.id.to_s)
+
+    expect(finding_for(rachelle).then { |finding| finding && match_in(finding, dorothy) }).to be_nil
+  end
+
+  it "keeps two entrants sharing a phone who ran in the same event, as someone who applied twice" do
+    give_effort_in_same_event(humberto, as_in: carmine)
+
+    call_tool(lottery: lottery.id.to_s)
+
+    first, second = [carmine, humberto].sort_by(&:id)
+    expect(match_in(finding_for(first), second)).to include("matched_on" => ["phone"],
+                                                            "conflicts" => include("same_event"))
+  end
+
   context "when another person shares only a birthdate and first initial" do
     before do
       rachelle.update_columns(birthdate: "1985-03-14")

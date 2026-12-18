@@ -11,8 +11,9 @@ module DuplicatePeople
   # is left out when the evidence says they are someone else: a different birthdate, ages more than a year apart, a
   # different gender, unrelated first names (FirstNames) or efforts in the same event. One found by a birthdate and
   # first initial alone is left out when the gender differs, or the surnames have nothing in common and an email or
-  # phone differs: thousands of runners make such a match likely by chance. Like the evidence, it never discloses an
-  # email, phone or birthdate.
+  # phone differs: thousands of runners make such a match likely by chance. One with efforts in the same event as the
+  # entrant is left out whatever it shares, unless both are entrants sharing an email or phone. Like the evidence, it
+  # never discloses an email, phone or birthdate.
   class LotteryCheck
     MAX_AGE_GAP_DAYS = 365
     MATCHING_RELATIONS = { email: %w[same same_after_normalizing], phone: %w[same], birthdate: %w[same] }.freeze
@@ -108,10 +109,18 @@ module DuplicatePeople
       conflicts = conflicts(evidence, person_id, other_id)
       return if matched_on.empty? && conflicts.any?
       return if matched_on == [:birthdate] && chance_birthdate?(evidence, conflicts, person_id, other_id)
+      return if conflicts.include?("same_event") && !possible_double_entry?(other_id, matched_on)
 
       effort_ids = records_by_holder.fetch(other_id, []).select { |record| record.type == :effort }.map(&:id)
       Match.new(person_id: other_id, entrant: entrant_by_person_id[other_id], matched_on:, conflicts:, evidence:,
                 pair:, effort_ids:)
+    end
+
+    # People with efforts in the same event are never one runner to the weekly scan or a merge, so such a match, often
+    # a household sharing a phone or email, is dropped. It is kept when both are entrants sharing a contact: someone
+    # who applied twice, whose earlier race was also entered twice.
+    def possible_double_entry?(other_id, matched_on)
+      entrant_by_person_id.key?(other_id) && matched_on.intersect?(CONTACT_FIELDS)
     end
 
     # Two entrants who may be one runner are listed once, under the first of them.

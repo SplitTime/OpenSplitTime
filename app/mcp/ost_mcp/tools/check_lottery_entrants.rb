@@ -20,7 +20,10 @@ module OstMcp
         year apart, a different gender, first names with nothing in common, not even a nickname, or efforts in the
         same event). Those found by a birthdate and first initial alone are left out when the gender differs, or
         when the surnames have nothing in common and an email or phone differs, since the organization's thousands
-        of runners make such a match likely by chance. It checks the entrants linked to a person in
+        of runners make such a match likely by chance. People with efforts in the same event as the entrant, often
+        a household sharing a phone or email, are left out whatever they share, as the weekly scan and a merge treat
+        them as different people, unless both are entrants sharing an email or phone, which could be someone who
+        applied twice. It checks the entrants linked to a person in
         name order, limit of them from offset, and answers with those that have something to look at, most urgent
         first within the page: another entrant who may be the same runner (two entries), then matches on an email,
         phone or birthdate (matched_on), then names alone. Many pages have few findings or none: keep calling with

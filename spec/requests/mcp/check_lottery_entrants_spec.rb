@@ -80,11 +80,55 @@ RSpec.describe "MCP check_lottery_entrants tool" do
   end
 
   it "keeps a match by surname and first initial when nothing says they are different people" do
-    alfreda.update_columns(first_name: "Rae", last_name: "Eichmann")
+    alfreda.update_columns(first_name: "Rachel", last_name: "Eichmann")
 
     call_tool(lottery: lottery.id.to_s)
 
     expect(match_in(finding_for(rachelle), alfreda)).to include("matched_on" => [], "conflicts" => [])
+  end
+
+  it "leaves out a match by surname and first initial when the first names are unrelated" do
+    alfreda.update_columns(first_name: "Rosa", last_name: "Eichmann")
+
+    call_tool(lottery: lottery.id.to_s)
+
+    expect(finding_for(rachelle).then { |finding| finding && match_in(finding, alfreda) }).to be_nil
+  end
+
+  context "when another person shares only a birthdate and first initial" do
+    before do
+      rachelle.update_columns(birthdate: "1985-03-14")
+      alfreda.update_columns(first_name: "Rosa", birthdate: "1985-03-14", email: "rosa.c@peakpost.org")
+    end
+
+    def alfreda_match
+      finding_for(rachelle).then { |finding| finding && match_in(finding, alfreda) }
+    end
+
+    it "leaves them out when the surnames have nothing in common and an email differs" do
+      call_tool(lottery: lottery.id.to_s)
+
+      expect(alfreda_match).to be_nil
+    end
+
+    it "keeps them when the surnames share a word" do
+      alfreda.update_columns(last_name: "Cruickshank-Eichmann")
+      call_tool(lottery: lottery.id.to_s)
+
+      expect(alfreda_match).to include("matched_on" => ["birthdate"])
+    end
+
+    it "leaves them out when the gender differs, whatever the surnames" do
+      other_gender = rachelle.male? ? :female : :male
+      lottery_entrants(:lottery_entrant_0001).update_columns(gender: Person.genders.fetch(rachelle.gender))
+      alfreda.update_columns(last_name: "Cruickshank-Eichmann", gender: other_gender)
+      [alfreda.historical_facts, alfreda.efforts, alfreda.lottery_entrants].each do |records|
+        records.update_all(gender: Person.genders.fetch(other_gender.to_s))
+      end
+      call_tool(lottery: lottery.id.to_s)
+
+      expect(alfreda_match).to be_nil
+    end
   end
 
   it "leaves out a match by name alone when the evidence says they are different people" do

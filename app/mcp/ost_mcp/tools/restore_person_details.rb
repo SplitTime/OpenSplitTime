@@ -139,7 +139,7 @@ module OstMcp
           removed.select! { |_, keys| keys.any? }
           return [] if removed.empty?
 
-          person.lottery_entrants.includes(division: :lottery).order(:id).filter_map do |entrant|
+          person.lottery_entrants.includes(:division, :lottery).order(:id).filter_map do |entrant|
             entry_fields = removed.select { |field, keys| keys.include?(key(field, entrant[field])) }.keys
             [entrant, entry_fields] if entry_fields.any?
           end

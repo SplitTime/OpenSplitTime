@@ -178,8 +178,8 @@ RSpec.describe "MCP person and effort history tools", :versioning do
         call_tool("restore_person_details", **arguments, dry_run: false)
 
         expect(content["lottery_entries"]).to eq(
-          [{ "lottery_name" => entrant.division.lottery.name, "division_name" => "Veterans",
-             "lottery_date" => entrant.division.lottery.scheduled_start_date.iso8601, "withdrawn" => false,
+          [{ "lottery_name" => entrant.lottery.name, "division_name" => "Veterans",
+             "lottery_date" => entrant.lottery.scheduled_start_date.iso8601, "withdrawn" => false,
              "fields" => %w[phone birthdate], "cleared" => false }]
         )
         expect(entrant.reload.phone).to eq("7204182296")

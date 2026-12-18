@@ -9,7 +9,10 @@ module DuplicatePeople
   # held by more people than a race director's contact is skipped), a birthdate and first initial, or the last word of
   # the surname and first initial, which joins "Mary Deane" Davis and Mary "Deane Davis". A person found by name alone
   # is left out when the evidence says they are someone else: a different birthdate, ages more than a year apart, a
-  # different gender or efforts in the same event. Like the evidence, it never discloses an email, phone or birthdate.
+  # different gender, unrelated first names (FirstNames) or efforts in the same event. One found by a birthdate and
+  # first initial alone is left out when the gender differs, or the surnames have nothing in common and an email or
+  # phone differs: thousands of runners make such a match likely by chance. Like the evidence, it never discloses an
+  # email, phone or birthdate.
   class LotteryCheck
     MAX_AGE_GAP_DAYS = 365
     MATCHING_RELATIONS = { email: %w[same same_after_normalizing], phone: %w[same], birthdate: %w[same] }.freeze
@@ -104,6 +107,7 @@ module DuplicatePeople
                                      .keys
       conflicts = conflicts(evidence, person_id, other_id)
       return if matched_on.empty? && conflicts.any?
+      return if matched_on == [:birthdate] && chance_birthdate?(evidence, conflicts, person_id, other_id)
 
       effort_ids = records_by_holder.fetch(other_id, []).select { |record| record.type == :effort }.map(&:id)
       Match.new(person_id: other_id, entrant: entrant_by_person_id[other_id], matched_on:, conflicts:, evidence:,
@@ -122,8 +126,34 @@ module DuplicatePeople
         conflicts << "age"
       end
       conflicts << "gender" if evidence.dig(:gender, :relation) == "different"
+      conflicts << "first_name" unless FirstNames.related?(first_name(person_id), first_name(other_id))
       conflicts << "same_event" if event_ids(person_id).intersect?(event_ids(other_id))
       conflicts
+    end
+
+    # A birthdate and first initial are shared by chance among an organization's thousands of runners, so a match on
+    # nothing else is dropped when the gender differs, or when the surnames have nothing in common and an email or
+    # phone differs, unless either person's records give the other's surname, as after a name change.
+    def chance_birthdate?(evidence, conflicts, person_id, other_id)
+      return true if conflicts.include?("gender")
+
+      surname_linked = %i[person_a person_b].any? { |side| evidence.dig(:surname, side, :other_surname) }
+      contact_differs = CONTACT_FIELDS.any? { |field| evidence.dig(field, :relation) == "different" }
+      !surname_linked && contact_differs && !surnames_related?(last_name(person_id), last_name(other_id))
+    end
+
+    def surnames_related?(last_a, last_b)
+      words_a = FirstNames.words(last_a)
+      words_b = FirstNames.words(last_b)
+      words_a.empty? || words_b.empty? || words_a.intersect?(words_b)
+    end
+
+    def first_name(person_id)
+      people.fetch(person_id).first_name
+    end
+
+    def last_name(person_id)
+      people.fetch(person_id).last_name
     end
 
     def loose_record(person_id, holder)
@@ -138,9 +168,21 @@ module DuplicatePeople
          !birthdates(record_keys).intersect?(birthdates(entrant_keys))
         conflicts << "birthdate"
       end
+      conflicts << "first_name" unless FirstNames.related?(record.first_name, first_name(person_id))
       return if matched_on.empty? && conflicts.any?
+      return if matched_on == [:birthdate] && chance_loose_birthdate?(record, record_keys, entrant_keys, person_id)
 
       Loose.new(type: record.type, id: record.id, matched_on:, conflicts:)
+    end
+
+    # As chance_birthdate?, from the keys alone: such a record has no evidence of its own.
+    def chance_loose_birthdate?(record, record_keys, entrant_keys, person_id)
+      contact_differs = CONTACT_FIELDS.any? do |field|
+        theirs = record_keys.select { |key| key.first == field }
+        ours = entrant_keys.select { |key| key.first == field }
+        theirs.any? && ours.any? && !theirs.intersect?(ours)
+      end
+      contact_differs && !surnames_related?(record.last_name, last_name(person_id))
     end
 
     def birthdates(keys)

@@ -17,7 +17,10 @@ module OstMcp
         runner, found by a shared email or phone, a birthdate and first initial, or surname and first initial (the
         last word of the surname, so a compound surname split differently still matches), and leaves out those found
         by name alone whose evidence says they are someone else (conflicts: a different birthdate, ages more than a
-        year apart, a different gender or efforts in the same event). It checks the entrants linked to a person in
+        year apart, a different gender, first names with nothing in common, not even a nickname, or efforts in the
+        same event). Those found by a birthdate and first initial alone are left out when the gender differs, or
+        when the surnames have nothing in common and an email or phone differs, since the organization's thousands
+        of runners make such a match likely by chance. It checks the entrants linked to a person in
         name order, limit of them from offset, and answers with those that have something to look at, most urgent
         first within the page: another entrant who may be the same runner (two entries), then matches on an email,
         phone or birthdate (matched_on), then names alone. Many pages have few findings or none: keep calling with

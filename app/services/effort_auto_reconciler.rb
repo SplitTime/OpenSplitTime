@@ -10,7 +10,7 @@ class EffortAutoReconciler
   def initialize(parent, options = {})
     @parent = parent
     @background_channel = options[:background_channel]
-    @unreconciled_efforts = parent.unreconciled_efforts.to_a
+    @unreconciled_efforts = parent.unreconciled_efforts.includes(:event).to_a
   end
 
   def reconcile
@@ -29,40 +29,32 @@ class EffortAutoReconciler
   attr_reader :parent, :background_channel, :unreconciled_efforts
   attr_accessor :auto_matched_count, :auto_created_count
 
+  def candidates
+    @candidates ||= DuplicatePeople::ReconcileCandidates.new(unreconciled_efforts)
+  end
+
   def matched_hash
-    @matched_hash ||= exact_matches.to_h { |effort, person| [effort.id, person.id] }
+    @matched_hash ||= sure_matches.to_h { |effort, person| [effort.id, person.id] }
   end
 
   def not_matched_array
     @not_matched_array ||= not_matched_efforts.map(&:id)
   end
 
-  def exact_matches
-    @exact_matches ||= unreconciled_efforts
-                       .index_with(&:exact_matching_person).compact
+  # Linked with no review only to the one candidate the evidence is sure of.
+  def sure_matches
+    @sure_matches ||= unreconciled_efforts.index_with { |effort| candidates.sure_match(effort) }.compact
   end
 
-  def close_matches
-    @close_matches ||= unreconciled_efforts
-                       .map { |effort| [effort, effort.suggest_close_match] }
-                       .select { |_, person| person }
-                       .reject { |effort, _| exact_matched_efforts.include?(effort) }.to_h # rubocop:disable Style/HashExcept
-  end
-
-  def exact_matched_efforts
-    @exact_matched_efforts ||= exact_matches.keys
-  end
-
-  def close_matched_efforts
-    @close_matched_efforts ||= close_matches.keys
-  end
-
+  # Given a new person only when nobody could be this runner.
   def not_matched_efforts
-    @not_matched_efforts ||= unreconciled_efforts - exact_matched_efforts - close_matched_efforts
+    @not_matched_efforts ||= (unreconciled_efforts - sure_matches.keys).reject do |effort|
+      candidates.anyone_plausible?(effort)
+    end
   end
 
   def close_matched_count
-    close_matched_efforts.size
+    unreconciled_efforts.size - sure_matches.size - not_matched_efforts.size
   end
 
   def matched_report

@@ -17,33 +17,9 @@ class HistoricalFactAutoReconciler
   def reconcile
     self.starting_unreconciled_count = historical_facts.unreconciled.count
 
-    historical_facts.unreconciled.find_each(batch_size: 100) do |fact|
-      # In case a race condition in which a fact is reconciled by another process
-      next if fact.reconciled?
-
-      matching_person_id = person_id_from_effort(fact)
-      matching_person_id ||= person_id_from_related_facts(fact)
-
-      matching_person = person_from_id(matching_person_id) ||
-                        fact.definitive_matching_person_by_email ||
-                        fact.definitive_matching_person_by_phone ||
-                        fact.definitive_matching_person_by_birthdate ||
-                        fact.exact_matching_person
-
-      person = if matching_person.present?
-                 matching_person
-               elsif fact.possible_matching_people.blank?
-                 Person.new
-               end
-
-      next if person.nil?
-
-      ::Interactors::PullAttributes.perform(fact, person, PERSONAL_ATTRIBUTES)
-      ::Interactors::PullGeoAttributes.perform(fact, person)
-      ::Interactors::RefreshContactAttributes.perform(fact, person)
-
-      person.historical_facts << fact
-      person.save
+    historical_facts.unreconciled.find_in_batches(batch_size: 100) do |facts|
+      candidates = DuplicatePeople::ReconcileCandidates.new(facts)
+      facts.each { |fact| reconcile_fact(fact, candidates) }
     end
 
     self.ending_unreconciled_count = historical_facts.unreconciled.count
@@ -69,6 +45,28 @@ class HistoricalFactAutoReconciler
   attr_accessor :starting_unreconciled_count, :ending_unreconciled_count
 
   delegate :historical_facts, to: :parent, private: true
+
+  # A fact goes to the person of the organization's effort or related fact it belongs with, else to the one person
+  # the evidence is sure of, else to a new person when nobody could be this runner; otherwise it waits for review.
+  # Its details fill the person's blanks only when the person is new or the evidence is sure.
+  def reconcile_fact(fact, candidates)
+    # In case a race condition in which a fact is reconciled by another process
+    return if fact.reconciled?
+
+    linked_person = person_from_id(person_id_from_effort(fact) || person_id_from_related_facts(fact))
+    sure_person = linked_person ? nil : candidates.sure_match(fact)
+    person = linked_person || sure_person || (Person.new unless candidates.anyone_plausible?(fact))
+    return if person.nil?
+
+    if person.new_record? || sure_person
+      ::Interactors::PullAttributes.perform(fact, person, PERSONAL_ATTRIBUTES)
+      ::Interactors::PullGeoAttributes.perform(fact, person)
+      ::Interactors::RefreshContactAttributes.perform(fact, person)
+    end
+
+    person.historical_facts << fact
+    person.save
+  end
 
   # @return [Hash<Array,Struct>]
   def indexed_effort_structs

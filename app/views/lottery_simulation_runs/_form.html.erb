@@ -8,7 +8,12 @@
       <div class="row">
         <div class="mb-3 col-md-4">
           <%= f.label :how_many_simulations? %>
-          <%= f.text_field :requested_count, class: "form-control", autofocus: true %>
+          <%= f.number_field :requested_count,
+                             class: "form-control",
+                             autofocus: true,
+                             min: 1,
+                             max: LotterySimulationRun::MAXIMUM_REQUESTED_COUNT %>
+          <div class="form-text"><%= "Up to #{LotterySimulationRun::MAXIMUM_REQUESTED_COUNT}" %></div>
         </div>
       </div>
 

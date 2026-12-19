@@ -78,7 +78,25 @@ RSpec.describe LotterySimulations::Runner do
       end
     end
 
+    context "when the run is valid", :versioning do
+      before { lottery.delete_all_draws! }
+
+      it "leaves the lottery with no draws and finishes" do
+        subject.perform!
+
+        expect(lottery.draws.count).to eq(0)
+        expect(lottery.entrants.drawn.count).to eq(0)
+        expect(simulation_run.reload).to be_finished
+      end
+
+      it "writes no draw versions" do
+        expect { subject.perform! }.not_to(change { PaperTrail::Version.where(item_type: "LotteryDraw").count })
+      end
+    end
+
     context "when draws already exist" do
+      let!(:draw_count) { lottery.draws.count }
+
       before { subject.perform! }
 
       it "does not create any simulations" do
@@ -87,6 +105,95 @@ RSpec.describe LotterySimulations::Runner do
 
       it "adds a descriptive error to the simulation run" do
         expect(simulation_run.error_message).to include("Lottery draws already exist")
+      end
+
+      it "leaves the existing draws alone" do
+        expect(draw_count).to be_positive
+        expect(lottery.draws.count).to eq(draw_count)
+      end
+    end
+
+    context "when another simulation run is processing" do
+      before do
+        lottery.delete_all_draws!
+        create(:lottery_simulation_run, lottery: lottery, status: :processing)
+        subject.perform!
+      end
+
+      it "does not create any simulations" do
+        expect(simulation_run.simulations.count).to eq(0)
+      end
+
+      it "fails with a descriptive error" do
+        expect(simulation_run.reload).to be_failed
+        expect(simulation_run.error_message).to include("Another simulation run is already in progress")
+      end
+    end
+
+    context "when another simulation run is processing but has gone stale" do
+      before do
+        lottery.delete_all_draws!
+        create(:lottery_simulation_run, lottery: lottery, status: :processing, updated_at: 11.minutes.ago)
+        subject.perform!
+      end
+
+      it "runs the simulations" do
+        expect(simulation_run.simulations.count).to eq(2)
+        expect(simulation_run.reload).to be_finished
+      end
+    end
+
+    context "when the run was canceled before it started" do
+      before do
+        lottery.delete_all_draws!
+        simulation_run.canceled!
+        subject.perform!
+      end
+
+      it "does not create any simulations" do
+        expect(simulation_run.simulations.count).to eq(0)
+        expect(simulation_run.reload).to be_canceled
+      end
+    end
+
+    context "when the run is canceled partway through" do
+      before do
+        lottery.delete_all_draws!
+        allow(simulation_run.simulations).to receive(:new).and_wrap_original do |new_simulation|
+          new_simulation.call.tap do |simulation|
+            allow(simulation).to receive(:save).and_wrap_original do |save|
+              save.call.tap do
+                LotterySimulationRun.where(id: simulation_run.id)
+                                    .update_all(status: LotterySimulationRun.statuses[:canceled])
+              end
+            end
+          end
+        end
+        subject.perform!
+      end
+
+      it "stops after the current simulation and leaves no draws" do
+        expect(simulation_run.simulations.count).to eq(1)
+        expect(simulation_run.reload).to be_canceled
+        expect(lottery.draws.count).to eq(0)
+      end
+    end
+
+    context "when a simulation crashes" do
+      before do
+        lottery.delete_all_draws!
+        allow(simulation_run.simulations).to receive(:new).and_wrap_original do |new_simulation|
+          new_simulation.call.tap { |simulation| allow(simulation).to receive(:build).and_raise(StandardError, "boom") }
+        end
+      end
+
+      it "re-raises, marks the run failed, and deletes its draws" do
+        expect { subject.perform! }.to raise_error(StandardError, "boom")
+
+        expect(simulation_run.reload).to be_failed
+        expect(simulation_run.error_message).to include("StandardError: boom")
+        expect(lottery.draws.count).to eq(0)
+        expect(lottery.entrants.drawn.count).to eq(0)
       end
     end
 

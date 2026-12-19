@@ -286,7 +286,9 @@ Rails.application.routes.draw do
         member { patch :attach_completed_form }
         member { delete :remove_completed_form }
       end
-      resources :lottery_simulation_runs, only: [:index, :show, :new, :create, :destroy]
+      resources :lottery_simulation_runs, only: [:index, :show, :new, :create, :destroy] do
+        member { patch :cancel }
+      end
       resources :partners, except: [:show], module: "lotteries"
     end
 

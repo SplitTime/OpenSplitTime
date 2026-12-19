@@ -9,7 +9,8 @@ module ProgressMonitorablesHelper
       loading: "cyan",
       processing: "blue",
       finished: "green",
-      failed: "red"
+      failed: "red",
+      canceled: "gray"
     }.with_indifferent_access
 
     content_tag(:div) do

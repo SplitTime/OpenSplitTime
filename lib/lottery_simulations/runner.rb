@@ -14,20 +14,29 @@ module LotterySimulations
       @simulation_run = simulation_run
       @simulation = nil
       @errors = []
+      @claimed = false
     end
 
     # @return [Integer]
     def perform!
+      return requested_count if simulation_run.canceled_in_database?
+
       start_simulation_run
-      validate_lottery_state
-      run_simulations if errors.empty?
+      claim_lottery
+      run_simulations if claimed
       fail_and_report_errors! if errors.present?
       requested_count
+    rescue StandardError => e
+      errors << simulation_crashed_error(e)
+      fail_and_report_errors!
+      raise
+    ensure
+      delete_all_draws! if claimed
     end
 
     private
 
-    attr_reader :simulation_run, :errors
+    attr_reader :simulation_run, :errors, :claimed
     attr_accessor :simulation
 
     delegate :lottery, :requested_count, to: :simulation_run
@@ -38,20 +47,37 @@ module LotterySimulations
       simulation_run.set_context!
     end
 
-    def run_simulations
-      simulation_run.processing!
+    # The lock serializes runs starting at the same moment, so only one of them can claim the lottery's draws
+    def claim_lottery
+      lottery.with_lock do
+        validate_lottery_state
+        next if errors.present? || simulation_run.canceled_in_database?
 
-      requested_count.times do
-        simulate_lottery
-        save_simulation!
-        delete_all_draws!
+        simulation_run.processing!
+        @claimed = true
+      end
+    end
+
+    def run_simulations
+      PaperTrail.request(enabled: false) do
+        requested_count.times do
+          break if simulation_run.canceled_in_database?
+
+          simulate_lottery
+          save_simulation!
+          delete_all_draws!
+        end
       end
 
-      simulation_run.finished! if errors.empty?
+      simulation_run.finished! if errors.empty? && !simulation_run.canceled_in_database?
     end
 
     def fail_and_report_errors!
       simulation_run.update(status: :failed, error_message: errors.to_json)
+    end
+
+    def simulation_crashed_error(error)
+      { title: "Simulation run failed", detail: { messages: ["#{error.class}: #{error.message}"] } }
     end
 
     def simulate_lottery
@@ -106,6 +132,16 @@ module LotterySimulations
       errors << lottery_entrants_not_created_error unless entrants.exists?
       errors << lottery_tickets_not_generated_error unless tickets.exists?
       errors << lottery_draws_exist_error if draws.exists?
+      errors << simulation_in_progress_error if other_simulation_processing?
+    end
+
+    def other_simulation_processing?
+      lottery.simulation_runs.processing.recently_updated.where.not(id: simulation_run.id).exists?
+    end
+
+    def simulation_in_progress_error
+      { title: "Simulation already in progress",
+        detail: { messages: ["Another simulation run is already in progress for this lottery"] } }
     end
   end
 end

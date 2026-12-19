@@ -7,6 +7,9 @@ class Lottery < ApplicationRecord
 
   has_paper_trail
 
+  SIMULATION_IN_PROGRESS_MESSAGE = "A simulation is running for this lottery. Wait for it to finish or cancel it, " \
+                                   "then try again.".freeze
+
   belongs_to :organization
   has_many :divisions, class_name: "LotteryDivision", dependent: :destroy
   has_many :entrants, through: :divisions
@@ -31,6 +34,11 @@ class Lottery < ApplicationRecord
             size: { less_than: 2.megabytes, message: "must be less than 2 MB" }
 
   scope :with_policy_scope_attributes, -> { all }
+
+  # A running simulation writes and deletes real draws in this lottery, so nothing else may draw meanwhile
+  def simulation_in_progress?
+    simulation_runs.active.exists?
+  end
 
   def delete_all_draws!
     draws.delete_all

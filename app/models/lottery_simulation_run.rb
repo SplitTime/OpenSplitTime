@@ -4,29 +4,44 @@ class LotterySimulationRun < ApplicationRecord
 
   after_update :broadcast_lottery_simulation_run
 
+  MAXIMUM_REQUESTED_COUNT = 100
+  # The runner touches the run every round, so a run that has gone quiet this long is dead (e.g. its worker was killed)
+  STALE_AFTER = 10.minutes
+
   scope :most_recent_first, -> { reorder(created_at: :desc) }
+  scope :recently_updated, -> { where(updated_at: STALE_AFTER.ago..) }
+  scope :active, -> { where(status: [:waiting, :processing]).recently_updated }
 
   enum :status, {
     waiting: 0,
     processing: 1,
     finished: 2,
-    failed: 3
+    failed: 3,
+    canceled: 4
   }
 
-  validates_numericality_of :requested_count, greater_than: 0
+  validates :requested_count, numericality: { greater_than: 0, less_than_or_equal_to: MAXIMUM_REQUESTED_COUNT }
 
   delegate :divisions, :organization, to: :lottery
+
+  def cancelable?
+    waiting? || processing?
+  end
+
+  def canceled_in_database?
+    self.class.canceled.exists?(id: id)
+  end
 
   def division_percent(attr, *keys)
     keys = keys.map(&:to_s)
     numerator = division_sum(attr, *keys)
-    return 0.0 if numerator == 0
+    return 0.0 if numerator.zero?
 
     keys.pop
     child_keys = send(attr).values.first.dig(*keys).keys
     key_sets_for_denominator = child_keys.map { |child_key| keys + [child_key] }
     denominator = key_sets_for_denominator.sum { |set| division_sum(attr, *set) }
-    return 0.0 if denominator == 0
+    return 0.0 if denominator.zero?
 
     (numerator / denominator.to_f * 100).round(1)
   end
@@ -39,13 +54,13 @@ class LotterySimulationRun < ApplicationRecord
   def single_division_percent(attr, division_name, *keys)
     keys = keys.map(&:to_s)
     numerator = single_division_sum(attr, division_name, *keys)
-    return 0.0 if numerator == 0
+    return 0.0 if numerator.zero?
 
     keys.pop
     child_keys = send(attr)[division_name].dig(*keys).keys
     key_sets_for_denominator = child_keys.map { |child_key| keys + [child_key] }
     denominator = key_sets_for_denominator.sum { |set| single_division_sum(attr, division_name, *set) }
-    return 0.0 if denominator == 0
+    return 0.0 if denominator.zero?
 
     (numerator / denominator.to_f * 100).round(1)
   end
@@ -94,11 +109,20 @@ class LotterySimulationRun < ApplicationRecord
 
   def stats
     @stats ||=
-      context.map do |division_name, _|
-        male_accepted_average = simulations.map { |simulation| simulation.results.dig(division_name, "accepted", "male") }.average
-        female_accepted_average = simulations.map { |simulation| simulation.results.dig(division_name, "accepted", "female") }.average
-        male_wait_list_average = simulations.map { |simulation| simulation.results.dig(division_name, "wait_list", "male") }.average
-        female_wait_list_average = simulations.map { |simulation| simulation.results.dig(division_name, "wait_list", "female") }.average
+      context.to_h do |division_name, _|
+        male_accepted_average = simulations.map do |simulation|
+          simulation.results.dig(division_name, "accepted", "male")
+        end.average
+        female_accepted_average = simulations.map do |simulation|
+          simulation.results.dig(division_name, "accepted", "female")
+        end.average
+        male_wait_list_average = simulations.map do |simulation|
+          simulation.results.dig(division_name, "wait_list", "male")
+        end.average
+        female_wait_list_average = simulations.map do |simulation|
+          simulation.results.dig(division_name, "wait_list", "female")
+        end.average
+        wait_list_total = male_wait_list_average + female_wait_list_average
 
         [
           division_name,
@@ -116,17 +140,19 @@ class LotterySimulationRun < ApplicationRecord
               "female" => female_wait_list_average.round(1),
             },
             "wait_list_percent" => {
-              "male" => (male_wait_list_average / (male_wait_list_average + female_wait_list_average) * 100).round(1),
-              "female" => (female_wait_list_average / (male_wait_list_average + female_wait_list_average) * 100).round(1),
+              "male" => (male_wait_list_average / wait_list_total * 100).round(1),
+              "female" => (female_wait_list_average / wait_list_total * 100).round(1),
             },
           }
         ]
-      end.to_h
+      end
   end
 
   private
 
   def broadcast_lottery_simulation_run
-    broadcast_replace_to lottery, :lottery_simulation_runs, partial: "lottery_simulation_runs/lottery_simulation_run", locals: {organization: self.organization, lottery: self.lottery, lottery_simulation_run: self}
+    broadcast_replace_to lottery, :lottery_simulation_runs,
+                         partial: "lottery_simulation_runs/lottery_simulation_run",
+                         locals: { organization: organization, lottery: lottery, lottery_simulation_run: self }
   end
 end

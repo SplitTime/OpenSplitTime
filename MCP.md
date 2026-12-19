@@ -182,7 +182,7 @@ someone who set it up. Don't rely on it.
 | `search_people` | read | People whose name contains a substring (`name_contains`), optionally by gender and state |
 | `get_person` | read | One person with their efforts (with ids, ages and locations), lottery entries and historical facts |
 | `unlink_efforts` | write | Unlinks efforts from a person; flags, and optionally clears, an email, phone or birthdate only those efforts gave |
-| `list_unreconciled_efforts` | read | Unreconciled efforts by name (`name_contains`), with the likeliest people ranked by `DuplicatePeople::EffortCandidates` |
+| `list_unreconciled_efforts` | read | Unreconciled efforts by name (`name_contains`), with the likeliest people ranked and leveled by `DuplicatePeople::ReconcileCandidates` |
 | `reconcile_efforts` | write | Links unreconciled efforts to a person, or one new person, through `Interactors::AssignPeopleToEfforts` |
 | `compare_efforts` | read | Compares efforts pairwise (`DuplicatePeople::EffortComparison`, the evidence's relations) and groups those that match on a detail |
 | `get_person_history` | read | A person's PaperTrail versions with emails, phones and birthdates as `DuplicatePeople::DetailTokens`, who holds each value now, and the person moves of related efforts, historical facts and lottery entries |

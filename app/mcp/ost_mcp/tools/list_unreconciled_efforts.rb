@@ -15,14 +15,19 @@ module OstMcp
         page, including efforts unlinked with unlink_efforts. Gives the total number of matches and a page of
         efforts, newest first: each effort's id, name, gender, age and location as entered, the event's name and
         date, whether they finished (with their overall place), dropped, are still in progress or never started, how many
-        person records might be this runner (candidate_count: those the reconcile page would suggest, plus anyone
-        with the same name whatever their email or phone), and the best #{MAX_MATCHES} of them as person summaries.
-        Each has a match comparing the effort with that person record, without the values: email, phone and
-        birthdate each same, different or unknown (missing or placeholder on either side), compared as
-        get_duplicate_pair compares them; same_name, whether the full names agree ignoring case and punctuation; and
-        age_gap, the years between the person's current age and the age the effort implies today (null when either
-        is unknown). They are ranked by matches, then fewest differences, then same name, then age_gap, then most
-        efforts. A candidate with no same and an age_gap of a few years is weak; when none fits, reconcile_efforts
+        person records might be this runner (candidate_count: anyone the reconcile page's name rules allow, whatever
+        their email or phone, and anyone holding the effort's email or phone on any record), and the best
+        #{MAX_MATCHES} of them as person summaries. Each has a level and a match comparing the effort with everything
+        that person has given (person record, efforts, lottery entries, historical facts, claiming account), without
+        the values. match gives email, phone and birthdate as get_duplicate_pair names their relations (null when
+        either side has none, or only filler or a contact many people share); first_name, related or unrelated
+        (nicknames, initials and shared words count as related); same_name, whether the full names agree ignoring
+        case and punctuation; gender, same or different; and age, whether the birth dates the effort's age and the
+        person's ages and birthdates allow overlap, and how many days apart they are if not. level is sure (a same
+        email, phone or birthdate, a related first name, and nothing ruling them out), likely (a near miss such as a
+        typo or transposition instead), possible (neither), or ruled_out (a birthdate that is no near miss, or ages
+        more than a year apart). A different gender holds a candidate at possible. They are ranked by level, then
+        matches, then near misses, then same name, then age, then most efforts. When none fits, reconcile_efforts
         without a person_id makes a new person. Never an email, phone or birthdate.
       DESC
       input_schema(
@@ -67,8 +72,8 @@ module OstMcp
 
         def serialize(ids, user)
           efforts = ::Effort.where(id: ids).ranking_subquery.includes(:event).index_by(&:id)
-          candidates = ids.index_with { |id| ::DuplicatePeople::EffortCandidates.new(efforts.fetch(id)) }
-          best = candidates.transform_values { |pool| pool.best(MAX_MATCHES) }
+          candidates = ::DuplicatePeople::ReconcileCandidates.new(efforts.values)
+          best = ids.index_with { |id| candidates.best(efforts.fetch(id), MAX_MATCHES) }
           people = load_people(best.values.flatten.map { |candidate| candidate.person.id }.uniq)
 
           ids.map do |id|
@@ -78,10 +83,11 @@ module OstMcp
               name: effort.display_full_name_conditionally_obscured(user),
               gender: effort.gender,
               **::OstMcp::Serializers::EffortHistorySerializer.call(effort).except(:id),
-              candidate_count: candidates.fetch(id).count,
+              candidate_count: candidates.count(effort),
               possible_matches: best.fetch(id).map do |candidate|
                 ::OstMcp::Serializers::PersonSummarySerializer.call(people.fetch(candidate.person.id), user)
-                                                              .merge(match: candidate.comparison)
+                                                              .merge(level: candidate.level,
+                                                                     match: candidate.comparison)
               end,
             }
           end

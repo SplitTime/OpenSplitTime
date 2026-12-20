@@ -21,5 +21,15 @@ RSpec.describe DuplicatePeople::FirstNames do
       expect(described_class.related?("Jonmark", "Joseph")).to be(false)
       expect(described_class.related?("E.R.", "Justin")).to be(false)
     end
+
+    it "does not relate different names of the same length" do
+      expect(described_class.related?("Janelle", "Melissa")).to be(false)
+      expect(described_class.related?("Mark", "Anne")).to be(false)
+      expect(described_class.related?("E", "J")).to be(false)
+    end
+
+    it "relates a name to itself" do
+      expect(described_class.related?("Melissa", "melissa")).to be(true)
+    end
   end
 end

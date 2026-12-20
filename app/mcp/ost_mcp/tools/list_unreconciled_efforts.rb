@@ -82,7 +82,7 @@ module OstMcp
               id: effort.id,
               name: effort.display_full_name_conditionally_obscured(user),
               gender: effort.gender,
-              **::OstMcp::Serializers::EffortHistorySerializer.call(effort).except(:id),
+              **::OstMcp::Serializers::EffortHistorySerializer.call(effort, user).except(:id),
               candidate_count: candidates.count(effort),
               possible_matches: best.fetch(id).map do |candidate|
                 ::OstMcp::Serializers::PersonSummarySerializer.call(people.fetch(candidate.person.id), user)

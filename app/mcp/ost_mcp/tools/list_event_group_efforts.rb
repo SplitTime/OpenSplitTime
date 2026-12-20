@@ -4,7 +4,6 @@ module OstMcp
     class ListEventGroupEfforts < Tool
       DEFAULT_LIMIT = 100
       MAX_LIMIT = 500
-      CONTACT_FIELDS = %i[email phone birthdate].freeze
 
       tool_name "list_event_group_efforts"
       title "List an event group's efforts"
@@ -84,21 +83,7 @@ module OstMcp
                      .limit(limit).offset(offset).pluck(:id)
           efforts = ::Effort.where(id: ids).ranking_subquery.includes(:event).index_by(&:id)
 
-          ids.map do |id|
-            effort = efforts.fetch(id)
-            {
-              id: effort.id,
-              event_id: effort.event_id,
-              bib_number: effort.bib_number,
-              name: effort.display_full_name_conditionally_obscured(user),
-              gender: effort.gender,
-              **::OstMcp::Serializers::EffortFieldsSerializer.call(effort),
-              checked_in: effort.checked_in?,
-              person_id: effort.person_id,
-              created_on: effort.created_at.to_date.iso8601,
-              contact_given: CONTACT_FIELDS.select { |field| effort[field].present? }.map(&:to_s),
-            }
-          end
+          ids.map { |id| ::OstMcp::Serializers::EffortSerializer.call(efforts.fetch(id), user) }
         end
       end
     end

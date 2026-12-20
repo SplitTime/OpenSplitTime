@@ -57,7 +57,7 @@ module OstMcp
         facts = records[:historical_facts].fetch(person.id, []).sort_by { |fact| [-fact.year.to_i, fact.kind] }
 
         ::OstMcp::Serializers::PersonSummarySerializer.call(person, user).merge(
-          efforts: efforts.reverse.map { |effort| ::OstMcp::Serializers::EffortHistorySerializer.call(effort) },
+          efforts: efforts.reverse.map { |effort| ::OstMcp::Serializers::EffortHistorySerializer.call(effort, user) },
           lottery_entries: entries.reverse.map do |entrant|
             ::OstMcp::Serializers::LotteryEntrySerializer.call(entrant)
           end,

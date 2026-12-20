@@ -62,7 +62,7 @@ module OstMcp
             name: effort.display_full_name_conditionally_obscured(user),
             gender: effort.gender,
             person_id: effort.person_id,
-            **::OstMcp::Serializers::EffortHistorySerializer.call(effort).except(:id),
+            **::OstMcp::Serializers::EffortHistorySerializer.call(effort, user).except(:id),
             details: comparison.statuses(effort.id),
           }
         end

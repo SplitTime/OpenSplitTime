@@ -72,7 +72,7 @@ module DuplicatePeople
     end
 
     def words_related?(word_a, word_b)
-      short, long = [word_a, word_b].minmax_by(&:length)
+      short, long = [word_a, word_b].sort_by(&:length)
       return short == long[0] if short.length == 1
 
       long.start_with?(short) || NICKNAMES.fetch(word_a, Set.new).include?(word_b)

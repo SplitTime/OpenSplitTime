@@ -8,6 +8,7 @@ RSpec.describe Split, kind: :model do
   let(:persisted_course) { create(:course) }
   it_behaves_like "unit_conversions"
   it_behaves_like "locatable"
+
   it { is_expected.to strip_attribute(:base_name).collapse_spaces }
   it { is_expected.to strip_attribute(:description).collapse_spaces }
 

@@ -4,6 +4,7 @@ RSpec.describe SplitTime, kind: :model do
   include BitkeyDefinitions
 
   it_behaves_like "data_status_methods"
+
   it { is_expected.to localize_time_attribute(:absolute_time) }
   it { is_expected.to localize_time_attribute(:absolute_estimate_early) }
   it { is_expected.to localize_time_attribute(:absolute_estimate_late) }

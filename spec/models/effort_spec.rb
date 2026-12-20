@@ -6,6 +6,7 @@ RSpec.describe Effort, type: :model do
   it_behaves_like "data_status_methods"
   it_behaves_like "matchable"
   it_behaves_like "subscribable"
+
   it { is_expected.to capitalize_attribute(:first_name) }
   it { is_expected.to capitalize_attribute(:last_name) }
   it { is_expected.to capitalize_attribute(:city) }

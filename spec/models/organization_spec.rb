@@ -7,6 +7,7 @@ RSpec.describe Organization, type: :model do
   let(:owner_id) { owner.id }
   let(:name) { nil }
   it_behaves_like "auditable"
+
   it { is_expected.to strip_attribute(:name).collapse_spaces }
   it { is_expected.to strip_attribute(:description).collapse_spaces }
 

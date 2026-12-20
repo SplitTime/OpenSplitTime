@@ -12,6 +12,7 @@ module OstMcp
       Tools::GetPerson,
       Tools::UnlinkEfforts,
       Tools::ListUnreconciledEfforts,
+      Tools::ListEventGroupEfforts,
       Tools::ReconcileEfforts,
       Tools::CompareEfforts,
       Tools::GetPersonHistory,

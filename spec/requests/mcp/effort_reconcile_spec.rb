@@ -202,10 +202,12 @@ RSpec.describe "MCP person and effort reconcile tools" do
         call_tool("list_unreconciled_efforts", query: "chelle eich")
 
         effort = content["efforts"].first
-        match = effort["possible_matches"].find { |person| person["id"] == rachelle.id }["match"]
+        suggestion = effort["possible_matches"].find { |person| person["id"] == rachelle.id }
         expect(effort["candidate_count"]).to be >= 1
-        expect(match).to eq("email" => "unknown", "phone" => "unknown", "birthdate" => "same",
-                            "same_name" => true, "age_gap" => 0)
+        expect(suggestion["level"]).to eq("sure")
+        expect(suggestion["match"]).to eq("email" => nil, "phone" => nil, "birthdate" => "same",
+                                          "first_name" => "related", "same_name" => true, "gender" => "same",
+                                          "age" => { "windows_overlap" => true, "days_apart" => 0 })
         expect_no_private_values
       end
 
@@ -223,7 +225,8 @@ RSpec.describe "MCP person and effort reconcile tools" do
           effort = content["efforts"].first
           expect(effort["candidate_count"]).to eq(2)
           expect(effort["possible_matches"].pluck("id")).to eq([namesake.id, rachelle.id])
-          expect(effort["possible_matches"].pluck("match").pluck("birthdate")).to eq(%w[same different])
+          expect(effort["possible_matches"].pluck("level")).to eq(%w[sure ruled_out])
+          expect(effort["possible_matches"].first["match"]["birthdate"]).to eq("same")
         end
 
         it "suggests a person whose email differs from the effort's, which the reconcile page leaves out" do

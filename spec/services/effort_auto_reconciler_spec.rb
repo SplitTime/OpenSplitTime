@@ -100,6 +100,20 @@ RSpec.describe EffortAutoReconciler do
       end
     end
 
+    context "with an effort under a placeholder name" do
+      let!(:effort10) do
+        create(:effort, :female, event: event, person: nil, first_name: "Anonymous", last_name: "Participant")
+      end
+
+      it "neither links it nor creates a person for it, and says so" do
+        expect { subject.reconcile }.to change(Person, :count).by(4)
+
+        expect(effort10.reload.person).to be_nil
+        expect(subject.report).to include("We left 1 effort with a placeholder name")
+        expect(subject.report).to include("We found 3 people that may or may not match our database.")
+      end
+    end
+
     context "when the only namesake is ruled out by birthdate" do
       let!(:effort10) do
         create(:effort, :female, event: event, person: nil, first_name: "Odile", last_name: "Quarrington",

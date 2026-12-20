@@ -288,6 +288,16 @@ RSpec.describe "MCP person and effort reconcile tools" do
         expect(Effort.where(id: [effort_2014.id, effort_2015.id]).pluck(:person_id)).to all(eq(new_person.id))
       end
 
+      it "refuses a new person from an effort with a placeholder name" do
+        effort_2015.update_columns(first_name: "Anonymous", last_name: "Participant")
+
+        expect do
+          call_tool("reconcile_efforts", effort_ids: [effort_2015.id], dry_run: false)
+        end.not_to change(Person, :count)
+
+        expect(error_text).to include("Effort #{effort_2015.id} has a placeholder name")
+      end
+
       it "previews a new person with no id" do
         call_tool("reconcile_efforts", effort_ids: [effort_2014.id, effort_2015.id])
 

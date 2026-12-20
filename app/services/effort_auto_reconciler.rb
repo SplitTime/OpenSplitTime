@@ -10,7 +10,8 @@ class EffortAutoReconciler
   def initialize(parent, options = {})
     @parent = parent
     @background_channel = options[:background_channel]
-    @unreconciled_efforts = parent.unreconciled_efforts.includes(:event).to_a
+    efforts = parent.unreconciled_efforts.includes(:event)
+    @placeholder_efforts, @unreconciled_efforts = efforts.partition(&:placeholder_name?)
   end
 
   def reconcile
@@ -21,12 +22,12 @@ class EffortAutoReconciler
   end
 
   def report
-    [matched_report, created_report, unreconciled_report].join
+    [matched_report, created_report, unreconciled_report, placeholder_report].join
   end
 
   private
 
-  attr_reader :parent, :background_channel, :unreconciled_efforts
+  attr_reader :parent, :background_channel, :unreconciled_efforts, :placeholder_efforts
   attr_accessor :auto_matched_count, :auto_created_count
 
   def candidates
@@ -77,8 +78,18 @@ class EffortAutoReconciler
     if close_matched_count.positive?
       "We found #{pluralize(close_matched_count,
                             'person')} that may or may not match our database. Please reconcile them now. "
-    else
+    elsif placeholder_efforts.empty?
       "All efforts for #{parent.name} have been reconciled. "
+    else
+      ""
     end
+  end
+
+  def placeholder_report
+    return "" if placeholder_efforts.empty?
+
+    "We left #{pluralize(placeholder_efforts.size, 'effort')} with a placeholder name, such as " \
+      "\"Anonymous Participant\", unreconciled. Link #{placeholder_efforts.one? ? 'it' : 'them'} to a person only " \
+      "if you know who #{placeholder_efforts.one? ? 'it is' : 'they are'}. "
   end
 end

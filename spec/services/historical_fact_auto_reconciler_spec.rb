@@ -123,6 +123,16 @@ RSpec.describe HistoricalFactAutoReconciler do
       end
     end
 
+    context "with a historical fact under a placeholder name" do
+      let!(:fact_1) { create(:historical_fact, organization: parent, first_name: "Anonymous", last_name: "Participant", gender: "female", kind: :dns, year: 2018) }
+
+      it "leaves it unreconciled, creating no person" do
+        expect { subject.reconcile }.not_to change(Person, :count)
+
+        expect(fact_1.reload.person).to be_nil
+      end
+    end
+
     context "with historical facts that are ambiguous matches with one or more people" do
       let!(:fact_1) { create(:historical_fact, organization: parent, first_name: person_1.first_name, last_name: person_1.last_name, gender: person_1.gender, kind: :dns, year: 2018) }
       let!(:fact_2) { create(:historical_fact, organization: parent, first_name: person_2.first_name, last_name: person_2.last_name, gender: person_2.gender, kind: :dns, year: 2019) }

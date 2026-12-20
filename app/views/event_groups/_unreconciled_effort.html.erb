@@ -16,9 +16,13 @@
     <% end %>
   </td>
   <td>
-    <%= button_to "New person",
-                  create_people_event_group_path(effort_ids: [effort.id]),
-                  method: :post,
-                  class: "btn btn-sm btn-outline-success" %>
+    <% if effort.placeholder_name? %>
+      <span class="text-muted small">Placeholder name: link it only if you know who it is</span>
+    <% else %>
+      <%= button_to "New person",
+                    create_people_event_group_path(effort_ids: [effort.id]),
+                    method: :post,
+                    class: "btn btn-sm btn-outline-success" %>
+    <% end %>
   </td>
 </tr>

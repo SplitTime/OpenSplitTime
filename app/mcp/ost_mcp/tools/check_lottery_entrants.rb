@@ -129,7 +129,7 @@ module OstMcp
             {
               entrant: entrant_summary(finding.entrant, people.fetch(finding.entrant.person_id), user),
               matches: finding.matches.map { |match| serialize_match(match, people, efforts, facts_by_person, user) },
-              unreconciled: finding.loose_records.map { |record| serialize_loose(record, efforts, facts_by_id) },
+              unreconciled: finding.loose_records.map { |record| serialize_loose(record, efforts, facts_by_id, user) },
             }
           end
         end
@@ -160,25 +160,25 @@ module OstMcp
               surname: evidence[:surname],
             ),
             pair: match.pair && { id: match.pair.id, tier: match.pair.tier, status: match.pair.status },
-            efforts: match.effort_ids.map { |id| effort_summary(efforts.fetch(id)) },
+            efforts: match.effort_ids.map { |id| effort_summary(efforts.fetch(id), user) },
             historical_facts: facts_by_person.fetch(match.person_id, []).map { |fact| fact_summary(fact) },
           }
         end
 
-        def serialize_loose(record, efforts, facts_by_id)
+        def serialize_loose(record, efforts, facts_by_id, user)
           base = { type: record.type.to_s, id: record.id, matched_on: record.matched_on.map(&:to_s),
                    conflicts: record.conflicts }
           if record.type == :effort
             effort = efforts.fetch(record.id)
-            base.merge(name: effort.full_name, **effort_summary(effort).except(:id))
+            base.merge(name: effort.full_name, **effort_summary(effort, user).except(:id))
           else
             fact = facts_by_id.fetch(record.id)
             base.merge(name: fact.full_name, **fact_summary(fact))
           end
         end
 
-        def effort_summary(effort)
-          ::OstMcp::Serializers::EffortHistorySerializer.call(effort)
+        def effort_summary(effort, user)
+          ::OstMcp::Serializers::EffortHistorySerializer.call(effort, user)
         end
 
         def fact_summary(fact)

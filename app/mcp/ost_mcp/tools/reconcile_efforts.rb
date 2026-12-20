@@ -105,7 +105,7 @@ module OstMcp
           result = {
             dry_run:,
             person: summary(person, preview, efforts.size, user),
-            efforts: efforts.reverse.map { |effort| ::OstMcp::Serializers::EffortHistorySerializer.call(effort) },
+            efforts: efforts.reverse.map { |effort| ::OstMcp::Serializers::EffortHistorySerializer.call(effort, user) },
             changed_fields: changed_fields(preview),
             conflicts: conflicts(person, efforts),
           }

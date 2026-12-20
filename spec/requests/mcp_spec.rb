@@ -57,7 +57,7 @@ RSpec.describe "MCP endpoint" do
       expect(tools.to_h { |tool| [tool["name"], tool.dig("annotations", "readOnlyHint")] })
         .to eq("list_duplicate_pairs" => true, "get_duplicate_pair" => true, "dismiss_duplicate_pair" => false,
                "merge_people" => false, "search_people" => true, "get_person" => true, "unlink_efforts" => false,
-               "list_unreconciled_efforts" => true, "reconcile_efforts" => false,
+               "list_unreconciled_efforts" => true, "list_event_group_efforts" => true, "reconcile_efforts" => false,
                "compare_efforts" => true, "get_person_history" => true, "get_effort_history" => true,
                "get_historical_fact_history" => true, "get_lottery_entrant_history" => true,
                "get_historical_facts" => true, "check_lottery_entrants" => true,

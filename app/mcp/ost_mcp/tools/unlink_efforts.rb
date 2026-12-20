@@ -68,7 +68,7 @@ module OstMcp
             dry_run:,
             person: summary.merge(effort_count: person.effort_count - efforts.size),
             efforts: efforts.sort_by { |effort| effort.event.scheduled_start_time }.reverse
-                            .map { |effort| ::OstMcp::Serializers::EffortHistorySerializer.call(effort) },
+                            .map { |effort| ::OstMcp::Serializers::EffortHistorySerializer.call(effort, user) },
             details_only_from_unlinked: details.map(&:to_s),
             cleared_details: cleared.map(&:to_s),
           }

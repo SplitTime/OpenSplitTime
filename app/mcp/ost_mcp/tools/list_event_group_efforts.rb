@@ -86,14 +86,13 @@ module OstMcp
 
           ids.map do |id|
             effort = efforts.fetch(id)
-            history = ::OstMcp::Serializers::EffortHistorySerializer.call(effort)
             {
               id: effort.id,
               event_id: effort.event_id,
               bib_number: effort.bib_number,
               name: effort.display_full_name_conditionally_obscured(user),
               gender: effort.gender,
-              **history.slice(:age, :location, :status, :overall_place),
+              **::OstMcp::Serializers::EffortFieldsSerializer.call(effort),
               checked_in: effort.checked_in?,
               person_id: effort.person_id,
               created_on: effort.created_at.to_date.iso8601,

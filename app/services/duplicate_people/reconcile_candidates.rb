@@ -56,7 +56,8 @@ module DuplicatePeople
     # @param limit [Integer, nil] nil for all of them
     # @return [Array<Candidate>] best first
     def best(record, limit = nil)
-      ranked = pool_ids.fetch(record).map { |id| candidate(record, people.fetch(id)) }.sort_by(&:sort_key)
+      ranked = rankings[record] ||= pool_ids.fetch(record).map { |id| candidate(record, people.fetch(id)) }
+                                            .sort_by(&:sort_key)
       limit ? ranked.first(limit) : ranked
     end
 
@@ -67,9 +68,19 @@ module DuplicatePeople
       sure.one? ? sure.first.person : nil
     end
 
+    # @param record [Effort, HistoricalFact, LotteryEntrant] one of the batch
+    # @return [Boolean] whether anyone could be this runner: a candidate not ruled out
+    def anyone_plausible?(record)
+      best(record).any? { |candidate| candidate.level != "ruled_out" }
+    end
+
     private
 
     attr_reader :records
+
+    def rankings
+      @rankings ||= {}
+    end
 
     # @return [Hash{Object => Array<Integer>}] by record
     def pool_ids

@@ -20,6 +20,37 @@ RSpec.describe HistoricalFactAutoReconciler do
         expect(fact_1.reload.person_id).to eq(effort_1.person_id)
         expect(fact_2.reload.person_id).to eq(effort_2.person_id)
       end
+
+      context "when the fact gives an email the person lacks" do
+        before do
+          effort_1.person.update_columns(email: nil)
+          fact_1.update_columns(email: "vesta.b@trailmail.net")
+        end
+
+        it "links it without copying the email, since only the name ties them" do
+          subject.reconcile
+
+          expect(fact_1.reload.person_id).to eq(effort_1.person_id)
+          expect(effort_1.person.reload.email).to be_nil
+        end
+      end
+    end
+
+    context "with a fact whose birthdate matches a person who has no email" do
+      let!(:fact_1) do
+        create(:historical_fact, organization: parent, first_name: person_1.first_name, last_name: person_1.last_name,
+                                 gender: person_1.gender, birthdate: person_1.birthdate, email: "bruno.f@trailmail.net",
+                                 kind: :dns, year: 2018)
+      end
+
+      before { person_1.update_columns(email: nil) }
+
+      it "links it and fills the blank email, since the evidence is sure" do
+        subject.reconcile
+
+        expect(fact_1.reload.person).to eq(person_1)
+        expect(person_1.reload.email).to eq("bruno.f@trailmail.net")
+      end
     end
 
     context "with historical facts where a related fact is reconciled" do
@@ -48,6 +79,12 @@ RSpec.describe HistoricalFactAutoReconciler do
     end
 
     context "with historical facts that are definitive matches by name and phone number with a person" do
+      # The fixtures' 555 numbers are filler, which never makes a match.
+      before do
+        person_1.update_columns(phone: "3034180001")
+        person_2.update_columns(phone: "7204182296")
+      end
+
       let!(:fact_1) { create(:historical_fact, organization: parent, first_name: person_1.first_name, last_name: person_1.last_name, gender: person_1.gender, phone: person_1.phone, kind: :dns, year: 2018) }
       let!(:fact_2) { create(:historical_fact, organization: parent, first_name: person_2.first_name, last_name: person_2.last_name, gender: person_2.gender, phone: person_2.phone, kind: :dns, year: 2019) }
 

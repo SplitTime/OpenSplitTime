@@ -4,7 +4,7 @@ class LotterySimulationRun < ApplicationRecord
 
   after_update :broadcast_lottery_simulation_run
 
-  MAXIMUM_REQUESTED_COUNT = 100
+  MAXIMUM_REQUESTED_COUNT = 25
   # The runner touches the run every round, so a run that has gone quiet this long is dead (e.g. its worker was killed)
   STALE_AFTER = 10.minutes
 

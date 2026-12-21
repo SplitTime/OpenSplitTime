@@ -41,7 +41,7 @@ RSpec.describe "Lottery simulation runs" do
     end
 
     context "when more than the maximum is requested" do
-      subject(:make_request) { post runs_path, params: { lottery_simulation_run: { requested_count: 101 } } }
+      subject(:make_request) { post runs_path, params: { lottery_simulation_run: { requested_count: 26 } } }
 
       it "refuses to create the run" do
         expect { make_request }.not_to change(lottery.simulation_runs, :count)

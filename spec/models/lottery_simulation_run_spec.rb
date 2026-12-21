@@ -2,14 +2,14 @@ require "rails_helper"
 
 RSpec.describe LotterySimulationRun, type: :model do
   describe "validations" do
-    it "allows up to 100 simulations" do
-      expect(build(:lottery_simulation_run, requested_count: 100)).to be_valid
+    it "allows up to 25 simulations" do
+      expect(build(:lottery_simulation_run, requested_count: 25)).to be_valid
     end
 
-    it "does not allow more than 100 simulations" do
-      run = build(:lottery_simulation_run, requested_count: 101)
+    it "does not allow more than 25 simulations" do
+      run = build(:lottery_simulation_run, requested_count: 26)
       expect(run).not_to be_valid
-      expect(run.errors[:requested_count]).to include("must be less than or equal to 100")
+      expect(run.errors[:requested_count]).to include("must be less than or equal to 25")
     end
   end
 

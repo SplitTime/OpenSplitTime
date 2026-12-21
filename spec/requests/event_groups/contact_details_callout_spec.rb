@@ -52,6 +52,16 @@ RSpec.describe "EventGroups#entrants contact details callout" do
     end
   end
 
+  context "when the only unreconciled entrant has a placeholder name" do
+    before { efforts.first.update_columns(first_name: "Anonymous", last_name: "Participant") }
+
+    it "shows no warning" do
+      make_request
+
+      expect(response.body).not_to include(warning)
+    end
+  end
+
   context "when most entrants give a contact detail" do
     before do
       efforts.update_all(birthdate: "1985-04-12")

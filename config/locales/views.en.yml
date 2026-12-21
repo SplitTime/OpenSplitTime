@@ -3,7 +3,7 @@ en:
     contact_details_callout:
       main_text: "%{count} of %{total} entrants have no email, phone or birthdate"
       detail_paragraph: "Without contact information, reconciling entrants with their past results is much more difficult, and sometimes impossible."
-      reimport_paragraph: "If you have access to these details, consider deleting these entrants (Actions > Delete all entrants) and importing them again with email, phone or birthdate included."
+      reimport_paragraph: "If you have access to these details, consider deleting these entrants (Actions > Delete all entrants) and importing them again with email, phone or birthdate included. These details are never shown on public pages; only event organizers and OpenSplitTime administrators can see them."
     connections:
       index:
         callout:
@@ -71,7 +71,7 @@ en:
     new:
       callout_detail_paragraph: 'Import Jobs run in the background, allowing you to do other work while the import is ongoing. You can check the status of any of your import jobs at any time by clicking "Imports" on the top menu bar.'
       contact_details_main_text: "Important"
-      contact_details_note: "Please include each person's email, phone and birthdate when you have them. Without contact information, reconciling entrants with their past results is much more difficult, and sometimes impossible."
+      contact_details_note: "Please include each person's email, phone and birthdate when you have them. Without contact information, reconciling entrants with their past results is much more difficult, and sometimes impossible. These details are never shown on public pages; only event organizers and OpenSplitTime administrators can see them."
 
   lotteries:
     simulation_in_progress: "A simulation is running for this lottery. Wait for it to finish or cancel it, then try again."

@@ -47,7 +47,7 @@ A Historical Fact records one thing one person did, in one year, for your Organi
 - **Quantity**: an optional number, for kinds that need one, such as hours of trail work.
 - **Comments**: optional notes.
 - **External ID**: an optional identifier from another system, such as a registration order number.
-- The person's details: **First Name**, **Last Name**, and **Gender** are required. Birthdate, email, phone, and location are optional, but each one makes it easier to match the fact to the right person.
+- The person's details: **First Name**, **Last Name**, and **Gender** are required. Birthdate, email, phone, and location are optional, but each one makes it easier to match the fact to the right person. These details are never shown on public pages; only event organizers and OpenSplitTime administrators can see them (see [Profile Privacy](../../user-info/profile-privacy/)).
 
 Historical Facts belong to your Organization, not to any one Lottery, so the same facts can count toward this year's Lottery and next year's. Deleting a Lottery doesn't affect them.
 

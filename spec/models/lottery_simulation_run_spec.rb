@@ -11,6 +11,14 @@ RSpec.describe LotterySimulationRun, type: :model do
       expect(run).not_to be_valid
       expect(run.errors[:requested_count]).to include("must be less than or equal to 25")
     end
+
+    it "still allows a run requested before the cap to be updated" do
+      run = create(:lottery_simulation_run, status: :processing)
+      run.update_column(:requested_count, 100)
+
+      expect { run.canceled! }.not_to raise_error
+      expect(run.reload).to be_canceled
+    end
   end
 
   describe "#set_context!" do

@@ -30,4 +30,8 @@ class LotterySimulationRunPolicy < ApplicationPolicy
   def destroy?
     user.authorized_for_lotteries?(organization)
   end
+
+  def cancel?
+    user.authorized_for_lotteries?(organization)
+  end
 end

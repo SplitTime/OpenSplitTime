@@ -50,6 +50,19 @@ RSpec.describe Lotteries::DrawAllTicketsJob do
     end
   end
 
+  context "when a simulation is in progress for the lottery" do
+    let(:division) { LotteryDivision.find_by(name: "Elses") }
+
+    before do
+      lottery.delete_and_insert_tickets!
+      create(:lottery_simulation_run, lottery: lottery, status: :processing)
+    end
+
+    it "does not create any draws" do
+      expect { perform_enqueued_jobs { job } }.not_to(change(LotteryDraw, :count))
+    end
+  end
+
   context "when all entrants have already been drawn" do
     let(:division) { LotteryDivision.find_by(name: "Elses") }
 

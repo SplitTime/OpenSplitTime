@@ -4,6 +4,9 @@ module Lotteries
 
     def perform(division, current_user: nil)
       set_current_user(current_user: current_user)
+      if division.lottery.simulation_in_progress?
+        return broadcast_flash(division, :danger, I18n.t("lotteries.simulation_in_progress"))
+      end
 
       loop do
         break if division.full? || division.all_entrants_drawn?
@@ -24,11 +27,15 @@ module Lotteries
                   "No more eligible entrants to draw for #{division.name}."
                 end
 
+      broadcast_flash(division, :success, message)
+    end
+
+    def broadcast_flash(division, level, message)
       Turbo::StreamsChannel.broadcast_replace_to(
         division, :lottery_draws_admin,
         target: "flash",
         partial: "layouts/broadcast_flash",
-        locals: { level: :success, message: message }
+        locals: { level: level, message: message }
       )
     end
   end

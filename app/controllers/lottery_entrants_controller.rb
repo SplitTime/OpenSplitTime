@@ -25,7 +25,8 @@ class LotteryEntrantsController < ApplicationController
     @lottery_entrant = LotteryEntrant.new(permitted_params)
 
     if @lottery_entrant.save
-      redirect_to setup_organization_lottery_path(@lottery_entrant.organization, @lottery_entrant.lottery, entrant_id: @lottery_entrant.id)
+      redirect_to setup_organization_lottery_path(@lottery_entrant.organization, @lottery_entrant.lottery,
+                                                  entrant_id: @lottery_entrant.id)
     else
       render "new", status: :unprocessable_content
     end
@@ -63,6 +64,11 @@ class LotteryEntrantsController < ApplicationController
 
   # GET /organizations/:organization_id/lotteries/:lottery_id/lottery_entrants/:id/draw
   def draw
+    if @lottery.simulation_in_progress?
+      flash[:danger] = t("lotteries.simulation_in_progress")
+      return redirect_back_or_to draw_tickets_organization_lottery_path(@organization, @lottery)
+    end
+
     lottery_draw = @lottery_entrant.draw_ticket!
 
     if lottery_draw.present?

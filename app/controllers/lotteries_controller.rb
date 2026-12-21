@@ -6,6 +6,8 @@ class LotteriesController < ApplicationController
   before_action :set_organization
   before_action :authorize_organization, except: [:index, :show, :download_service_form]
   before_action :set_lottery, except: [:index, :new, :create]
+  before_action :refuse_during_simulation, only: [:draw, :draw_all, :delete_draws, :delete_entrants, :delete_tickets,
+                                                  :generate_entrants, :generate_tickets, :sync_calculations]
   after_action :verify_authorized, except: [:index, :show, :download_service_form]
 
   # GET /organizations/:organization_id/lotteries
@@ -285,6 +287,13 @@ class LotteriesController < ApplicationController
 
   def set_lottery
     @lottery = policy_scope(@organization.lotteries).friendly.find(params[:id])
+  end
+
+  def refuse_during_simulation
+    return unless @lottery.simulation_in_progress?
+
+    flash[:danger] = t("lotteries.simulation_in_progress")
+    redirect_back_or_to setup_organization_lottery_path(@organization, @lottery)
   end
 
   def set_organization

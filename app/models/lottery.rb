@@ -32,6 +32,11 @@ class Lottery < ApplicationRecord
 
   scope :with_policy_scope_attributes, -> { all }
 
+  # A running simulation writes and deletes real draws in this lottery, so nothing else may draw meanwhile
+  def simulation_in_progress?
+    simulation_runs.active.exists?
+  end
+
   def delete_all_draws!
     draws.delete_all
     entrants.update_all(drawn_at: nil)

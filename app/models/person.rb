@@ -30,6 +30,7 @@ class Person < ApplicationRecord
     from(select(SQL[:age_and_effort_count]).left_joins(efforts: :event).group("people.id"), :people)
   }
   scope :standard_includes, -> { includes(efforts: :person).with_age_and_effort_count }
+  scope :age_matches, ->(age, threshold = 2) { merge(PersonAgeQuery.matching(age, threshold)) }
   scope :with_historical_fact_and_lottery_entrant_counts, lambda {
     counts = [HistoricalFact, LotteryEntrant].map do |model|
       model.where(model.arel_table[:person_id].eq(arel_table[:id]))
@@ -63,26 +64,6 @@ class Person < ApplicationRecord
     return none unless param && param.size > 2
 
     search_names_and_locations(param)
-  end
-
-  # People whose age, as current_age_non_obscured gives it, is within threshold - 1 years of age_param: from the
-  # birthdate, else from their efforts. A hidden age still counts, as it is only compared here, never shown.
-  def self.age_matches(age_param, threshold = 2)
-    return none unless age_param
-
-    youngest = age_param - threshold + 1
-    oldest = age_param + threshold - 1
-    where(birthdate: birthdates_for_ages(youngest, oldest))
-      .or(where(birthdate: nil).where(Effort.giving_person_ages(youngest, oldest).arel.exists))
-  end
-
-  # The birthdates current_age_from_birthdate makes youngest through oldest today
-  def self.birthdates_for_ages(youngest, oldest)
-    now = Time.current
-    too_old = now - ((oldest + 1) * 1.year.to_i)
-    earliest = too_old.to_date
-    earliest += 1 unless earliest.in_time_zone > too_old
-    earliest..(now - (youngest * 1.year.to_i)).to_date
   end
 
   def self.columns_to_pull_from_model

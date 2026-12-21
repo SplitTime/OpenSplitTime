@@ -3,7 +3,6 @@ class Effort < ApplicationRecord
 
   # See app/concerns/data_status_methods for related scopes and methods
   VALID_STATUSES = [nil, data_statuses[:good]].freeze
-  AGE_YEAR_SECONDS = 365.25 * 24 * 60 * 60
 
   include UrlAccessible
   include Matchable
@@ -112,19 +111,6 @@ class Effort < ApplicationRecord
   def self.search(param)
     parser = SearchStringParser.new(param)
     names_locations_default_all(parser.word_component).bib_number_among(parser.number_component)
-  end
-
-  # For the person of the enclosing query, whether their efforts make them youngest through oldest, as
-  # Person::SQL[:age_and_effort_count] averages them. Each effort's start less its age estimates a birth time, so
-  # the bounds are worked out here and the database only averages and compares.
-  def self.giving_person_ages(youngest, oldest)
-    today = Time.current.to_date.in_time_zone.to_f / AGE_YEAR_SECONDS
-    start_years = Arel::Nodes::Division.new(Arel::Nodes::Extract.new(Event.arel_table[:scheduled_start_time], :epoch),
-                                            Arel::Nodes.build_quoted(AGE_YEAR_SECONDS))
-    birth = Arel::Nodes::Avg.new([Arel::Nodes::Subtraction.new(start_years, arel_table[:age])])
-    joins(:event).where(arel_table[:person_id].eq(Person.arel_table[:id])).group(:person_id)
-                 .having(birth.gt(today - oldest - 0.5).and(birth.lteq(today - youngest + 0.5)))
-                 .select(:person_id)
   end
 
   # update_all skips PaperTrail, so versions are written directly to keep an audit trail

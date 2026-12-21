@@ -15,11 +15,11 @@ RSpec.describe "EventGroups#entrants contact details callout" do
   context "when most entrants have no email, phone or birthdate" do
     before { efforts.update_all(email: nil, phone: "", birthdate: nil) }
 
-    it "warns that returning runners can't be matched automatically" do
+    it "warns that returning runners will wait for confirmation" do
       make_request
 
       expect(response.body).to include("#{efforts.count} of #{efforts.count} entrants have no email, phone or birthdate")
-      expect(response.body).to include("returning runners can&#39;t be matched automatically")
+      expect(response.body).to include("leaves returning runners for you to confirm on the Reconcile page")
     end
   end
 

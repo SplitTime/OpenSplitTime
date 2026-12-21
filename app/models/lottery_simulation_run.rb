@@ -20,7 +20,9 @@ class LotterySimulationRun < ApplicationRecord
     canceled: 4
   }
 
-  validates :requested_count, numericality: { greater_than: 0, less_than_or_equal_to: MAXIMUM_REQUESTED_COUNT }
+  validates :requested_count, numericality: { greater_than: 0 }
+  # Only on create, so runs requested before the cap can still be canceled and finished
+  validates :requested_count, numericality: { less_than_or_equal_to: MAXIMUM_REQUESTED_COUNT }, on: :create
 
   delegate :divisions, :organization, to: :lottery
 

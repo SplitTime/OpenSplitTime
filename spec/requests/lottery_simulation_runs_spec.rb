@@ -65,6 +65,21 @@ RSpec.describe "Lottery simulation runs" do
       end
     end
 
+    context "when the run asked for more simulations than are now allowed" do
+      let(:run) do
+        create(:lottery_simulation_run, lottery: lottery, status: :processing).tap do |run|
+          run.update_column(:requested_count, 100)
+        end
+      end
+
+      it "cancels the run" do
+        make_request
+
+        expect(run.reload).to be_canceled
+        expect(flash[:success]).to eq("Simulation run canceled.")
+      end
+    end
+
     context "when the run is finished" do
       let(:run) { create(:lottery_simulation_run, lottery: lottery, status: :finished) }
 

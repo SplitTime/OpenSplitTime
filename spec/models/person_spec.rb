@@ -157,6 +157,15 @@ RSpec.describe Person, type: :model do
     it "finds nobody for no age" do
       expect(described_class.age_matches(nil)).to be_empty
     end
+
+    it "agrees with each person's current age for every age" do
+      people = described_class.with_age_and_effort_count.to_a
+
+      (10..80).each do |age|
+        expected = people.select { |p| p.current_age_non_obscured && (p.current_age_non_obscured - age).abs < 2 }
+        expect(described_class.age_matches(age).ids).to match_array(expected.map(&:id)), "for age #{age}"
+      end
+    end
   end
 
   describe "#current_age" do

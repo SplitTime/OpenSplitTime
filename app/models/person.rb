@@ -44,17 +44,7 @@ class Person < ApplicationRecord
     age_and_effort_count: "people.*, COUNT(efforts.id) as effort_count, " \
                           "ROUND(AVG((extract(epoch from(current_date - events.scheduled_start_time))" \
                           "/60/60/24/365.25) + efforts.age)) " \
-                          "as current_age_from_efforts",
-    # current_age_non_obscured: from the birthdate, else the average of the efforts' ages carried to today
-    current_age: <<~SQL.squish,
-      COALESCE(
-        FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - people.birthdate::timestamptz)) / #{1.year.to_i}),
-        (SELECT ROUND(AVG((EXTRACT(EPOCH FROM (CURRENT_DATE - events.scheduled_start_time)) / 60 / 60 / 24 / 365.25)
-                          + efforts.age))
-         FROM efforts INNER JOIN events ON events.id = efforts.event_id
-         WHERE efforts.person_id = people.id)
-      )
-    SQL
+                          "as current_age_from_efforts"
   }.freeze
 
   validates :first_name, :last_name, :gender, presence: true
@@ -75,12 +65,24 @@ class Person < ApplicationRecord
     search_names_and_locations(param)
   end
 
-  # People whose age, as current_age_non_obscured gives it, is within threshold - 1 years of age_param. A hidden
-  # age still counts, as it is only compared here, never shown.
+  # People whose age, as current_age_non_obscured gives it, is within threshold - 1 years of age_param: from the
+  # birthdate, else from their efforts. A hidden age still counts, as it is only compared here, never shown.
   def self.age_matches(age_param, threshold = 2)
     return none unless age_param
 
-    where("ABS(#{SQL[:current_age]} - ?) < ?", age_param, threshold)
+    youngest = age_param - threshold + 1
+    oldest = age_param + threshold - 1
+    where(birthdate: birthdates_for_ages(youngest, oldest))
+      .or(where(birthdate: nil).where(Effort.giving_person_ages(youngest, oldest).arel.exists))
+  end
+
+  # The birthdates current_age_from_birthdate makes youngest through oldest today
+  def self.birthdates_for_ages(youngest, oldest)
+    now = Time.current
+    too_old = now - ((oldest + 1) * 1.year.to_i)
+    earliest = too_old.to_date
+    earliest += 1 unless earliest.in_time_zone > too_old
+    earliest..(now - (youngest * 1.year.to_i)).to_date
   end
 
   def self.columns_to_pull_from_model

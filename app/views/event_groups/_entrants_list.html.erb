@@ -43,8 +43,8 @@
   </aside>
 
   <article class="ost-article container">
-    <%= render "unreconciled_callout", presenter: presenter %>
     <%= render "contact_details_callout", presenter: presenter %>
+    <%= render "unreconciled_callout", presenter: presenter %>
     <%= render "entrants_callout", presenter: presenter %>
 
     <% if presenter.filtered_efforts.exists? || !presenter.event_group_efforts.exists? %>

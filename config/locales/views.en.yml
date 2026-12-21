@@ -2,7 +2,7 @@ en:
   event_groups:
     contact_details_callout:
       main_text: "%{count} of %{total} entrants have no email, phone or birthdate"
-      detail_paragraph: "OpenSplitTime uses these details to recognize returning runners. Without them, Auto Reconcile still creates records for first-time runners, but it leaves returning runners for you to confirm on the Reconcile page. If your registration has these details, include them when you import entrants."
+      detail_paragraph: "Without contact information, reconciling entrants with their past results is much more difficult, and sometimes impossible. If your registration has these details, include them when you import entrants."
     connections:
       index:
         callout:
@@ -70,7 +70,7 @@ en:
     new:
       callout_detail_paragraph: 'Import Jobs run in the background, allowing you to do other work while the import is ongoing. You can check the status of any of your import jobs at any time by clicking "Imports" on the top menu bar.'
       contact_details_main_text: "Important"
-      contact_details_note: "Please include each person's email, phone and birthdate when you have them. OpenSplitTime uses them to recognize returning runners; without them, Auto Reconcile leaves returning runners for you to confirm on the Reconcile page."
+      contact_details_note: "Please include each person's email, phone and birthdate when you have them. Without contact information, reconciling entrants with their past results is much more difficult, and sometimes impossible."
 
   lotteries:
     simulation_in_progress: "A simulation is running for this lottery. Wait for it to finish or cancel it, then try again."

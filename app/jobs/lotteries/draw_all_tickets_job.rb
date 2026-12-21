@@ -5,8 +5,7 @@ module Lotteries
     def perform(division, current_user: nil)
       set_current_user(current_user: current_user)
       if division.lottery.simulation_in_progress?
-        return broadcast_flash(division, :danger,
-                               Lottery::SIMULATION_IN_PROGRESS_MESSAGE)
+        return broadcast_flash(division, :danger, I18n.t("lotteries.simulation_in_progress"))
       end
 
       loop do

@@ -292,7 +292,7 @@ class LotteriesController < ApplicationController
   def refuse_during_simulation
     return unless @lottery.simulation_in_progress?
 
-    flash[:danger] = Lottery::SIMULATION_IN_PROGRESS_MESSAGE
+    flash[:danger] = t("lotteries.simulation_in_progress")
     redirect_back_or_to setup_organization_lottery_path(@organization, @lottery)
   end
 

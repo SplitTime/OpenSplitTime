@@ -7,9 +7,6 @@ class Lottery < ApplicationRecord
 
   has_paper_trail
 
-  SIMULATION_IN_PROGRESS_MESSAGE = "A simulation is running for this lottery. Wait for it to finish or cancel it, " \
-                                   "then try again.".freeze
-
   belongs_to :organization
   has_many :divisions, class_name: "LotteryDivision", dependent: :destroy
   has_many :entrants, through: :divisions

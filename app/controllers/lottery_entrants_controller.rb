@@ -65,7 +65,7 @@ class LotteryEntrantsController < ApplicationController
   # GET /organizations/:organization_id/lotteries/:lottery_id/lottery_entrants/:id/draw
   def draw
     if @lottery.simulation_in_progress?
-      flash[:danger] = Lottery::SIMULATION_IN_PROGRESS_MESSAGE
+      flash[:danger] = t("lotteries.simulation_in_progress")
       return redirect_back_or_to draw_tickets_organization_lottery_path(@organization, @lottery)
     end
 

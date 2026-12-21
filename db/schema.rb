@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_052823) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_063720) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -679,6 +679,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_052823) do
     t.integer "user_id"
     t.boolean "hide_age", default: false, null: false
     t.boolean "obscure_name", default: false, null: false
+    t.index "regexp_replace(((first_name)::text || (last_name)::text), '[^a-zA-Z0-9]+'::text, ''::text, 'g'::text) gin_trgm_ops", name: "index_people_on_normalized_full_name_trigram", using: :gin
+    t.index ["first_name"], name: "index_people_on_first_name_trigram", opclass: :gin_trgm_ops, using: :gin
+    t.index ["last_name"], name: "index_people_on_last_name_trigram", opclass: :gin_trgm_ops, using: :gin
     t.index ["slug"], name: "index_people_on_slug", unique: true
     t.index ["user_id"], name: "index_people_on_user_id", unique: true
   end

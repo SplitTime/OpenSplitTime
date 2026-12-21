@@ -2,7 +2,8 @@ en:
   event_groups:
     contact_details_callout:
       main_text: "%{count} of %{total} entrants have no email, phone or birthdate"
-      detail_paragraph: "Without contact information, reconciling entrants with their past results is much more difficult, and sometimes impossible. If your registration has these details, include them when you import entrants."
+      detail_paragraph: "Without contact information, reconciling entrants with their past results is much more difficult, and sometimes impossible."
+      reimport_paragraph: "If your registration has these details, consider deleting these entrants (Actions > Delete all entrants) and importing them again with email, phone or birthdate included."
     connections:
       index:
         callout:

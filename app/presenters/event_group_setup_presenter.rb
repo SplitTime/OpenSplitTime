@@ -62,9 +62,16 @@ class EventGroupSetupPresenter < BasePresenter
       event_group.efforts.where(email: [nil, ""], phone: [nil, ""], birthdate: nil).count
   end
 
-  def mostly_without_contact?
+  # Warns only while there is reconciling left to do
+  def show_contact_details_callout?
     event_group_efforts_count.positive? &&
-      efforts_without_contact_count >= event_group_efforts_count * MOSTLY_WITHOUT_CONTACT_SHARE
+      efforts_without_contact_count >= event_group_efforts_count * MOSTLY_WITHOUT_CONTACT_SHARE &&
+      unreconciled_efforts.exists?
+  end
+
+  # Deleting entrants also deletes their times, so re-importing is suggested only before any are recorded
+  def suggest_reimport?
+    !event_group.split_times.exists?
   end
 
   def filtered_efforts

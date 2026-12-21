@@ -28,7 +28,7 @@ The template's columns are **First Name**, **Last Name**, **Gender**, **Birthdat
 - **Number of Tickets** is the number of chances this entrant gets in the drawing. Use `1` if everyone gets the same chance.
 - **Pre-selected** is `true` for an entrant who is guaranteed a place. Leave it blank otherwise. See [Pre-selected Entrants](#pre-selected-entrants).
 - **Email** matters more than it looks. It's how accepted and waitlisted entrants find their [service forms](../after-the-draw/#service-forms): they sign in to OpenSplitTime with the email address they gave you.
-- **Birthdate**, **Email** and **Phone** also help OpenSplitTime match entrants with their past results. These details are never shown on public pages; only event organizers and OpenSplitTime administrators can see them (see [Profile Privacy](../../user-info/profile-privacy/)).
+- **Birthdate**, **Email** and **Phone** also help OpenSplitTime match entrants with their past results. These details are never shown on public pages; only you, your organization's trusted stewards, and OpenSplitTime administrators can see them (see [Profile Privacy](../../user-info/profile-privacy/)).
 - **External ID** is optional. Use it for an identifier from your registration service, such as an UltraSignup order ID. It is included in the [UltraSignup exports](../after-the-draw/#exporting-results).
 
 An entrant can be entered in a Lottery only once. A second row with the same first name, last name, and birthdate is rejected.

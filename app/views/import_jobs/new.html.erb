@@ -25,7 +25,10 @@
                icon_name: "info-circle",
                icon_color: "info",
                callout_color: "info",
-               detail_paragraphs: [t(".callout_detail_paragraph")]
+               detail_paragraphs: [
+                 t(".callout_detail_paragraph"),
+                 (t(".contact_details_note") if Etl::CsvTemplates.contact_details?(@import_job.format)),
+               ].compact
              } %>
 
   <div class="card my-3">
@@ -36,9 +39,6 @@
       <div class="col-12 col-md-8">
         <div><span class="fw-bold">Importing into: </span><span><%= "#{@import_job.parent_type.titleize} #{@import_job.parent_name}" %></span></div>
         <div><span class="fw-bold">Using format: </span><span class="font-monospace"><%= @import_job.format %></span></div>
-        <% if Etl::CsvTemplates.contact_details?(@import_job.format) %>
-          <p class="mt-2 mb-0 text-body-secondary" id="contact_details_note"><%= t(".contact_details_note") %></p>
-        <% end %>
       </div>
 
       <% if Etl::CsvTemplates::FIXED_HEADERS_BY_FORMAT.key?(@import_job.format) %>

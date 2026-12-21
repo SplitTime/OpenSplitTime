@@ -47,7 +47,7 @@ A Historical Fact records one thing one person did, in one year, for your Organi
 - **Quantity**: an optional number, for kinds that need one, such as hours of trail work.
 - **Comments**: optional notes.
 - **External ID**: an optional identifier from another system, such as a registration order number.
-- The person's details: **First Name**, **Last Name**, and **Gender** are required. Birthdate, email, phone, and location are optional, but each one makes it easier to match the fact to the right person.
+- The person's details: **First Name**, **Last Name**, and **Gender** are required. Birthdate, email, phone, and location are optional, but each one makes it easier to match the fact to the right person. These details are never shown on public pages; only you, your organization's trusted stewards, and OpenSplitTime administrators can see them (see [Profile Privacy](../../user-info/profile-privacy/)).
 
 Historical Facts belong to your Organization, not to any one Lottery, so the same facts can count toward this year's Lottery and next year's. Deleting a Lottery doesn't affect them.
 
@@ -107,10 +107,10 @@ A fact counts toward a person's tickets only once it is **reconciled**, that is,
 
 Start with **Auto reconcile** on the Historical facts page. It runs in the background and handles the clear cases:
 
-- A fact that matches a person on email, phone, or birthdate, or matches a person exactly, is linked to that person.
+- A fact that shares an email, phone, or birthdate with exactly one person whose first name fits, and nothing about them rules the match out, is linked to that person. A name and age alone are not enough; those facts wait for your review.
 - A race result fact that matches an effort in one of your Events, by name, year, and outcome, is linked to the person who made that effort.
 - A fact whose person details match another fact that is already reconciled is linked to the same person.
-- A fact with no possible match at all gets a new person.
+- A fact with no possible match at all gets a new person, unless its name is a placeholder such as "Anonymous Participant", which is left unreconciled.
 
 When it's done, a message tells you how many facts were reconciled and how many still need review.
 

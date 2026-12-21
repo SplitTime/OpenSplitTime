@@ -65,6 +65,7 @@ RSpec.describe "Import entrants from the event group setup view", :js, type: :sy
   end
 
   def validate_import_job_created
+    expect(page).to have_css(".callout-warning", text: "include each person's email, phone and birthdate")
     expect(page).to have_button("Import", disabled: true)
     upload_to_dropzone("test_efforts_utf_8.csv")
     expect do

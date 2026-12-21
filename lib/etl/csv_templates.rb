@@ -54,6 +54,11 @@ module Etl
       new(format, parent).headers
     end
 
+    # Whether the format's template asks for people's email, phone and birthdate
+    def self.contact_details?(format)
+      FIXED_HEADERS_BY_FORMAT.fetch(format, []).include?("Email")
+    end
+
     def initialize(format, parent)
       @format = format.to_sym
       @parent = parent

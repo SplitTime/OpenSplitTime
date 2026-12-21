@@ -2,6 +2,7 @@ class EventGroupSetupPresenter < BasePresenter
   include PagyPresenter
 
   CANDIDATE_SEPARATION_LIMIT = 7.days
+  MOSTLY_WITHOUT_CONTACT_SHARE = 0.5
 
   attr_reader :event_group
 
@@ -53,6 +54,24 @@ class EventGroupSetupPresenter < BasePresenter
 
   def event_group_efforts_count
     @event_group_efforts_count ||= event_group_efforts.count
+  end
+
+  # Entrants with no email, phone or birthdate, which auto-reconcile needs to match returning runners
+  def efforts_without_contact_count
+    @efforts_without_contact_count ||=
+      event_group.efforts.where(email: [nil, ""], phone: [nil, ""], birthdate: nil).count
+  end
+
+  # Warns only while there is reconciling left to do
+  def show_contact_details_callout?
+    event_group_efforts_count.positive? &&
+      efforts_without_contact_count >= event_group_efforts_count * MOSTLY_WITHOUT_CONTACT_SHARE &&
+      unreconciled_efforts.exists?
+  end
+
+  # Deleting entrants also deletes their times, so re-importing is suggested only before any are recorded
+  def suggest_reimport?
+    !event_group.split_times.exists?
   end
 
   def filtered_efforts

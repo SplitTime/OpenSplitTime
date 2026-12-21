@@ -1,0 +1,19 @@
+<%# locals: (presenter:) %>
+
+<div id="contact_details_callout">
+  <% if presenter.show_contact_details_callout? %>
+    <%= render partial: "shared/callout_with_link",
+               locals: {
+                 callout_color: "warning",
+                 icon_color: "warning",
+                 icon_name: "exclamation-triangle",
+                 main_text: t(".main_text",
+                              count: presenter.efforts_without_contact_count,
+                              total: presenter.event_group_efforts_count),
+                 detail_paragraphs: [
+                   t(".detail_paragraph"),
+                   (t(".reimport_paragraph") if presenter.suggest_reimport?),
+                 ].compact,
+               } %>
+  <% end %>
+</div>

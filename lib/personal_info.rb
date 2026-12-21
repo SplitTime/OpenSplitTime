@@ -66,6 +66,11 @@ module PersonalInfo
 
   alias name full_name
 
+  # Whether the name stands in for a runner, such as "Anonymous Participant", so no person should be made from it
+  def placeholder_name?
+    DuplicatePeople::Evidence::Values.placeholder_name?(first_name, last_name)
+  end
+
   def display_full_name
     obscure_name_applied? ? initials : display_full_name_non_obscured
   end

@@ -37,6 +37,17 @@ RSpec.describe "reconcile entrants from the reconcile view" do
     end
   end
 
+  scenario "Offer no new person for a placeholder name" do
+    entrant.update_columns(first_name: "Anonymous", last_name: "Participant")
+    login_as steward, scope: :user
+    visit_page
+
+    within("##{ActionView::RecordIdentifier.dom_id(entrant, :reconcile_row)}") do
+      expect(page).to have_content("Placeholder name")
+      expect(page).to have_no_button("New person")
+    end
+  end
+
   scenario "Match a person" do
     login_as steward, scope: :user
     visit_page

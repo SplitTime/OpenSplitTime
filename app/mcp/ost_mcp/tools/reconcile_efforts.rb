@@ -14,8 +14,9 @@ module OstMcp
         all of them, from the newest effort's name, gender and details. Use one call per runner. As on an event
         group's reconcile page, the person record takes each effort's details where its own are blank, and the
         email, phone and location of an effort newer than anything it already has, unless a user has claimed it.
-        Refuses an effort that is already linked to a person (unlink it first with unlink_efforts), and two efforts
-        in the same event, since one runner can't enter an event twice. With dry_run true (the default) nothing is
+        Refuses an effort that is already linked to a person (unlink it first with unlink_efforts), two efforts in
+        the same event, since one runner can't enter an event twice, and a new person from an effort with a
+        placeholder name such as "Anonymous Participant". With dry_run true (the default) nothing is
         saved: it answers with the person as they would be (id null for a new person), the efforts, and
         changed_fields, the person's fields that linking would fill or replace (first_name, last_name, gender,
         birthdate, email, phone, location), never the email, phone or birthdate values; and conflicts, each pair
@@ -85,7 +86,15 @@ module OstMcp
 
         # @return [Person, nil] nil for a new person
         def person_to_link(person_id, efforts)
-          return if person_id.nil?
+          if person_id.nil?
+            placeholder = efforts.find(&:placeholder_name?)
+            if placeholder
+              raise Refused, "Effort #{placeholder.id} has a placeholder name, so no person is made from it. Link " \
+                             "it with person_id only if you know who it is; otherwise leave it unreconciled."
+            end
+
+            return
+          end
 
           person = load_people([person_id])[person_id]
           raise Refused, "There is no person #{person_id}." unless person

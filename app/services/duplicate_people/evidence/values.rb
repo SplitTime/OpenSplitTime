@@ -8,6 +8,7 @@ module DuplicatePeople
       ].freeze
       PLACEHOLDER_EMAIL_DOMAINS = %w[example.com example.net example.org na.com noemail.com none.com test.com].freeze
       SEQUENTIAL_PHONES = %w[0123456789 1234567890 9876543210].freeze
+      PLACEHOLDER_NAME_PARTS = %w[anonymous anonymousparticipant anonymousrunner noname tba tbd unknown].freeze
       YOUNGEST_PLAUSIBLE_AGE = 5
       OLDEST_PLAUSIBLE_AGE = 100
       CITY_ABBREVIATIONS = { "ft" => "fort", "mt" => "mount", "st" => "saint" }.freeze
@@ -74,6 +75,15 @@ module DuplicatePeople
       # @return [String] lowercase letters only, as the duplicate scan compares names
       def name(raw)
         raw.to_s.downcase.gsub(/[^a-z]/, "")
+      end
+
+      # A name that stands in for a runner rather than naming one, as a registration exports someone who asked to stay
+      # anonymous: either part is a placeholder word, or neither part has a letter.
+      #
+      # @return [Boolean]
+      def placeholder_name?(first_name, last_name)
+        parts = [name(first_name), name(last_name)]
+        parts.all?(&:empty?) || parts.intersect?(PLACEHOLDER_NAME_PARTS)
       end
 
       # A place as far as a record gives it, for comparing places typed freehand: codes upcased, and a city reduced to

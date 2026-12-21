@@ -247,8 +247,14 @@ class EventGroupsController < ApplicationController
   def create_people
     authorize @event_group
 
-    response = Interactors::CreatePeopleFromEfforts.perform!(params[:effort_ids])
+    placeholders, efforts = @event_group.efforts.where(id: params[:effort_ids]).partition(&:placeholder_name?)
+    response = Interactors::CreatePeopleFromEfforts.perform!(efforts.map(&:id))
     set_flash_message(response)
+    if placeholders.any?
+      skipped = "No person was created for #{helpers.pluralize(placeholders.size, 'effort')} with a placeholder " \
+                "name, such as \"Anonymous Participant\"."
+      flash[:warning] = [flash[:warning], skipped].compact.join("\n")
+    end
     redirect_to reconcile_event_group_path(@event_group)
   end
 

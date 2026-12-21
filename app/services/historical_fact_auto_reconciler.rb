@@ -51,7 +51,7 @@ class HistoricalFactAutoReconciler
   # Its details fill the person's blanks only when the person is new or the evidence is sure.
   def reconcile_fact(fact, candidates)
     # In case a race condition in which a fact is reconciled by another process
-    return if fact.reconciled?
+    return if fact.reconciled? || fact.placeholder_name?
 
     linked_person = person_from_id(person_id_from_effort(fact) || person_id_from_related_facts(fact))
     sure_person = linked_person ? nil : candidates.sure_match(fact)

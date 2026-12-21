@@ -25,11 +25,19 @@
                icon_name: "info-circle",
                icon_color: "info",
                callout_color: "info",
-               detail_paragraphs: [
-                 t(".callout_detail_paragraph"),
-                 (t(".contact_details_note") if Etl::CsvTemplates.contact_details?(@import_job.format)),
-               ].compact
+               detail_paragraphs: [t(".callout_detail_paragraph")]
              } %>
+
+  <% if Etl::CsvTemplates.contact_details?(@import_job.format) %>
+    <%= render partial: "shared/callout_with_link",
+               locals: {
+                 icon_name: "exclamation-circle",
+                 icon_color: "warning",
+                 callout_color: "warning",
+                 main_text: t(".contact_details_main_text"),
+                 detail_paragraphs: [t(".contact_details_note")]
+               } %>
+  <% end %>
 
   <div class="card my-3">
     <div class="card-header">

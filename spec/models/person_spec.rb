@@ -111,6 +111,63 @@ RSpec.describe Person, type: :model do
     end
   end
 
+  describe ".age_matches" do
+    let(:person) { people(:carmine_adams) }
+
+    context "with a birthdate" do
+      before { person.update_columns(birthdate: Date.current - 35.years - 6.months) }
+
+      it "finds the person within a year of their age" do
+        expect(described_class.age_matches(34)).to include(person)
+        expect(described_class.age_matches(35)).to include(person)
+        expect(described_class.age_matches(36)).to include(person)
+      end
+
+      it "leaves out the person beyond a year" do
+        expect(described_class.age_matches(33)).not_to include(person)
+        expect(described_class.age_matches(37)).not_to include(person)
+      end
+
+      it "finds a person who hid their age" do
+        person.update_columns(hide_age: true)
+
+        expect(described_class.age_matches(35)).to include(person)
+      end
+    end
+
+    context "with no birthdate" do
+      let(:person) { people(:douglas_vandervort) }
+      let(:age_from_efforts) do
+        described_class.where(id: person.id).with_age_and_effort_count.first.current_age_from_efforts.round
+      end
+
+      it "goes by the age the person's efforts give" do
+        expect(described_class.age_matches(age_from_efforts)).to include(person)
+        expect(described_class.age_matches(age_from_efforts + 2)).not_to include(person)
+      end
+    end
+
+    it "leaves out a person with no birthdate and no efforts" do
+      person.update_columns(birthdate: nil)
+      person.efforts.delete_all
+
+      expect(described_class.age_matches(35)).not_to include(person)
+    end
+
+    it "finds nobody for no age" do
+      expect(described_class.age_matches(nil)).to be_empty
+    end
+
+    it "agrees with each person's current age for every age" do
+      people = described_class.with_age_and_effort_count.to_a
+
+      (10..80).each do |age|
+        expected = people.select { |p| p.current_age_non_obscured && (p.current_age_non_obscured - age).abs < 2 }
+        expect(described_class.age_matches(age).ids).to match_array(expected.map(&:id)), "for age #{age}"
+      end
+    end
+  end
+
   describe "#current_age" do
     let(:person) { build_stubbed(:person, birthdate: 40.years.ago.to_date, hide_age: hide_age) }
 

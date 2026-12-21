@@ -30,6 +30,7 @@ class Person < ApplicationRecord
     from(select(SQL[:age_and_effort_count]).left_joins(efforts: :event).group("people.id"), :people)
   }
   scope :standard_includes, -> { includes(efforts: :person).with_age_and_effort_count }
+  scope :age_matches, ->(age, threshold = 2) { merge(PersonAgeQuery.matching(age, threshold)) }
   scope :with_historical_fact_and_lottery_entrant_counts, lambda {
     counts = [HistoricalFact, LotteryEntrant].map do |model|
       model.where(model.arel_table[:person_id].eq(arel_table[:id]))
@@ -63,15 +64,6 @@ class Person < ApplicationRecord
     return none unless param && param.size > 2
 
     search_names_and_locations(param)
-  end
-
-  def self.age_matches(age_param, threshold = 2)
-    return none unless age_param
-
-    ids = with_age_and_effort_count
-          .select { |person| person.current_age && ((person.current_age - age_param).abs < threshold) }
-          .map(&:id)
-    where(id: ids)
   end
 
   def self.columns_to_pull_from_model

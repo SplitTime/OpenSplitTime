@@ -121,4 +121,17 @@ RSpec.describe Etl::CsvTemplates do
       end
     end
   end
+
+  describe ".contact_details?" do
+    it "is true for formats whose template asks for email, phone and birthdate" do
+      expect(described_class.contact_details?(:event_group_entrants)).to be(true)
+      expect(described_class.contact_details?("lottery_entrants")).to be(true)
+      expect(described_class.contact_details?(:historical_facts)).to be(true)
+    end
+
+    it "is false for other formats" do
+      expect(described_class.contact_details?(:event_course_splits)).to be(false)
+      expect(described_class.contact_details?(:jsonapi_batch)).to be(false)
+    end
+  end
 end

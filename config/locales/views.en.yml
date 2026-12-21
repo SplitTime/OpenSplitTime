@@ -1,5 +1,8 @@
 en:
   event_groups:
+    contact_details_callout:
+      main_text: "%{count} of %{total} entrants have no email, phone or birthdate"
+      detail_paragraph: "OpenSplitTime uses these details to recognize returning runners and link their results to their history. Without them, returning runners can't be matched automatically and must be reconciled by hand, and runners can't be found for progress notifications or lottery history. If your registration has these details, include them when you import entrants."
     connections:
       index:
         callout:
@@ -66,6 +69,7 @@ en:
   import_jobs:
     new:
       callout_detail_paragraph: 'Import Jobs run in the background, allowing you to do other work while the import is ongoing. You can check the status of any of your import jobs at any time by clicking "Imports" on the top menu bar.'
+      contact_details_note: "Please include each person's email, phone and birthdate when you have them. OpenSplitTime uses them to recognize returning runners and link their results to their history; without them, returning runners must be matched by hand."
 
   lotteries:
     simulation_in_progress: "A simulation is running for this lottery. Wait for it to finish or cancel it, then try again."

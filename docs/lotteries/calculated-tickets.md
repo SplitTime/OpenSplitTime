@@ -107,10 +107,10 @@ A fact counts toward a person's tickets only once it is **reconciled**, that is,
 
 Start with **Auto reconcile** on the Historical facts page. It runs in the background and handles the clear cases:
 
-- A fact that matches a person on email, phone, or birthdate, or matches a person exactly, is linked to that person.
+- A fact that shares an email, phone, or birthdate with exactly one person whose first name fits, and nothing about them rules the match out, is linked to that person. A name and age alone are not enough; those facts wait for your review.
 - A race result fact that matches an effort in one of your Events, by name, year, and outcome, is linked to the person who made that effort.
 - A fact whose person details match another fact that is already reconciled is linked to the same person.
-- A fact with no possible match at all gets a new person.
+- A fact with no possible match at all gets a new person, unless its name is a placeholder such as "Anonymous Participant", which is left unreconciled.
 
 When it's done, a message tells you how many facts were reconciled and how many still need review.
 

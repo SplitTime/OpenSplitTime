@@ -5,14 +5,13 @@ RSpec.describe "visit the edit event group page and make changes" do
   let(:owner) { users(:fourth_user) }
   let(:steward) { users(:fifth_user) }
   let(:admin) { users(:admin_user) }
+  let(:event_group) { event_groups(:sum) }
+  let(:organization) { event_group.organization }
 
   before do
     organization.update(created_by: owner.id)
     organization.stewards << steward
   end
-
-  let(:event_group) { event_groups(:sum) }
-  let(:organization) { event_group.organization }
 
   scenario "The user is a visitor" do
     visit_page
@@ -83,7 +82,7 @@ RSpec.describe "visit the edit event group page and make changes" do
   end
 
   def verify_unreconciled_content
-    expect(page).to have_content(/Showing \d+ of \d+ unreconciled efforts/)
+    expect(page).to have_content("1 unreconciled effort for SUM")
   end
 
   def visit_page

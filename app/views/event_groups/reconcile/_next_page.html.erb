@@ -1,0 +1,5 @@
+<%# locals: (presenter:) -%>
+
+<%= turbo_frame_tag "reconcile_after_#{presenter.after_id}" do %>
+  <%= render partial: "event_groups/reconcile/page", locals: { presenter: presenter } %>
+<% end %>

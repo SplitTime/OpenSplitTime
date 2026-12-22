@@ -1,0 +1,25 @@
+<%# locals: (presenter:, effort:, candidate:) -%>
+
+<% person = candidate.person %>
+<li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+  <div class="me-auto">
+    <div>
+      <%= link_to person.full_name, person_path(person), target: "_blank", rel: "noopener" %>
+      <span class="text-muted small">
+        <%= [[person.gender&.titlecase, presenter.candidate_age(person)].compact.join(", "),
+             person.flexible_geolocation,
+             pluralize(person.effort_count.to_i, "effort")].compact_blank.join(" • ") %>
+      </span>
+    </div>
+    <div class="mt-1">
+      <%= reconcile_level_badge(candidate) %>
+      <%= reconcile_evidence_chips(candidate) %>
+    </div>
+  </div>
+  <%= button_to "Same person",
+                associate_people_event_group_path(presenter.event_group),
+                method: :patch,
+                params: { ids: { effort.id => person.id } },
+                form: { data: { action: "reconcile#submit" } },
+                class: "btn btn-sm #{candidate.sure? ? 'btn-primary' : 'btn-outline-primary'}" %>
+</li>

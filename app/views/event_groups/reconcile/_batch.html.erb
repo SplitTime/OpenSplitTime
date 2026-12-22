@@ -1,0 +1,15 @@
+<%# locals: (presenter:) -%>
+
+<% batch_id = "reconcile_batch_#{presenter.after_id || 'first'}" %>
+<% count = presenter.efforts_matching_nobody.size %>
+<div id="<%= batch_id %>" class="alert alert-light border d-flex flex-wrap align-items-center gap-2">
+  <span class="me-auto">
+    <%= pluralize(count, "effort") %> below <%= count == 1 ? "matches" : "match" %> nobody already in OpenSplitTime.
+  </span>
+  <%= button_to "Create #{pluralize(count, 'new person')}",
+                create_people_event_group_path(presenter.event_group),
+                method: :post,
+                params: { effort_ids: presenter.efforts_matching_nobody.map(&:id), batch_id: batch_id },
+                data: { turbo_confirm: "Create #{pluralize(count, 'new person')}?" },
+                class: "btn btn-sm btn-outline-success" %>
+</div>

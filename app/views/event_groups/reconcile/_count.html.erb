@@ -1,0 +1,9 @@
+<%# locals: (event_group:, count:) -%>
+
+<h3 id="unreconciled_efforts_count">
+  <% if count.zero? %>
+    All entrants have been reconciled.
+  <% else %>
+    <%= pluralize(count, "unreconciled effort") %> for <%= event_group.name %>
+  <% end %>
+</h3>

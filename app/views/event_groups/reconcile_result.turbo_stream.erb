@@ -1,0 +1,21 @@
+<%# locals: (presenter:, removed_ids:, batch_id:) -%>
+
+<% removed_ids.each do |effort_id| %>
+  <%= turbo_stream.remove "reconcile_row_effort_#{effort_id}" %>
+<% end %>
+<% presenter.page_efforts.each do |effort| %>
+  <%= turbo_stream.replace dom_id(effort, :reconcile_row),
+                           partial: "event_groups/reconcile/effort",
+                           locals: { presenter: presenter,
+                                     effort: effort,
+                                     error: "This change could not be saved: see the message above." } %>
+<% end %>
+<% if batch_id.present? %>
+  <%= turbo_stream.remove batch_id %>
+<% end %>
+<%= turbo_stream.replace "unreconciled_efforts_count",
+                         partial: "event_groups/reconcile/count",
+                         locals: { event_group: presenter.event_group, count: presenter.unreconciled_count } %>
+<% if flash.any? %>
+  <%= turbo_stream.replace "flash", partial: "layouts/flash", locals: { flash: flash } %>
+<% end %>

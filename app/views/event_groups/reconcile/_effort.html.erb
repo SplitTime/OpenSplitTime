@@ -1,0 +1,58 @@
+<%# locals: (presenter:, effort:, error:) -%>
+
+<div id="<%= dom_id(effort, :reconcile_row) %>" class="card mb-3" data-reconcile-row>
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <div class="me-auto">
+      <strong><%= effort.full_name %></strong>
+      <span class="text-muted">
+        <%= [[effort.gender&.titlecase,
+              effort.age && "#{effort.age} in #{effort.event.scheduled_start_time_local.year}"].compact.join(", "),
+             effort.flexible_geolocation].compact_blank.join(" • ") %>
+      </span>
+      <% if presenter.multiple_events? %>
+        <span class="badge text-bg-light border"><%= effort.event.guaranteed_short_name %></span>
+      <% end %>
+    </div>
+    <% if effort.placeholder_name? %>
+      <span class="text-muted small">
+        Placeholder name: link it only if you know who it is
+      </span>
+    <% else %>
+      <%= button_to "New person",
+                    create_people_event_group_path(presenter.event_group),
+                    method: :post,
+                    params: { effort_ids: [effort.id] },
+                    form: { data: { action: "reconcile#submit" } },
+                    class: "btn btn-sm btn-outline-success" %>
+    <% end %>
+  </div>
+
+  <%= tag.div(error || "This change could not be saved. Please try again.",
+              class: "alert alert-danger rounded-0 mb-0 py-2",
+              hidden: error.nil?,
+              data: { reconcile_error: true }) %>
+
+  <% shown = presenter.shown_candidates(effort) %>
+  <% more = presenter.more_candidates(effort) %>
+  <ul class="list-group list-group-flush">
+    <% if shown.empty? %>
+      <li class="list-group-item text-muted">Nobody already in OpenSplitTime could be this runner.</li>
+    <% end %>
+    <% shown.each do |candidate| %>
+      <%= render partial: "event_groups/reconcile/candidate",
+                 locals: { presenter: presenter, effort: effort, candidate: candidate } %>
+    <% end %>
+  </ul>
+
+  <% if more.any? %>
+    <details>
+      <summary class="card-footer text-primary small">Show <%= more.size %> more</summary>
+      <ul class="list-group list-group-flush">
+        <% more.each do |candidate| %>
+          <%= render partial: "event_groups/reconcile/candidate",
+                     locals: { presenter: presenter, effort: effort, candidate: candidate } %>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</div>

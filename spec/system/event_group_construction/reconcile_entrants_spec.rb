@@ -1,15 +1,20 @@
 require "rails_helper"
 
 RSpec.describe "reconcile entrants from the reconcile view" do
+  include ActionView::RecordIdentifier
+
   let(:steward) { users(:fifth_user) }
   let(:event_group) { event_groups(:rufa_2016) }
   let(:organization) { event_group.organization }
-  let(:entrant) { event_group.efforts.find_by(first_name: "Finished", last_name: "First") }
+  let(:entrant) { efforts(:rufa_2016_finished_first) }
+  let(:row) { "##{dom_id(entrant, :reconcile_row)}" }
 
-  before { organization.stewards << steward }
+  before do
+    organization.stewards << steward
+    login_as steward, scope: :user
+  end
 
   scenario "Auto reconcile" do
-    login_as steward, scope: :user
     visit_page
 
     click_button "Auto Reconcile"
@@ -18,49 +23,85 @@ RSpec.describe "reconcile entrants from the reconcile view" do
   end
 
   scenario "Auto reconcile", :js do
-    login_as steward, scope: :user
     visit_page
 
     click_button "Auto Reconcile"
     expect(page).to have_content("Automatic reconcile has started.")
   end
 
-  scenario "Create a person" do
-    login_as steward, scope: :user
+  scenario "Create a person", :js do
+    give_newcomer_names
     visit_page
 
-    expect do # rubocop:disable RSpec/VoidExpect
-      within("##{dom_id(entrant, :reconcile_row)}") do
-        click_button "New person"
-        expect(page).to have_current_path(reconcile_event_group_path(event_group))
-      end.to change(Person, :count).by(1).and change(entrant, :person_id).from(nil)
+    within(row) { click_button "New person" }
+
+    expect(page).to have_no_css(row, visible: :all)
+    expect(page).to have_content("3 unreconciled efforts for RUFA 2016")
+    expect(entrant.reload.person_id).to be_present
+  end
+
+  context "when someone already in OpenSplitTime is the runner" do
+    let(:person) { people(:rachelle_eichmann) }
+
+    before do
+      entrant.update_columns(first_name: person.first_name, last_name: person.last_name, gender: "female",
+                             birthdate: person.birthdate, age: nil)
+    end
+
+    scenario "Show them as a sure match" do
+      visit_page
+
+      within(row) do
+        expect(page).to have_link(person.full_name)
+        expect(page).to have_content("Sure match")
+        expect(page).to have_content("Same birthdate")
+        expect(page).to have_no_content("1992")
+      end
+    end
+
+    scenario "Match the person", :js do
+      visit_page
+
+      within(row) { click_button "Same person" }
+
+      expect(page).to have_no_css(row, visible: :all)
+      expect(entrant.reload.person).to eq(person)
     end
   end
 
   scenario "Offer no new person for a placeholder name" do
     entrant.update_columns(first_name: "Anonymous", last_name: "Participant")
-    login_as steward, scope: :user
     visit_page
 
-    within("##{ActionView::RecordIdentifier.dom_id(entrant, :reconcile_row)}") do
+    within(row) do
       expect(page).to have_content("Placeholder name")
       expect(page).to have_no_button("New person")
     end
   end
 
-  scenario "Match a person" do
-    login_as steward, scope: :user
+  scenario "Create people for every effort that matches nobody" do
+    give_newcomer_names
     visit_page
 
-    expect do # rubocop:disable RSpec/VoidExpect
-      within("##{dom_id(entrant, :reconcile_row)}") do
-        click_button "Same person >>"
-        expect(page).to have_current_path(reconcile_event_group_path(event_group))
-      end.to change { entrant.reload.person_id }.from(nil)
-    end
+    expect { click_button "Create 4 new people" }.to change(Person, :count).by(4)
+    expect(page).to have_content("All entrants have been reconciled")
+  end
+
+  scenario "Load the next efforts as the page scrolls", :js do
+    stub_const("ReconcilePresenter::PAGE_SIZE", 2)
+    visit_page
+
+    expect(page).to have_css("[data-reconcile-row]", count: 4)
   end
 
   def visit_page
     visit reconcile_event_group_path(event_group)
+  end
+
+  # Fixture people have no friendly_id slug history, so a new person named like one would take their slug
+  def give_newcomer_names
+    event_group.unreconciled_efforts.each_with_index do |effort, index|
+      effort.update_columns(last_name: "Newcomer#{%w[Alpha Bravo Charlie Delta][index]}")
+    end
   end
 end

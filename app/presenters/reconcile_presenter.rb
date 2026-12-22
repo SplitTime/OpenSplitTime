@@ -1,5 +1,8 @@
 class ReconcilePresenter < BasePresenter
-  attr_reader :event_group, :view_context
+  PAGE_SIZE = 20
+  CANDIDATES_SHOWN = 3
+
+  attr_reader :event_group, :view_context, :after_id
 
   delegate :available_live?,
            :concealed?,
@@ -11,12 +14,14 @@ class ReconcilePresenter < BasePresenter
            :unreconciled_efforts,
            to: :event_group
 
-  def initialize(event_group, view_context)
+  # @param after_id [Integer, nil] the last effort of the page before, for the pages after the first
+  # @param only_ids [Array<Integer>, nil] just these efforts, such as those whose rows must be shown again
+  def initialize(event_group, view_context, after_id: nil, only_ids: nil)
     @event_group = event_group
     @view_context = view_context
-    @params = view_context.prepared_params
     @current_user = view_context.current_user
-    unreconciled_batch.each(&:suggest_close_match)
+    @after_id = after_id
+    @only_ids = only_ids
   end
 
   def active_event
@@ -35,6 +40,10 @@ class ReconcilePresenter < BasePresenter
     @events ||= event_group.events
   end
 
+  def multiple_events?
+    events.size > 1
+  end
+
   def no_persisted_events?
     @no_persisted_events ||= events.none?(&:persisted?)
   end
@@ -43,11 +52,60 @@ class ReconcilePresenter < BasePresenter
     available_live? ? "live" : "not_live"
   end
 
-  def unreconciled_batch
-    @unreconciled_batch ||= event_group.unreconciled_efforts.includes(split_times: :split).order(:last_name).limit(20)
+  def unreconciled_count
+    @unreconciled_count ||= unreconciled_efforts.count
+  end
+
+  # The efforts of this page, by last name, then id, each after the last of the page before
+  def page_efforts
+    @page_efforts ||= begin
+      scope = unreconciled_efforts.includes(:event).order(:last_name, :id)
+      scope = scope.where(id: only_ids) if only_ids
+      scope = scope.where(after_condition) if after_effort
+      scope.limit(PAGE_SIZE).to_a
+    end
+  end
+
+  def next_after_id
+    page_efforts.last.id if page_efforts.size == PAGE_SIZE
+  end
+
+  def candidates
+    @candidates ||= DuplicatePeople::ReconcileCandidates.new(page_efforts)
+  end
+
+  def shown_candidates(effort)
+    candidates.best(effort, CANDIDATES_SHOWN)
+  end
+
+  def more_candidates(effort)
+    candidates.best(effort).drop(CANDIDATES_SHOWN)
+  end
+
+  # Efforts of this page that nobody could be, which may become new people together
+  def efforts_matching_nobody
+    @efforts_matching_nobody ||= page_efforts.reject do |effort|
+      effort.placeholder_name? || candidates.anyone_plausible?(effort)
+    end
+  end
+
+  def candidate_age(person)
+    person.current_age_conditionally_obscured(current_user)
   end
 
   private
 
-  attr_reader :params, :current_user
+  attr_reader :current_user, :only_ids
+
+  def after_effort
+    return @after_effort if defined?(@after_effort)
+
+    @after_effort = after_id && efforts.find_by(id: after_id)
+  end
+
+  def after_condition
+    table = Effort.arel_table
+    table[:last_name].gt(after_effort.last_name)
+                     .or(table[:last_name].eq(after_effort.last_name).and(table[:id].gt(after_effort.id)))
+  end
 end

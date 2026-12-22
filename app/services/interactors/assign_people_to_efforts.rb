@@ -68,12 +68,11 @@ module Interactors
         target: ActionView::RecordIdentifier.dom_id(effort, :reconcile_row)
       )
 
-      count = event_group.unreconciled_efforts.count
       Turbo::StreamsChannel.broadcast_replace_to(
         event_group,
         target: "unreconciled_efforts_count",
-        html: "<h3 id=\"unreconciled_efforts_count\">" \
-              "#{count} unreconciled #{'effort'.pluralize(count)} remaining for #{event_group.name}</h3>"
+        partial: "event_groups/reconcile/count",
+        locals: { event_group: event_group, count: event_group.unreconciled_efforts.count }
       )
     end
 

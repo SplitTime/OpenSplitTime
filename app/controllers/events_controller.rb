@@ -56,7 +56,7 @@ class EventsController < ApplicationController
   def update
     authorize @event
 
-    if @event.update(permitted_params)
+    if update_with_authorization(@event, permitted_params)
       respond_to do |format|
         format.html { redirect_to setup_event_group_path(@event_group) }
         format.turbo_stream do
@@ -262,11 +262,11 @@ class EventsController < ApplicationController
   end
 
   def set_event_group
-    @event_group = EventGroup.friendly.find(params[:event_group_id])
+    @event_group = policy_scope(EventGroup).friendly.find(params[:event_group_id])
   end
 
   def set_event_group_and_event
-    @event_group = ::EventGroup.friendly.find(params[:event_group_id])
+    @event_group = policy_scope(::EventGroup).friendly.find(params[:event_group_id])
     @event = @event_group.events.friendly.find(params[:id])
   end
 

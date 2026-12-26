@@ -19,7 +19,7 @@ class SplitTimePolicy < ApplicationPolicy
   end
 
   def update?
-    user.authorized_to_edit?(split_time.effort)
+    user.admin? || (split_time.effort.present? && user.authorized_to_edit?(split_time.effort))
   end
 
   def destroy?

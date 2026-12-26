@@ -10,8 +10,10 @@ class EventGroupParameters < BaseParameters
       :monitor_pacers,
       :data_entry_grouping_strategy,
       :home_time_zone,
-      entrant_photos: [],
-      events_attributes: [*EventParameters.permitted]
+      {
+        entrant_photos: [],
+        events_attributes: EventParameters.permitted - [:event_group_id]
+      }
     ]
   end
 

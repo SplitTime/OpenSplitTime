@@ -201,6 +201,12 @@ module Interactors
         detail: { messages: [message] } }
     end
 
+    def lottery_organization_mismatch_error
+      { title: "Connected lottery belongs to another organization",
+        detail: { messages: ["The event is connected to a lottery of another organization. " \
+                             "That connection must be removed before syncing."] } }
+    end
+
     def mismatched_organization_error(old_event_group, new_event_group)
       message = "The event cannot be updated because #{old_event_group} is organized " \
                 "under #{old_event_group.organization}, but #{new_event_group} is " \

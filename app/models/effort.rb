@@ -60,6 +60,7 @@ class Effort < ApplicationRecord
   delegate :organization, :concealed?, to: :event_group
 
   validates :first_name, :last_name, :gender, presence: true
+  validate :split_times_belong_to_effort, on: :update
   validates :email, allow_blank: true, length: { maximum: 105 }, format: { with: VALID_EMAIL_REGEX }
   validates :phone, allow_blank: true, format: { with: VALID_PHONE_REGEX }
   validates :emergency_phone, allow_blank: true, format: { with: VALID_PHONE_REGEX }
@@ -381,6 +382,14 @@ class Effort < ApplicationRecord
   end
 
   private
+
+  # Nested attributes include effort_id because the split time setters need the effort while a new
+  # split time is being built, so make sure it doesn't move a split time to another effort.
+  def split_times_belong_to_effort
+    return if association(:split_times).target.all? { |split_time| split_time.effort_id == id }
+
+    errors.add(:split_times, "must belong to this effort")
+  end
 
   def generate_new_topic_resource?
     !finished? && progress_notifications_timely?

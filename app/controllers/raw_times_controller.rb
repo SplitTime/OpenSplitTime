@@ -7,7 +7,7 @@ class RawTimesController < ApplicationController
     authorize @raw_time
     @effort = Effort.find(params[:effort_id]) if params[:effort_id].present?
 
-    if @raw_time.update(permitted_params)
+    if update_with_authorization(@raw_time, permitted_params)
       report_raw_times_available(@raw_time.event_group)
       respond_to do |format|
         format.html { redirect_to request.referrer || root_path }

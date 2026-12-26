@@ -31,7 +31,7 @@ class CourseGroupsController < ApplicationController
   def update
     authorize @course_group
 
-    if @course_group.update(permitted_params)
+    if update_with_authorization(@course_group, permitted_params)
       redirect_to organization_course_group_path(@organization, @course_group)
     else
       render "edit", status: :unprocessable_content

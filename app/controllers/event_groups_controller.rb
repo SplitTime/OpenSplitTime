@@ -64,7 +64,7 @@ class EventGroupsController < ApplicationController
   def update
     authorize @event_group
 
-    @event_group.update(permitted_params)
+    update_with_authorization(@event_group, permitted_params)
 
     respond_to do |format|
       format.html { redirect_to setup_event_group_path(@event_group) }
@@ -309,7 +309,7 @@ class EventGroupsController < ApplicationController
   def update_entrant_photos
     authorize @event_group
 
-    if @event_group.update(permitted_params)
+    if update_with_authorization(@event_group, permitted_params)
       flash[:success] = "Photos were attached"
     else
       flash[:danger] = "Photos could not be attached: #{@event_group.errors.full_messages}"

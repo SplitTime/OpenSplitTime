@@ -1,4 +1,6 @@
 class EffortPolicy < ApplicationPolicy
+  include AuthorizedByOrganization
+
   class Scope < ApplicationPolicy::Scope
     def post_initialize
     end
@@ -76,5 +78,11 @@ class EffortPolicy < ApplicationPolicy
 
   def with_times_row?
     user.present?
+  end
+
+  private
+
+  def destination_organization
+    effort.event&.event_group&.organization
   end
 end

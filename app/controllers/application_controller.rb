@@ -90,6 +90,16 @@ class ApplicationController < ActionController::Base
     @permitted_params ||= params_class.strong_params(controller_class.model_name.param_key, params)
   end
 
+  # Like record.update(attributes), but authorizes again once the attributes are assigned, so that
+  # a changed parent id can't move the record somewhere the user isn't authorized to edit.
+  def update_with_authorization(record, attributes)
+    record.with_transaction_returning_status do
+      record.assign_attributes(attributes)
+      authorize record, :update?
+      record.save
+    end
+  end
+
   def params_class
     @params_class ||= "#{controller_class}Parameters".safe_constantize
   end

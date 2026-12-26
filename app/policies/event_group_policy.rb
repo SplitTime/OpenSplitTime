@@ -1,4 +1,6 @@
 class EventGroupPolicy < ApplicationPolicy
+  include AuthorizedByOrganization
+
   class Scope < ApplicationPolicy::Scope
     def post_initialize
     end
@@ -200,5 +202,11 @@ class EventGroupPolicy < ApplicationPolicy
 
   def webhooks?
     user.present?
+  end
+
+  private
+
+  def destination_organization
+    event_group.organization
   end
 end

@@ -4,6 +4,7 @@ module Api
   module V1
     class EventsController < ::Api::V1::BaseController
       include BackgroundNotifiable
+
       before_action :set_event, except: [:index, :create]
       before_action :authorize_event, except: [:index, :create]
 
@@ -27,7 +28,7 @@ module Api
 
       # PUT /api/v1/events/:id
       def update
-        if @event.update(permitted_params)
+        if update_with_authorization(@event, permitted_params)
           serialize_and_render(@event)
         else
           render_errors(@event)
@@ -56,7 +57,7 @@ module Api
         errors = importer.errors + importer.invalid_records.map { |record| jsonapi_error_object(record) }
 
         if errors.present?
-          render json: {errors: errors}, status: :unprocessable_content
+          render json: { errors: errors }, status: :unprocessable_content
         else
           ::Etl::EventImportProcess.perform!(@event, importer)
           render json: {}, status: :created

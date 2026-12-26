@@ -36,7 +36,7 @@ module Api
       def update
         authorize @resource
 
-        if @resource.update(permitted_params)
+        if update_with_authorization(@resource, permitted_params)
           serialize_and_render(@resource)
         else
           render_errors(@resource)

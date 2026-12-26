@@ -15,7 +15,7 @@ class SplitsController < ApplicationController
         filename = if template_only
                      "ost-split-import-template.csv"
                    else
-                     "#{@event.name.parameterize}-#{builder.model_class_name}-#{Time.now.strftime('%Y-%m-%d')}.csv"
+                     "#{@event.name.parameterize}-#{builder.model_class_name}-#{Time.zone.now.strftime('%Y-%m-%d')}.csv"
                    end
 
         send_data(builder.full_string, type: "text/csv", filename: filename)
@@ -50,7 +50,7 @@ class SplitsController < ApplicationController
   def update
     authorize @split
 
-    if @split.update(permitted_params)
+    if update_with_authorization(@split, permitted_params)
       respond_to do |format|
         format.html { redirect_to setup_course_event_group_event_path(@event.event_group, @event) }
         format.turbo_stream do
@@ -79,7 +79,7 @@ class SplitsController < ApplicationController
   private
 
   def set_event_and_course
-    event_group = EventGroup.friendly.find(params[:event_group_id])
+    event_group = policy_scope(EventGroup).friendly.find(params[:event_group_id])
     @event = event_group.events.friendly.find(params[:event_id])
     @course = @event.course
   end

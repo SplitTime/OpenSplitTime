@@ -7,7 +7,7 @@ class SplitTimesController < ApplicationController
   def update
     respond_to do |format|
       format.turbo_stream do
-        if @split_time.update(permitted_params)
+        if update_with_authorization(@split_time, permitted_params)
           Interactors::UpdateEffortsStatus.perform!(@effort)
           @show_presenter = EffortShowView.new(@effort)
           @audit_presenter = EffortAuditView.new(@effort)

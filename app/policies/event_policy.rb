@@ -1,4 +1,6 @@
 class EventPolicy < ApplicationPolicy
+  include AuthorizedByOrganization
+
   class Scope < ApplicationPolicy::Scope
     def post_initialize
     end
@@ -86,5 +88,11 @@ class EventPolicy < ApplicationPolicy
 
   def aid_station_report?
     user.authorized_to_edit?(event)
+  end
+
+  private
+
+  def destination_organization
+    event.event_group&.organization
   end
 end

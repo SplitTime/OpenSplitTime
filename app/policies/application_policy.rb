@@ -62,8 +62,10 @@ class ApplicationPolicy
     user.present?
   end
 
+  # Denied unless a model policy says who may create the record. Don't pass a new record to
+  # User#authorized_to_edit?, which is true for any new record; check its parent instead.
   def new?
-    user.present?
+    false
   end
 
   def edit?
@@ -71,7 +73,7 @@ class ApplicationPolicy
   end
 
   def create?
-    user.present?
+    false
   end
 
   def update?
@@ -85,9 +87,9 @@ class ApplicationPolicy
   private
 
   def verify_authorization_was_delegated(organization, delegating_class)
-    unless organization.is_a?(::Organization)
-      raise AuthorizationNotDelegatedError, "A #{delegating_class} must be authorized using the parent Organization"
-    end
+    return if organization.is_a?(::Organization)
+
+    raise AuthorizationNotDelegatedError, "A #{delegating_class} must be authorized using the parent Organization"
   end
 
   class AuthorizationNotDelegatedError < Pundit::Error

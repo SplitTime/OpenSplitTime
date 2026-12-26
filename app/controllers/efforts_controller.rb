@@ -15,7 +15,7 @@ class EffortsController < ApplicationController
 
   # GET /efforts/new
   def new
-    event = Event.find(params[:event_id])
+    event = policy_scope(Event).find(params[:event_id])
     effort = event.efforts.new
     authorize effort
 
@@ -61,7 +61,7 @@ class EffortsController < ApplicationController
 
     respond_to do |format|
       format.html do
-        if @effort.update(permitted_params)
+        if update_with_authorization(@effort, permitted_params)
           case params[:button]&.to_sym
           when :disassociate
             redirect_to request.referrer
@@ -269,7 +269,7 @@ class EffortsController < ApplicationController
     authorize @effort
     effort = effort_with_splits
 
-    if effort.update(permitted_params)
+    if update_with_authorization(effort, permitted_params)
       status_response = Interactors::UpdateEffortsStatus.perform!(effort)
       set_flash_message(status_response)
 

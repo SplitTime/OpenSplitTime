@@ -67,7 +67,7 @@ module Api
       private
 
       def set_event
-        @event = Event.friendly.find(params[:id])
+        @event = find_viewable(Event)
       end
 
       def authorize_event

@@ -364,8 +364,6 @@ Rails.application.routes.draw do
         member do
           get :spread
           post :import
-          put :associate_splits
-          delete :remove_splits
         end
       end
       resources :organizations, only: [:index, :show, :create, :update, :destroy]

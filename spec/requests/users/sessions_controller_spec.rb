@@ -8,6 +8,14 @@ RSpec.describe Users::SessionsController do
         expect(response).to have_http_status(:ok)
         expect(response.body).not_to include(I18n.t("subscriptions.toggle.sign_in_required"))
       end
+
+      it "sends people who used Facebook to the password reset page" do
+        get new_user_session_path
+
+        page = Capybara.string(response.body)
+        expect(page).to have_text("Used to log in with Facebook?")
+        expect(page).to have_link("Set a password by email", href: new_user_password_path)
+      end
     end
 
     context "with reason=subscribe" do

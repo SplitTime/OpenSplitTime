@@ -5,7 +5,7 @@ class User < ApplicationRecord
 
   devise :database_authenticatable, :registerable, :confirmable,
          :recoverable, :rememberable, :trackable, :validatable
-  devise :omniauthable, omniauth_providers: [:facebook, :google_oauth2]
+  devise :omniauthable, omniauth_providers: [:google_oauth2]
 
   # skip keeps secrets out of versions.object, which stores every other column
   has_paper_trail on: %i[update destroy],
@@ -201,9 +201,10 @@ class User < ApplicationRecord
     sms_carrier_opted_out_at.present?
   end
 
+  # False for a provider that is no longer offered, because the user now needs a password.
   # @return [Boolean]
   def from_omniauth?
-    provider? && uid?
+    uid? && self.class.omniauth_providers.map(&:to_s).include?(provider)
   end
 
   private

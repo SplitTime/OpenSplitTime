@@ -98,7 +98,7 @@ Devise.setup do |config|
   config.stretches = Rails.env.test? ? 1 : 10
 
   # Setup a pepper to generate the encrypted password.
-  # config.pepper = 'd7f1fea25c6af52334a184d136e83b06a77b4dc205b0663c34e072af4057d1708625c32f47d4188170920c943f4d6106a12430b26d19664359f9a04a31151822'
+  # config.pepper = 'a long random string'
 
   # Send a notification email when the user's password is changed
   # config.send_password_change_notification = false
@@ -238,8 +238,6 @@ Devise.setup do |config|
   # Add a new OmniAuth provider. Check the wiki for more information on setting
   # up on your models and hooks.
   # config.omniauth :github, 'APP_ID', 'APP_SECRET', scope: 'user,public_repo'
-  config.omniauth :facebook, ::OstConfig.facebook_oauth_key, ::OstConfig.facebook_oauth_secret,
-                  info_fields: "first_name,last_name,email"
   config.omniauth :google_oauth2, ::OstConfig.google_oauth_client_id, ::OstConfig.google_oauth_client_secret
 
   # ==> Warden configuration

@@ -438,9 +438,6 @@ GEM
       logger
       rack (>= 2.2.8)
       rack-protection (>= 2.2.0)
-    omniauth-facebook (11.0.0)
-      bigdecimal
-      omniauth-oauth2 (>= 1.2, < 3)
     omniauth-google-oauth2 (1.2.3)
       jwt (>= 2.9.2, < 4)
       oauth2 (~> 2.0)
@@ -781,7 +778,6 @@ DEPENDENCIES
   mission_control-jobs
   name_of_person
   normalize_country
-  omniauth-facebook (>= 8.0.0)
   omniauth-google-oauth2 (>= 0.8.0)
   omniauth-rails_csrf_protection (>= 1.0.0)
   ostruct

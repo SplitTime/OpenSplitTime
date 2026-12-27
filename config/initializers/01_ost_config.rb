@@ -97,14 +97,6 @@ module OstConfig
     credentials_env.present?
   end
 
-  def self.facebook_oauth_key
-    Rails.application.credentials.dig(:facebook, :oauth, :key)
-  end
-
-  def self.facebook_oauth_secret
-    Rails.application.credentials.dig(:facebook, :oauth, :secret)
-  end
-
   def self.full_uri
     ENV.fetch("FULL_URI", "http://localhost:3000")
   end

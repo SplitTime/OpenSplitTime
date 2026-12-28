@@ -22,6 +22,7 @@ module OstMcp
       Tools::GetHistoricalFacts,
       Tools::CheckLotteryEntrants,
       Tools::RestorePersonDetails,
+      Tools::SetPersonPrivacy,
     ].freeze
 
     PROMPTS = [
@@ -62,6 +63,8 @@ module OstMcp
       merge_people merges a pair, or two people found with search_people, keeping the claimed record, then the one
       with more efforts, then the lower id; two claimed records can't be merged. A merge can't be undone: always
       preview it first and show the user which value each field will keep, and merge only when they confirm.
+      When a runner asks to be anonymous or to hide their age, set_person_privacy shows them only by initials, or
+      hides their age, on public pages.
       The review_duplicate_pairs prompt, where the client offers it, gives the full review procedure.
       OpenSplitTime accepts #{::McpController::REQUESTS_PER_MINUTE} requests a minute from one connection. Pace the
       calls, and after a "Too many requests" error, wait a minute before continuing.

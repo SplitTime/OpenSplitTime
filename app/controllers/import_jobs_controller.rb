@@ -3,7 +3,7 @@ require "etl"
 class ImportJobsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_import_job, only: [:show, :destroy]
-  after_action :verify_authorized, only: [:new, :create]
+  after_action :verify_authorized, only: [:new, :create, :csv_templates]
 
   # GET /import_jobs
   def index
@@ -61,13 +61,16 @@ class ImportJobsController < ApplicationController
     redirect_to import_jobs_path(user_id: @user.id)
   end
 
+  # GET /import_jobs/csv_templates
   def csv_templates
-    skip_authorization
+    import_job_format = params[:import_job_format].to_sym
+    import_job = current_user.import_jobs.new(parent_type: params[:parent_type], parent_id: params[:parent_id],
+                                              format: import_job_format)
+    parent = import_job.parent || raise(ActiveRecord::RecordNotFound)
+    authorize import_job, :new?
 
     respond_to do |format|
       format.csv do
-        parent = params[:parent_type].constantize.find(params[:parent_id])
-        import_job_format = params[:import_job_format].to_sym
         csv_template_headers = ::Etl::CsvTemplates.headers(import_job_format, parent)
         csv_template = "#{csv_template_headers.join(',')}\n"
         filename_components = [import_job_format, parent.class.name.underscore, parent.id, "template.csv"]

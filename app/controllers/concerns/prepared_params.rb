@@ -1,6 +1,8 @@
 class PreparedParams
   SPECIAL_FILTER_FIELDS = %i[editable search].freeze
   BOOLEAN_FILTER_ATTRIBUTES = %i[ready_to_start].freeze
+  # Filtering by age would find people who have hidden theirs
+  SORT_ONLY_FIELDS = %w[age current_age_from_efforts].freeze
   FIRST_PAGE = 1
 
   def initialize(params, permitted, permitted_query = nil)
@@ -113,8 +115,7 @@ class PreparedParams
     # ActionController::Parameters#permit will strip out any key whose value is an Array,
     # so first convert any Arrays to comma-separated lists
     filter_hash.each { |k, v| filter_hash[k] = v.join(",") if v.is_a?(Array) }
-    permitted_keys = permitted_query << :editable
-    filter_hash.permit(*permitted_keys)
+    filter_hash.permit(*(permitted_query - SORT_ONLY_FIELDS), :editable)
   end
 
   def sort_fields

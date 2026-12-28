@@ -95,12 +95,21 @@ jobs:
         include:
           - name: unit
             spec_args: spec --exclude-pattern "^spec/system/"
-          # The two system jobs take about as long as each other. A new folder in spec/system runs in system2 unless it's
-          # added to both lists.
+          # The three system jobs take about as long as each other. A new folder in spec/system runs in system3 unless
+          # it's added to another job's list and to system3's exclusions.
           - name: system1
-            spec_args: spec/system/effort_show spec/system/event_group_construction spec/system/lotteries
+            spec_args: spec/system/effort_show spec/system/event_group_construction
           - name: system2
-            spec_args: spec/system --exclude-pattern "^spec/system/(effort_show|event_group_construction|lotteries)/"
+            spec_args: >-
+              spec/system/effort_edit_split_times
+              spec/system/event_group_roster
+              spec/system/event_groups
+              spec/system/lotteries
+              spec/system/results
+          - name: system3
+            spec_args: >-
+              spec/system --exclude-pattern
+              "^spec/system/(effort_edit_split_times|effort_show|event_group_construction|event_group_roster|event_groups|lotteries|results)/"
     services:
       postgres:
         image: postgres:17

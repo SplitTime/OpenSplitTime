@@ -117,6 +117,38 @@ RSpec.describe Webhooks::RaceresultController do
       end
     end
 
+    context "when the event group has no webhook token" do
+      before { event_group.update_column(:webhook_token, stored_token) }
+
+      [nil, ""].each do |blank_token|
+        context "when the stored token is #{blank_token.inspect}" do
+          let(:stored_token) { blank_token }
+
+          [nil, "", "any-token"].each do |sent_token|
+            context "when the request sends #{sent_token.inspect}" do
+              let(:token) { sent_token }
+
+              it "returns a 401 response and does not create a RawTime" do
+                expect { make_request }.not_to change(RawTime, :count)
+                expect(response.status).to eq(401)
+              end
+            end
+          end
+        end
+      end
+
+      context "when the request leaves the token out" do
+        subject(:make_request) { post :receive, params: { event_group_name: event_group_name }, body: raw_data }
+
+        let(:stored_token) { nil }
+
+        it "returns a 401 response and does not create a RawTime" do
+          expect { make_request }.not_to change(RawTime, :count)
+          expect(response.status).to eq(401)
+        end
+      end
+    end
+
     context "when the event group is not found" do
       let(:event_group_name) { "nonexistent-event" }
       let(:token) { "any-token" }

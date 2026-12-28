@@ -938,17 +938,18 @@ export default class extends Controller {
             liveEntry.timeRowsCache.deleteStoredTimeRow(rawTimeRow);
             if (fade) {
               const trElement = liveEntry.timeRowsTable.trFromUniqueId(uniqueId);
-              trElement.addEventListener('animationend', function (event) {
-                // The tr and each td will fire an animationend event, so we need to make sure we only remove the row once
-                if (event.target === trElement) {
-                  liveEntry.timeRowsTable.uniqueIdsToRemove = liveEntry.timeRowsTable.uniqueIdsToRemove.filter(item => item !== uniqueId)
-                  liveEntry.timeRowsTable.removeTimeRowsIfReady(dataTableIndexes);
-                }
-              })
               trElement.classList.add('bg-highlight');
               setTimeout(() => {
                 trElement.classList.remove('bg-highlight');
                 trElement.classList.add('fade');
+
+                // Not the animationend event, which Chrome doesn't always send for a very short animation. One missed
+                // event would leave every row in the table.
+                const animations = trElement.getAnimations().map(animation => animation.finished);
+                Promise.allSettled(animations).then(() => {
+                  liveEntry.timeRowsTable.uniqueIdsToRemove = liveEntry.timeRowsTable.uniqueIdsToRemove.filter(item => item !== uniqueId)
+                  liveEntry.timeRowsTable.removeTimeRowsIfReady(dataTableIndexes);
+                });
               }, 100);
             }
           })

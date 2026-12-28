@@ -153,7 +153,7 @@ class EventsController < ApplicationController
   def spread
     if params[:filter].is_a?(String)
       gender = params[:filter].presence_in(Effort.genders.keys << "combined")
-      return redirect_to request.params.merge(filter: gender ? { gender: gender } : nil),
+      return redirect_to LinkParams.from(request).merge(filter: gender ? { gender: gender } : nil),
                          status: :moved_permanently
     end
 

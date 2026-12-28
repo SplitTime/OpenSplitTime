@@ -35,7 +35,7 @@ module CoursesHelper
       split2_param = valid_split2_params.include?(view_object.split2) ? view_object.split2 : valid_split2_params.first
 
       { name: split.base_name,
-        link: request.params.merge(split1: split.to_param, split2: split2_param),
+        link: LinkParams.from(request).merge(split1: split.to_param, split2: split2_param),
         active: view_object.split1.to_param == split.to_param,
         visible: true }
     end
@@ -50,7 +50,7 @@ module CoursesHelper
       split1_param = valid_split1_params.include?(view_object.split1) ? view_object.split1 : valid_split1_params.last
 
       { name: split.base_name,
-        link: request.params.merge(split1: split1_param, split2: split.to_param),
+        link: LinkParams.from(request).merge(split1: split1_param, split2: split.to_param),
         active: view_object.split2.to_param == split.to_param,
         visible: true }
     end

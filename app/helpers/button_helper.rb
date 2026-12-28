@@ -15,7 +15,7 @@ module ButtonHelper
     items = styles.map do |style, name|
       {
         name: name,
-        link: request.params.merge(display_style: style.to_s),
+        link: LinkParams.from(request).merge(display_style: style.to_s),
         disabled: view_object.display_style == style.to_s,
         visible: true
       }

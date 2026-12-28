@@ -17,6 +17,6 @@ module LinkHelper
   end
 
   def link_to_sort_heading(column_heading, sort_string)
-    link_to column_heading, request.params.merge(sort: sort_string)
+    link_to column_heading, LinkParams.from(request).merge(sort: sort_string)
   end
 end

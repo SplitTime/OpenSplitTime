@@ -1,6 +1,6 @@
 module UsersHelper
   def link_to_delete_user(user)
-    url = user_path(user, referrer_path: request.params)
+    url = user_path(user, referrer_path: LinkParams.from(request))
     options = { method: :delete,
                 data: { turbo_confirm: "This cannot be undone. Are you sure you want to delete this record?",
                         controller: "tooltip",

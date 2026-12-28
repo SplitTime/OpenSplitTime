@@ -59,18 +59,34 @@ module Lotteries
           last_name: person.last_name,
           gender: person.gender,
           number_of_tickets: calc.ticket_count,
-          birthdate: application&.birthdate.presence || person.birthdate,
+          birthdate: private_detail(:birthdate, calc.person_id, application),
           city: location_source.city,
           state_code: location_source.state_code,
           country_code: location_source.country_code,
           external_id: calc.external_id,
-          email: application&.email.presence || person.email,
-          phone: application&.phone.presence || person.phone,
+          email: private_detail(:email, calc.person_id, application),
+          phone: private_detail(:phone, calc.person_id, application),
         )
 
         self.added_count += 1 if entrant.new_record?
         entrant.save!
       end
+    end
+
+    # Uses only what the organization itself was given. The person record holds details given to other organizations,
+    # and an organization can link its facts to any person, so taking them from there would disclose them.
+    def private_detail(attribute, person_id, application)
+      facts = [application, *organization_facts.fetch(person_id, [])].compact
+      facts.lazy.filter_map { |fact| fact[attribute].presence }.first
+    end
+
+    # @return [Hash<Integer, Array<HistoricalFact>>] each person's facts, the most recent first
+    def organization_facts
+      @organization_facts ||=
+        organization.historical_facts
+                    .where(person_id: calculation_person_ids)
+                    .order(Arel.sql("year desc nulls last"), id: :desc)
+                    .group_by(&:person_id)
     end
 
     # @return [Hash<Array(Integer, String), HistoricalFact>]

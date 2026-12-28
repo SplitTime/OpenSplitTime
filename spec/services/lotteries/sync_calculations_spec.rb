@@ -146,7 +146,7 @@ RSpec.describe Lotteries::SyncCalculations do
           context "when the application leaves fields blank" do
             before { fact.update!(email: nil, phone: nil, birthdate: nil, country_code: nil, state_code: nil, city: nil) }
 
-            it "falls back to the person" do
+            it "takes contact details from the organization's other facts, and location from the person" do
               subject.perform!
 
               expect(entrant).to have_attributes(
@@ -156,6 +156,45 @@ RSpec.describe Lotteries::SyncCalculations do
                 state_code: "VA",
               )
             end
+          end
+        end
+
+        context "when the organization has no contact details for the person" do
+          let(:person) { people(:antony_grady) }
+          let(:entrant) { lottery.entrants.find_by(person: person) }
+          let(:facts) { organization.historical_facts.where(person: person) }
+
+          before do
+            person.update!(email: "private@example.com", phone: "3035550199", birthdate: "1981-02-03")
+            facts.update_all(email: nil, phone: nil, birthdate: nil)
+          end
+
+          it "leaves them blank instead of taking them from the person" do
+            subject.perform!
+
+            expect(entrant).to have_attributes(first_name: "Antony", email: nil, phone: nil, birthdate: nil)
+          end
+
+          it "does not take them from another organization's facts" do
+            other_fact = facts.first.dup
+            other_fact.update!(
+              organization: organizations(:dirty_30_running),
+              email: "other@example.com",
+              phone: "3035550100",
+              birthdate: "1982-03-04",
+            )
+            subject.perform!
+
+            expect(entrant).to have_attributes(email: nil, phone: nil, birthdate: nil)
+          end
+
+          it "takes each from the organization's most recent fact that has it" do
+            older_fact, newer_fact = facts.where.not(kind: :lottery_application).order(id: :desc).first(2)
+            older_fact.update_columns(year: 2020, email: "older@example.com", phone: "3035550111")
+            newer_fact.update_columns(year: 2022, email: "newer@example.com")
+            subject.perform!
+
+            expect(entrant).to have_attributes(email: "newer@example.com", phone: "3035550111", birthdate: nil)
           end
         end
 

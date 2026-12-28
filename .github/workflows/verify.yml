@@ -1,11 +1,21 @@
 name: Verify
 on:
+  # Documentation is skipped, since no check here reads it.
   pull_request:
+    paths-ignore: &documentation
+      - "docs/**"
+      - "*.md"
   # Tests master as merged. It also fills the caches: a pull request can read master's caches, but not those of other
   # pull requests, so without this each new one would start by installing every gem.
   push:
     branches:
       - master
+    paths-ignore: *documentation
+
+# A new push to a pull request cancels the run for the push before it. Runs on master all finish.
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   linters:

@@ -134,18 +134,39 @@ jobs:
         with:
           bundler-cache: true
 
-      - name: Install libvips
+      # The packages are cached because the package mirrors are sometimes very slow. The key has the runner image's
+      # version, so they're downloaded again whenever the image, and with it the packages already installed, changes.
+      - name: Read runner image version
+        id: runner-image
+        run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      - name: libvips package cache
+        id: cache-libvips
+        uses: actions/cache@v5
+        with:
+          path: ~/libvips-packages
+          key: libvips42-${{ runner.arch }}-${{ steps.runner-image.outputs.version }}
+
+      - if: ${{ steps.cache-libvips.outputs.cache-hit != 'true' }}
+        name: Download libvips
         timeout-minutes: 5
         run: |
+          sudo apt-get clean
           for attempt in 1 2 3; do
             if timeout 90 sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=15 &&
-               timeout 90 sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=15 libvips42; then
+               timeout 90 sudo apt-get install -y --no-install-recommends --download-only -o Acquire::Retries=3 -o Acquire::http::Timeout=15 libvips42; then
+              mkdir -p ~/libvips-packages
+              cp /var/cache/apt/archives/*.deb ~/libvips-packages/
               exit 0
             fi
             echo "apt attempt ${attempt} failed or timed out; retrying"
             sleep 5
           done
           exit 1
+
+      - name: Install libvips
+        timeout-minutes: 5
+        run: sudo apt-get install -y --no-install-recommends ~/libvips-packages/*.deb
 
       - name: Setup Node
         uses: actions/setup-node@v5

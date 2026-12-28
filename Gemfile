@@ -93,6 +93,7 @@ group :development, :test do
   gem "brakeman"
   gem "bundler-audit"
   gem "erb_lint", require: false
+  gem "parallel_tests"
   gem "rspec"
   gem "rspec-rails", ">= 4.0.2"
   gem "rubocop"

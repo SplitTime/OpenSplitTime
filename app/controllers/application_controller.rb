@@ -202,7 +202,7 @@ class ApplicationController < ActionController::Base
   def redirect_numeric_to_friendly(resource, id_param)
     return unless request.request_method_symbol == :get && resource.friendly_id != id_param
 
-    redirect_to request.params.merge(id: resource.friendly_id), status: :moved_permanently
+    redirect_to LinkParams.from(request).merge(id: resource.friendly_id), status: :moved_permanently
   end
 
   def skip_session_for_bots

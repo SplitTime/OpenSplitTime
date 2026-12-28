@@ -2,7 +2,7 @@ class CourseGroupFinishersDisplay < BasePresenter
   include ActionView::Helpers::TextHelper
   include PagyPresenter
 
-  DEFAULT_ORDER = { last_name: :asc, first_name: :asc, finish_count: :desc }
+  DEFAULT_ORDER = { last_name: :asc, first_name: :asc, finish_count: :desc }.freeze
 
   attr_reader :course_group, :view_context, :request
 
@@ -54,15 +54,15 @@ class CourseGroupFinishersDisplay < BasePresenter
   end
 
   def earliest_event_date
-    events.last.scheduled_start_time.to_date.to_formatted_s(:long)
+    events.last.scheduled_start_time.to_date.to_fs(:long)
   end
 
   def most_recent_event_date
-    most_recent_event && most_recent_event.scheduled_start_time.to_date.to_formatted_s(:long)
+    most_recent_event && most_recent_event.scheduled_start_time.to_date.to_fs(:long)
   end
 
   def most_recent_event
-    events.select { |event| event.scheduled_start_time < Time.now }.max_by(&:scheduled_start_time)
+    events.select { |event| event.scheduled_start_time < Time.current }.max_by(&:scheduled_start_time)
   end
 
   def relevant_genders
@@ -70,7 +70,7 @@ class CourseGroupFinishersDisplay < BasePresenter
   end
 
   def next_page_url
-    view_context.url_for(request.params.merge(page: pagy.next)) if pagy.next
+    view_context.url_for(LinkParams.from(request).merge(page: pagy.next)) if pagy.next
   end
 
   private
@@ -84,9 +84,9 @@ class CourseGroupFinishersDisplay < BasePresenter
 
   def events
     @events ||= course_group.events
-                  .includes(:event_group)
-                  .order(scheduled_start_time: :desc)
-                  .select(&:visible?)
+                            .includes(:event_group)
+                            .order(scheduled_start_time: :desc)
+                            .select(&:visible?)
   end
 
   def all_finishers

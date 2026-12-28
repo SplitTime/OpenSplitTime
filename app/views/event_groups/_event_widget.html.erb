@@ -16,7 +16,7 @@
         <div class="btn-group btn-group-ost">
           <% events.each do |event| %>
             <%= link_to event.guaranteed_short_name,
-                        request.params.merge(id: event.to_param, page: nil),
+                        LinkParams.from(request).merge(id: event.to_param, page: nil),
                         class: "btn text-nowrap #{event == current_event ? 'btn-primary' : 'btn-outline-secondary'}",
                         data: event == current_event ? { scroll_strip_target: "selected" } : {} %>
           <% end %>

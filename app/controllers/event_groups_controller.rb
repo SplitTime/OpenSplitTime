@@ -180,7 +180,7 @@ class EventGroupsController < ApplicationController
   # GET /event_groups/1/traffic
   def traffic
     if params[:split_name]
-      redirect_to request.params.merge(split_name: nil, parameterized_split_name: params[:split_name]),
+      redirect_to LinkParams.from(request).merge(split_name: nil, parameterized_split_name: params[:split_name]),
                   status: :moved_permanently
     else
       band_width = params[:band_width].present? ? params.delete(:band_width).to_i : nil

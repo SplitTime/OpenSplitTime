@@ -3,8 +3,6 @@
 class PeopleCollectionPresenter < BasePresenter
   include PagyPresenter
 
-  attr_reader :people
-
   def initialize(people_scope, view_context)
     @people_scope = people_scope
     @view_context = view_context
@@ -23,7 +21,7 @@ class PeopleCollectionPresenter < BasePresenter
   end
 
   def next_page_url
-    view_context.url_for(request.params.merge(page: pagy.next)) if pagy.next
+    view_context.url_for(LinkParams.from(request).merge(page: pagy.next)) if pagy.next
   end
 
   private

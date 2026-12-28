@@ -4,10 +4,11 @@ class LotteryPresenter < BasePresenter
   DEFAULT_SORT_HASH = { division_name: :asc, last_name: :asc }.freeze
 
   attr_reader :lottery, :params
+
   delegate :action_name, :controller_name, to: :view_context
 
-  delegate :calculation_class?, :concealed?, :divisions, :entrants, :name, :organization, :scheduled_start_date, :status,
-           :tickets, :to_param, :service_form, to: :lottery
+  delegate :calculation_class?, :concealed?, :divisions, :entrants, :name, :organization, :scheduled_start_date,
+           :status, :tickets, :to_param, :service_form, to: :lottery
   delegate :draws, :entrants, :tickets, to: :lottery, prefix: true
 
   def initialize(lottery, view_context)
@@ -68,7 +69,7 @@ class LotteryPresenter < BasePresenter
 
   # @return [String, nil]
   def next_page_url
-    view_context.url_for(request.params.merge(page: pagy.next)) if pagy.next
+    view_context.url_for(LinkParams.from(request).merge(page: pagy.next)) if pagy.next
   end
 
   # @return [ActiveRecord::Relation<Partner>]
@@ -95,7 +96,9 @@ class LotteryPresenter < BasePresenter
 
   # @return [Hash{String->Array<LotteryDivisionTicketStat>}]
   def stats
-    @stats ||= ::LotteryDivisionTicketStat.where(lottery: lottery).order(:division_name, :number_of_tickets).group_by(&:division_name)
+    @stats ||= ::LotteryDivisionTicketStat.where(lottery: lottery)
+                                          .order(:division_name, :number_of_tickets)
+                                          .group_by(&:division_name)
   end
 
   def stats_chart_data(division_stats)
@@ -128,7 +131,6 @@ class LotteryPresenter < BasePresenter
   # @return [String (frozen)]
   def default_display_style
     case status
-    when "preview" then "entrants"
     when "live" then "draws"
     when "finished" then "results"
     else "entrants"
@@ -153,6 +155,7 @@ class LotteryPresenter < BasePresenter
   private
 
   attr_reader :view_context
+
   delegate :current_user, :request, to: :view_context, private: true
 
   def pagy
@@ -163,7 +166,7 @@ class LotteryPresenter < BasePresenter
   # @return [ActiveRecord::Relation<LotteryEntrant>]
   def lottery_entrants_filtered
     lottery_entrants
-      .includes([:division_ranking, :service_detail, division: { lottery: :organization }])
+      .includes([:division_ranking, :service_detail, { division: { lottery: :organization } }])
       .search(search_text)
       .order(:last_name)
   end

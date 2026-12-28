@@ -172,7 +172,7 @@ module DropdownHelper
 
     dropdown_items = items.map do |item|
       { name: item[:text],
-        link: request.params.merge(status: item[:status]),
+        link: LinkParams.from(request).merge(status: item[:status]),
         data: {
           turbo_stream: true,
           turbo_method: :get,
@@ -193,7 +193,7 @@ module DropdownHelper
 
     dropdown_items = items.map do |item|
       { name: fa_icon(item[:icon_name], text: item[:text], type: item[:type]),
-        link: request.params.merge(
+        link: LinkParams.from(request).merge(
           checked_in: item[:checked_in],
           started: item[:started],
           unreconciled: item[:unreconciled],
@@ -222,7 +222,7 @@ module DropdownHelper
 
     dropdown_items = items.map do |item|
       { name: fa_icon(item[:icon_name], text: item[:text], type: item[:type]),
-        link: request.params.merge(
+        link: LinkParams.from(request).merge(
           stopped: item[:stopped],
           reviewed: item[:reviewed],
           matched: item[:matched],
@@ -243,7 +243,7 @@ module DropdownHelper
 
     dropdown_items = items.map do |item|
       { name: item[:text],
-        link: request.params.merge(finished: item[:finished], page: nil),
+        link: LinkParams.from(request).merge(finished: item[:finished], page: nil),
         active: params[:finished]&.to_boolean == item[:finished] }
     end
 
@@ -263,7 +263,7 @@ module DropdownHelper
     dropdown_items = items.map do |item|
       {
         name: item[:text],
-        link: request.params.merge(kind: item[:kinds], page: nil),
+        link: LinkParams.from(request).merge(kind: item[:kinds], page: nil),
         active: (params[:kind].presence == item[:kinds].presence)
       }
     end
@@ -281,7 +281,7 @@ module DropdownHelper
     dropdown_items = items.map do |item|
       {
         name: fa_icon(item[:icon_name], text: item[:text], type: item[:type], color: item[:color]),
-        link: request.params.merge(
+        link: LinkParams.from(request).merge(
           reconciled: item[:reconciled],
           page: nil
         ),
@@ -407,7 +407,7 @@ module DropdownHelper
     dropdown_items = genders.map do |gender|
       {
         name: gender.titleize,
-        link: request.params.merge(filter: { gender: gender }, page: nil, watched: nil),
+        link: LinkParams.from(request).merge(filter: { gender: gender }, page: nil, watched: nil),
         active: !watched_mode && view_object.gender_text == gender,
         disabled: !watched_mode && view_object.gender_text == gender,
       }
@@ -416,7 +416,7 @@ module DropdownHelper
     if include_watched
       dropdown_items << {
         name: "Watched",
-        link: request.params.merge(filter: { gender: "combined" }, page: nil, watched: true),
+        link: LinkParams.from(request).merge(filter: { gender: "combined" }, page: nil, watched: true),
         active: watched_mode,
         disabled: watched_mode,
         data: { spread_watches_target: "watchedItem" },
@@ -429,7 +429,7 @@ module DropdownHelper
   def display_style_dropdown_menu(view_object)
     dropdown_items = view_object.display_style_hash.map do |style, text|
       { name: text,
-        link: request.params.merge(display_style: style),
+        link: LinkParams.from(request).merge(display_style: style),
         active: view_object.display_style.to_s == style.to_s }
     end
     build_dropdown_menu(nil, dropdown_items, button: true)
@@ -565,7 +565,7 @@ module DropdownHelper
   def split_name_dropdown(view_object, param: :parameterized_split_name)
     dropdown_items = view_object.ordered_split_names.map do |split_name|
       { name: split_name,
-        link: request.params.merge(param => split_name.parameterize),
+        link: LinkParams.from(request).merge(param => split_name.parameterize),
         active: split_name.parameterize == view_object.split_name&.parameterize }
     end
 
@@ -575,11 +575,11 @@ module DropdownHelper
   def split_name_filter_dropdown(view_object, param: :parameterized_split_name)
     default_item_filter = (request.params[:filter] || {}).except(param)
     default_item = { name: "All Splits",
-                     link: request.params.merge(filter: default_item_filter, page: nil),
+                     link: LinkParams.from(request).merge(filter: default_item_filter, page: nil),
                      active: view_object.split_name.parameterize == "all-splits" }
     dropdown_items = view_object.ordered_split_names.map do |split_name|
       { name: split_name,
-        link: request.params.deep_merge(filter: { param => split_name.parameterize }, page: nil),
+        link: LinkParams.from(request).deep_merge(filter: { param => split_name.parameterize }, page: nil),
         active: split_name.parameterize == view_object.split_name.parameterize }
     end
     dropdown_items.unshift(default_item)
@@ -590,7 +590,7 @@ module DropdownHelper
   def sub_split_kind_dropdown(view_object)
     dropdown_items = view_object.sub_split_kinds.map do |kind|
       { name: kind.titleize,
-        link: request.params.merge(sub_split_kind: kind.parameterize),
+        link: LinkParams.from(request).merge(sub_split_kind: kind.parameterize),
         active: kind.parameterize == view_object.sub_split_kind.parameterize }
     end
     build_dropdown_menu(nil, dropdown_items, button: true)
@@ -599,7 +599,7 @@ module DropdownHelper
   def traffic_band_width_dropdown(view_object)
     dropdown_items = view_object.suggested_band_widths.map do |band_width|
       { name: pluralize(band_width / 1.minute, "minute"),
-        link: request.params.merge(band_width: band_width),
+        link: LinkParams.from(request).merge(band_width: band_width),
         active: band_width == view_object.band_width }
     end
     build_dropdown_menu(nil, dropdown_items, button: true)

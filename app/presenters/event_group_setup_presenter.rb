@@ -111,7 +111,7 @@ class EventGroupSetupPresenter < BasePresenter
   end
 
   def next_page_url
-    view_context.url_for(request.params.merge(page: pagy.next)) if pagy.next
+    view_context.url_for(LinkParams.from(request).merge(page: pagy.next)) if pagy.next
   end
 
   def organization_name

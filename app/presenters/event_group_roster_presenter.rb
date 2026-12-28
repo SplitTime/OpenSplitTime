@@ -2,6 +2,7 @@ class EventGroupRosterPresenter < BasePresenter
   include PagyPresenter
 
   attr_reader :event_group
+
   delegate :available_live, :concealed?, :multiple_events?, :name, :organization, :scheduled_start_time_local,
            :to_param, :unreconciled_efforts, to: :event_group
 
@@ -39,10 +40,10 @@ class EventGroupRosterPresenter < BasePresenter
     return @filtered_roster_efforts if defined?(@filtered_roster_efforts)
 
     relation = event_group_efforts
-      .from(roster_efforts, "efforts")
-      .where(filter_hash)
-      .search(search_text)
-      .order(sort_hash.presence || { bib_number: :asc })
+               .from(roster_efforts, "efforts")
+               .where(filter_hash)
+               .search(search_text)
+               .order(sort_hash.presence || { bib_number: :asc })
 
     relation = apply_checked_in_filter(relation)
     relation = apply_started_filter(relation)
@@ -62,7 +63,7 @@ class EventGroupRosterPresenter < BasePresenter
   end
 
   def next_page_url
-    view_context.url_for(request.params.merge(page: pagy.next)) if pagy.next
+    view_context.url_for(LinkParams.from(request).merge(page: pagy.next)) if pagy.next
   end
 
   def events

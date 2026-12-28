@@ -26,7 +26,7 @@
                     "#{@presenter.event_years_analyzed.to_sentence}" %></h5>
         </div>
         <div class="col-2 text-end">
-          <%= link_to "Export plan", request.params.merge(format: :csv), class: "btn btn-success" %>
+          <%= link_to "Export plan", LinkParams.from(request).merge(format: :csv), class: "btn btn-success" %>
         </div>
       </div>
     <% end %>

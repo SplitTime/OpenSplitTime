@@ -44,7 +44,7 @@ module RawTimesHelper
       button_type = "outline-secondary"
     end
 
-    url = raw_time_path(raw_time, referrer_path: request.params)
+    url = raw_time_path(raw_time, referrer_path: LinkParams.from(request))
     button_to_raw_time_manage(
       url: url,
       params: params,
@@ -62,7 +62,7 @@ module RawTimesHelper
                       "Are you sure you want to delete this record?"
 
     button_to_raw_time_manage(
-      url: raw_time_path(raw_time, referrer_path: request.params),
+      url: raw_time_path(raw_time, referrer_path: LinkParams.from(request)),
       params: nil,
       method: :delete,
       button_id: "delete-raw-time-#{raw_time.id}",

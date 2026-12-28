@@ -12,16 +12,17 @@ RSpec.describe "set data status from the event group roster page", :js do
   before { organization.stewards << steward }
 
   scenario "set data status changes effort data status" do
-    perform_enqueued_jobs do
-      login_as steward, scope: :user
-      visit_page
+    login_as steward, scope: :user
+    visit_page
 
-      button = page.find_button("Set data status")
-      button.click
+    button = page.find_button("Set data status")
+    button.click
 
-      expect(page).to have_content("Data status update has started")
-      expect(effort.reload.data_status).to eq("good")
-    end
+    # The job runs only now, since its own message replaces this one.
+    expect(page).to have_content("Data status update has started")
+    perform_enqueued_jobs
+
+    expect(effort.reload.data_status).to eq("good")
   end
 
   scenario "set data status displays the resulting data status" do

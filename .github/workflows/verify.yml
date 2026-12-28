@@ -126,6 +126,12 @@ jobs:
           --health-retries 30
 
     steps:
+      # A new runner's first Chromium launch is slow, since it's read from disk, and all four processes would wait for
+      # it. Launching it once in the background gets that done while the steps below run.
+      - name: Warm up the browser
+        if: startsWith(matrix.name, 'system')
+        run: nohup chromium --headless --no-sandbox --dump-dom about:blank > /dev/null 2>&1 &
+
       - name: Checkout code
         uses: actions/checkout@v5
 

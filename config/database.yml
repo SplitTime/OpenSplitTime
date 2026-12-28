@@ -16,7 +16,9 @@ development:
 # Do not set this db to the same as development or production.
 test:
   <<: *default
-  database: ost-test
+  # When the specs run in parallel, each process has its own database. parallel_tests numbers them in TEST_ENV_NUMBER,
+  # which is blank for the first.
+  database: ost-test<%= ENV["TEST_ENV_NUMBER"] %>
   username: <%= ENV["PSQL_TEST_USERNAME"] || "postgres" %>
   password: <%= ENV["PSQL_TEST_PASSWORD"] || "postgres" %>
   host: <%= ENV["PSQL_TEST_HOST"] || "localhost" %>

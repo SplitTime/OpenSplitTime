@@ -1,6 +1,11 @@
 name: Verify
 on:
   pull_request:
+  # Tests master as merged. It also fills the caches: a pull request can read master's caches, but not those of other
+  # pull requests, so without this each new one would start by installing every gem.
+  push:
+    branches:
+      - master
 
 jobs:
   linters:
@@ -12,23 +17,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Capture runner image + CPU fingerprint for cache key
-        id: runner-image
-        # Some gems (notably smarter_csv 1.15+) compile their C extension with
-        # -march=native, baking in instruction-set extensions like AVX2/AVX512
-        # from the build host. GitHub's ubuntu-latest pool spans mixed Intel /
-        # AMD CPUs, so a binary cached on one runner can SIGILL on another with
-        # different flags. Including a hash of /proc/cpuinfo flags forces a
-        # rebuild whenever the CPU's instruction set changes.
-        run: |
-          cpu_flags=$(grep '^flags' /proc/cpuinfo | head -1 | sha256sum | cut -c1-8)
-          echo "fingerprint=${ImageOS}-${ImageVersion}-cpu${cpu_flags}" >> "$GITHUB_OUTPUT"
-
       - name: Setup Ruby and install gems
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
-          cache-version: ${{ steps.runner-image.outputs.fingerprint }}
 
       - name: Setup Node
         uses: actions/setup-node@v5
@@ -74,15 +66,20 @@ jobs:
           jq -e 'select(.type == "auditSummary") | .data.vulnerabilities | .high + .critical == 0' \
             "$RUNNER_TEMP/yarn-audit.json"
 
+      # The files the pull request changes or, on master, the files the push changed.
       - name: Run rubocop on changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          { git diff --name-only --diff-filter=d ${{ github.event.pull_request.base.sha }}...HEAD \
+          { git diff --name-only --diff-filter=d "$BASE_SHA"...HEAD \
             | grep -E '\.(rb|rake)$|(^|/)(Rakefile|Gemfile)$' || true; } \
             | xargs --no-run-if-empty bundle exec rubocop --force-exclusion
 
       - name: Run erb_lint on changed ERB files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          { git diff --name-only --diff-filter=d ${{ github.event.pull_request.base.sha }}...HEAD \
+          { git diff --name-only --diff-filter=d "$BASE_SHA"...HEAD \
             | grep -E '\.erb$' || true; } \
             | xargs --no-run-if-empty bundle exec erb_lint
 
@@ -173,33 +170,21 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: postgres
         ports: [ "5432:5432" ]
+        # Checks over TCP, since the image first runs a temporary server that only listens on a socket.
         options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 30
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Capture runner image + CPU fingerprint for cache key
-        id: runner-image
-        # Some gems (notably smarter_csv 1.15+) compile their C extension with
-        # -march=native, baking in instruction-set extensions like AVX2/AVX512
-        # from the build host. GitHub's ubuntu-latest pool spans mixed Intel /
-        # AMD CPUs, so a binary cached on one runner can SIGILL on another with
-        # different flags. Including a hash of /proc/cpuinfo flags forces a
-        # rebuild whenever the CPU's instruction set changes.
-        run: |
-          cpu_flags=$(grep '^flags' /proc/cpuinfo | head -1 | sha256sum | cut -c1-8)
-          echo "fingerprint=${ImageOS}-${ImageVersion}-cpu${cpu_flags}" >> "$GITHUB_OUTPUT"
-
       - name: Setup Ruby and install gems
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
-          cache-version: ${{ steps.runner-image.outputs.fingerprint }}
 
       - name: Install libvips
         timeout-minutes: 5

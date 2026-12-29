@@ -237,10 +237,9 @@ class EventGroupsController < ApplicationController
   def associate_people
     authorize @event_group
 
-    requested = params.fetch(:ids, {}).to_unsafe_h.transform_keys(&:to_i)
-    effort_ids = @event_group.unreconciled_efforts.where(id: requested.keys).ids
-    response = Interactors::AssignPeopleToEfforts.perform!(requested.slice(*effort_ids))
-    respond_to_reconcile(response, requested.keys)
+    id_hash = params.fetch(:ids, {}).to_unsafe_h
+    response = Interactors::AssignPossibleMatches.perform!(@event_group, id_hash, trusted: current_user.admin?)
+    respond_to_reconcile(response, id_hash.keys.map(&:to_i))
   end
 
   # POST /event_groups/1/create_people

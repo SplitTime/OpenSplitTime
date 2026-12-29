@@ -2,17 +2,17 @@ require "rails_helper"
 
 RSpec.describe Interactors::AssignPeopleToEfforts do
   describe ".perform!" do
-    let(:response) { Interactors::AssignPeopleToEfforts.perform!(id_hash) }
+    let(:response) { described_class.perform!(id_hash) }
     let(:id_hash) do
-      {efforts.first.id.to_s => people.first.id.to_s,
-       efforts.second.id.to_s => people.second.id.to_s}
+      { efforts.first.id.to_s => people.first.id.to_s,
+        efforts.second.id.to_s => people.second.id.to_s }
     end
-    let(:people) { create_list(:person, 2, birthdate: nil, country_code: nil, state_code: nil) }
-    let(:efforts) { create_list(:effort, 2, :with_geo_attributes, :with_birthdate, event: event) }
+    let(:people) { create_list(:person, 2, birthdate: "1980-05-17", country_code: nil, state_code: nil) }
+    let(:efforts) { create_list(:effort, 2, :with_geo_attributes, birthdate: "1980-05-17", event: event) }
     let(:event) { create(:event) }
 
-    context "in all cases" do
-      let(:stubbed_interactor_response) { Interactors::Response.new([], "stubbed response", {source: efforts.first, destination: people.first}) }
+    context "with any pairs" do
+      let(:stubbed_interactor_response) { Interactors::Response.new([], "stubbed response", { source: efforts.first, destination: people.first }) }
       before do
         allow(Interactors::PullAttributes).to receive(:perform).and_return(stubbed_interactor_response)
         allow(Interactors::PullGeoAttributes).to receive(:perform).and_return(stubbed_interactor_response)
@@ -39,8 +39,8 @@ RSpec.describe Interactors::AssignPeopleToEfforts do
 
       it "returns all resources within the resources[:saved] key" do
         expect(response.resources[:saved].count).to eq(2)
-        expect(response.resources[:saved]).to include({effort: efforts.first, person: people.first})
-        expect(response.resources[:saved]).to include({effort: efforts.second, person: people.second})
+        expect(response.resources[:saved]).to include({ effort: efforts.first, person: people.first })
+        expect(response.resources[:saved]).to include({ effort: efforts.second, person: people.second })
       end
 
       it "results in attributes being assigned from efforts to people" do
@@ -57,8 +57,8 @@ RSpec.describe Interactors::AssignPeopleToEfforts do
 
     context "when any person is not successfully assigned to an effort" do
       let(:id_hash) do
-        {efforts.first.id.to_s => people.first.id.to_s,
-         efforts.second.id.to_s => people.first.id.to_s}
+        { efforts.first.id.to_s => people.first.id.to_s,
+          efforts.second.id.to_s => people.first.id.to_s }
       end
 
       it "returns an unsuccessful response with descriptive message and descriptive errors" do
@@ -71,18 +71,18 @@ RSpec.describe Interactors::AssignPeopleToEfforts do
 
       it "returns saved and unsaved effort/person pairs within the relevant resources key" do
         expect(response.resources[:saved].size).to eq(1)
-        expect(response.resources[:saved]).to include({effort: efforts.first, person: people.first})
+        expect(response.resources[:saved]).to include({ effort: efforts.first, person: people.first })
         expect(response.resources[:unsaved].size).to eq(1)
-        expect(response.resources[:unsaved]).to include({effort: efforts.second, person: people.first})
+        expect(response.resources[:unsaved]).to include({ effort: efforts.second, person: people.first })
       end
     end
 
     context "when any person is not successfully assigned to an effort and more than three pairs are provided" do
       let(:efforts) { create_list(:effort, 3, event: event) }
       let(:id_hash) do
-        {efforts.first.id.to_s => people.first.id.to_s,
-         efforts.second.id.to_s => people.first.id.to_s,
-         efforts.third.id.to_s => people.second.id.to_s}
+        { efforts.first.id.to_s => people.first.id.to_s,
+          efforts.second.id.to_s => people.first.id.to_s,
+          efforts.third.id.to_s => people.second.id.to_s }
       end
 
       it "returns a descriptive message with the number of pairs" do
@@ -95,12 +95,12 @@ RSpec.describe Interactors::AssignPeopleToEfforts do
 
     context "when any person_id is nil" do
       let(:id_hash) do
-        {efforts.first.id.to_s => nil,
-         efforts.second.id.to_s => nil}
+        { efforts.first.id.to_s => nil,
+          efforts.second.id.to_s => nil }
       end
 
       it "creates new Person records and assigns them to the provided efforts" do
-        expect { response }.to change { Person.count }.by(2)
+        expect { response }.to change(Person, :count).by(2)
         response.resources[:saved].each do |person_effort_hash|
           effort = person_effort_hash[:effort]
           person = person_effort_hash[:person]
@@ -114,8 +114,8 @@ RSpec.describe Interactors::AssignPeopleToEfforts do
 
     context "when any effort is not found" do
       let(:id_hash) do
-        {efforts.first.id.to_s => people.first.id.to_s,
-         "0" => people.second.id.to_s}
+        { efforts.first.id.to_s => people.first.id.to_s,
+          "0" => people.second.id.to_s }
       end
 
       it "raises an error" do
@@ -125,8 +125,8 @@ RSpec.describe Interactors::AssignPeopleToEfforts do
 
     context "when any person is not found" do
       let(:id_hash) do
-        {efforts.first.id.to_s => people.first.id.to_s,
-         efforts.second.id.to_s => "0"}
+        { efforts.first.id.to_s => people.first.id.to_s,
+          efforts.second.id.to_s => "0" }
       end
 
       it "raises an error" do

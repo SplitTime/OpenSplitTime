@@ -4,11 +4,13 @@ module Interactors
 
     PERSONAL_ATTRIBUTES = [:first_name, :last_name, :gender, :birthdate, :email, :phone, :photo].freeze
 
-    def self.perform!(id_hash)
-      new(id_hash).perform!
+    # @param trusted [Boolean] see ContributePersonalDetails
+    def self.perform!(id_hash, trusted: false)
+      new(id_hash, trusted: trusted).perform!
     end
 
-    def initialize(id_hash)
+    def initialize(id_hash, trusted: false)
+      @trusted = trusted
       @id_hash = id_hash.transform_keys(&:to_i).transform_values { |person_id| person_id&.to_i }
       @errors = []
       @resources = { saved: [], unsaved: [] }
@@ -24,15 +26,13 @@ module Interactors
 
     private
 
-    attr_reader :id_hash, :errors, :resources
+    attr_reader :id_hash, :trusted, :errors, :resources
 
     def find_and_pull_attributes(effort_id, person_id)
       person = person_id ? people[person_id] : Person.new
       effort = efforts[effort_id]
       effort.person = person
-      Interactors::PullAttributes.perform(effort, person, PERSONAL_ATTRIBUTES)
-      Interactors::PullGeoAttributes.perform(effort, person)
-      Interactors::RefreshContactAttributes.perform(effort, person)
+      Interactors::ContributePersonalDetails.perform(effort, person, attributes: PERSONAL_ATTRIBUTES, trusted: trusted)
       [effort, person]
     end
 
@@ -95,7 +95,8 @@ module Interactors
       when 0
         "No records were created. "
       when 1
-        "Reconciled #{resources[:saved].first[:person].full_name} with #{resources[:saved].first[:effort].full_name}. "
+        "Reconciled #{resources[:saved].first[:person].display_full_name} with " \
+        "#{resources[:saved].first[:effort].full_name}. "
       else
         "Reconciled #{resources[:saved].size} efforts. "
       end
@@ -107,7 +108,7 @@ module Interactors
         "No records failed to reconcile. "
       when 1
         unsaved = resources[:unsaved].first
-        "Could not reconcile #{unsaved[:person].full_name} with #{unsaved[:effort].full_name}. "
+        "Could not reconcile #{unsaved[:person].display_full_name} with #{unsaved[:effort].full_name}. "
       else
         "#{resources[:unsaved].size} efforts could not be reconciled. "
       end

@@ -1,7 +1,6 @@
 class HistoricalFactAutoReconciler
   include ActionView::Helpers::TextHelper
 
-  PERSONAL_ATTRIBUTES = [:first_name, :last_name, :gender, :birthdate, :email, :phone].freeze
   RESULT_KINDS = ["dns", "dnf", "finished"].freeze
 
   def self.reconcile(parent)
@@ -58,11 +57,7 @@ class HistoricalFactAutoReconciler
     person = linked_person || sure_person || (Person.new unless candidates.anyone_plausible?(fact))
     return if person.nil?
 
-    if person.new_record? || sure_person
-      ::Interactors::PullAttributes.perform(fact, person, PERSONAL_ATTRIBUTES)
-      ::Interactors::PullGeoAttributes.perform(fact, person)
-      ::Interactors::RefreshContactAttributes.perform(fact, person)
-    end
+    ::Interactors::ContributePersonalDetails.perform(fact, person) if person.new_record? || sure_person
 
     person.historical_facts << fact
     person.save

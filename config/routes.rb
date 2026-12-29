@@ -120,6 +120,7 @@ Rails.application.routes.draw do
       patch :update_split_times
       patch :set_data_status
       patch :rebuild
+      patch :unlink_person
       patch :unstart
       patch :start
       patch :stop

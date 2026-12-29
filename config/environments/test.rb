@@ -8,9 +8,8 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
-  # While tests run files are not watched, reloading is not necessary.
-  config.cache_classes = false
-  config.enable_reloading = true
+  # Spring, which bin/rspec uses, needs reloading. CI runs without Spring, and its specs are faster with reloading off.
+  config.enable_reloading = ENV["CI"].blank?
   config.action_view.cache_template_loading = true
 
   # Eager loading loads your entire application. When running a single test locally,
@@ -51,7 +50,7 @@ Rails.application.configure do
   # The :test delivery method accumulates sent emails in the
   # ActionMailer::Base.deliveries array.
   config.action_mailer.delivery_method = :test
-  config.action_mailer.default_url_options = {host: "localhost:3000"}
+  config.action_mailer.default_url_options = { host: "localhost:3000" }
 
   config.active_job.queue_adapter = :test
 

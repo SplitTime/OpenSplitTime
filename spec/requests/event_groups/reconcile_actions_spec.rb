@@ -19,6 +19,7 @@ RSpec.describe "Reconciling efforts from the reconcile page" do
 
   describe "PATCH associate_people" do
     it "links the effort and removes its row" do
+      effort.update_columns(first_name: person.first_name, last_name: person.last_name)
       patch associate_people_event_group_path(event_group), params: { ids: { effort.id => person.id } }, headers: stream
 
       expect(effort.reload.person).to eq(person)
@@ -45,10 +46,20 @@ RSpec.describe "Reconciling efforts from the reconcile page" do
       expect(response.body).to include(%(action="remove" target="#{dom_id(effort, :reconcile_row)}"))
     end
 
+    it "refuses a person who is no possible match, and shows the row again with the error" do
+      patch associate_people_event_group_path(event_group), params: { ids: { effort.id => person.id } }, headers: stream
+
+      expect(effort.reload.person_id).to be_nil
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(%(action="replace" target="#{dom_id(effort, :reconcile_row)}"))
+      expect(response.body).to include("This change could not be saved")
+    end
+
     it "shows the row again with the error when the link fails" do
       failed = Interactors::Response.new([{ title: "Person could not be saved", detail: { messages: ["invalid"] } }],
                                          "Could not reconcile.", { saved: [], unsaved: [{ effort:, person: }] })
       allow(Interactors::AssignPeopleToEfforts).to receive(:perform!).and_return(failed)
+      effort.update_columns(first_name: person.first_name, last_name: person.last_name)
 
       patch associate_people_event_group_path(event_group), params: { ids: { effort.id => person.id } }, headers: stream
 

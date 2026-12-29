@@ -56,6 +56,7 @@ module OstMcp
           event_groups = efforts.map(&:event_group).uniq
           return not_authorized unless event_groups.all? { |group| authorized?(user, group, :associate_people?) }
 
+          check_possible_match(person, efforts) unless person.nil? || user.admin?
           reconcile(person, efforts, user, dry_run)
         rescue Refused => e
           respond_with_error(e.message)
@@ -108,9 +109,19 @@ module OstMcp
           person
         end
 
+        # As on the reconcile pages, where only an admin's link is trusted without evidence.
+        def check_possible_match(person, efforts)
+          candidates = ::DuplicatePeople::ReconcileCandidates.new(efforts)
+          others = efforts.reject { |effort| candidates.include?(effort, person.id) }
+          return if others.empty?
+
+          raise Refused, "Person #{person.id} is not a possible match for effort #{others.map(&:id).join(' or ')}. " \
+                         "Nothing was reconciled."
+        end
+
         def reconcile(person, efforts, user, dry_run)
           linked = ordered(person, efforts)
-          preview = preview_person(person, linked)
+          preview = preview_person(person, linked, trusted: user.admin?)
           result = {
             dry_run:,
             person: summary(person, preview, efforts.size, user),
@@ -120,7 +131,7 @@ module OstMcp
           }
           return respond_with(result) if dry_run
 
-          person_id, saved, failed = as_user(user) { link(person&.id, linked.map(&:id)) }
+          person_id, saved, failed = as_user(user) { link(person&.id, linked.map(&:id), trusted: user.admin?) }
           if failed
             return respond_with_error("#{saved} of #{efforts.size} efforts were reconciled" \
                                       "#{" to person #{person_id}" if person_id}. The rest failed: #{failure(failed)}")
@@ -138,13 +149,11 @@ module OstMcp
         end
 
         # The person with every effort's details applied, unsaved, as AssignPeopleToEfforts would apply them.
-        def preview_person(person, efforts)
+        def preview_person(person, efforts, trusted:)
           preview = person ? ::Person.find(person.id) : ::Person.new
           attributes = ::Interactors::AssignPeopleToEfforts::PERSONAL_ATTRIBUTES
           efforts.each do |effort|
-            ::Interactors::PullAttributes.perform(effort, preview, attributes)
-            ::Interactors::PullGeoAttributes.perform(effort, preview)
-            ::Interactors::RefreshContactAttributes.perform(effort, preview)
+            ::Interactors::ContributePersonalDetails.perform(effort, preview, attributes:, trusted:)
           end
           preview
         end
@@ -186,7 +195,7 @@ module OstMcp
         #
         # @return [Array(Integer, Integer, Interactors::Response)] the person's id (nil if none was created), how
         #   many efforts were linked, and the failed response, or nil when all were linked
-        def link(person_id, effort_ids)
+        def link(person_id, effort_ids, trusted:)
           if person_id.nil?
             created = ::Interactors::AssignPeopleToEfforts.perform!({ effort_ids.first => nil })
             return [nil, 0, created] unless created.successful?
@@ -194,10 +203,12 @@ module OstMcp
             person_id = created.resources[:saved].first[:person].id
             effort_ids = effort_ids.drop(1)
             already = 1
+            # A new person takes the details of all of these efforts, not only the first
+            trusted = true
           end
           return [person_id, already.to_i, nil] if effort_ids.empty?
 
-          response = ::Interactors::AssignPeopleToEfforts.perform!(effort_ids.index_with(person_id))
+          response = ::Interactors::AssignPeopleToEfforts.perform!(effort_ids.index_with(person_id), trusted:)
           saved = already.to_i + response.resources[:saved].size
           [person_id, saved, (response unless response.successful?)]
         end

@@ -38,8 +38,9 @@ class EffortParameters < BaseParameters
      :scheduled_start_time, :assumed_start_time, :actual_start_time, :best_performance, :search]
   end
 
+  # The person is left out: efforts are linked to people only by reconciling, which checks for a possible match.
   def self.permitted
-    [:id, :slug, :event_id, :person_id, :participant_id, :first_name, :last_name, :gender, :wave, :bib_number,
+    [:id, :slug, :event_id, :first_name, :last_name, :gender, :wave, :bib_number,
      :bib_number_hardcoded, :age, :birthdate, :city, :state_code, :country_code, :finished, :start_time,
      :scheduled_start_time, :scheduled_start_time_local, :scheduled_start_offset, :beacon_url, :report_url, :photo,
      :phone, :email, :checked_in, :emergency_contact, :emergency_phone, :comments,

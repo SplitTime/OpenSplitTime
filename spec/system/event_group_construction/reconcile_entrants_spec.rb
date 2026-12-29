@@ -17,6 +17,8 @@ RSpec.describe "reconcile entrants from the reconcile view" do
   scenario "Auto reconcile" do
     visit_page
 
+    expect(page).to have_content("Start with Auto Reconcile")
+    expect(page).to have_button("Auto Reconcile", count: 1)
     click_button "Auto Reconcile"
     expect(page).to have_current_path(reconcile_event_group_path(event_group))
     expect(page).to have_content("Automatic reconcile has started.")
@@ -77,14 +79,6 @@ RSpec.describe "reconcile entrants from the reconcile view" do
       expect(page).to have_content("Placeholder name")
       expect(page).to have_no_button("New person")
     end
-  end
-
-  scenario "Create people for every effort that matches nobody" do
-    give_newcomer_names
-    visit_page
-
-    expect { click_button "Create 4 new people" }.to change(Person, :count).by(4)
-    expect(page).to have_content("All entrants have been reconciled")
   end
 
   scenario "Load the next efforts as the page scrolls", :js do

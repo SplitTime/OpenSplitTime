@@ -82,13 +82,6 @@ class ReconcilePresenter < BasePresenter
     candidates.best(effort).drop(CANDIDATES_SHOWN)
   end
 
-  # Efforts of this page that nobody could be, which may become new people together
-  def efforts_matching_nobody
-    @efforts_matching_nobody ||= page_efforts.reject do |effort|
-      effort.placeholder_name? || candidates.anyone_plausible?(effort)
-    end
-  end
-
   def candidate_age(person)
     person.current_age_conditionally_obscured(current_user)
   end

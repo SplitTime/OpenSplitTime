@@ -1,5 +1,9 @@
 en:
   event_groups:
+    reconcile:
+      auto_reconcile_callout:
+        main_text: "Start with Auto Reconcile"
+        detail_paragraph: "It links efforts that surely match someone already in OpenSplitTime, and creates new people for efforts nobody could be. Whatever it isn't sure of stays here for you to decide."
     contact_details_callout:
       main_text: "%{count} of %{total} entrants have no email, phone or birthdate"
       detail_paragraph: "Without contact information, reconciling entrants with their past results is much more difficult, and sometimes impossible."

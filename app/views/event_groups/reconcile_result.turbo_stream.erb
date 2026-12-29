@@ -1,4 +1,4 @@
-<%# locals: (presenter:, removed_ids:, batch_id:) -%>
+<%# locals: (presenter:, removed_ids:) -%>
 
 <% removed_ids.each do |effort_id| %>
   <%= turbo_stream.remove "reconcile_row_effort_#{effort_id}" %>
@@ -9,9 +9,6 @@
                            locals: { presenter: presenter,
                                      effort: effort,
                                      error: "This change could not be saved: see the message above." } %>
-<% end %>
-<% if batch_id.present? %>
-  <%= turbo_stream.remove batch_id %>
 <% end %>
 <%= turbo_stream.replace "unreconciled_efforts_count",
                          partial: "event_groups/reconcile/count",

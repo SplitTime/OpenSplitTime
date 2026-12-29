@@ -1,9 +1,5 @@
 <%# locals: (presenter:) -%>
 
-<% if presenter.efforts_matching_nobody.any? %>
-  <%= render partial: "event_groups/reconcile/batch", locals: { presenter: presenter } %>
-<% end %>
-
 <% presenter.page_efforts.each do |effort| %>
   <%= render partial: "event_groups/reconcile/effort", locals: { presenter: presenter, effort: effort, error: nil } %>
 <% end %>

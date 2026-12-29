@@ -254,7 +254,7 @@ class EventGroupsController < ApplicationController
       warning = "No person was created for #{helpers.pluralize(placeholders.size, 'effort')} with a placeholder " \
                 "name, such as \"Anonymous Participant\"."
     end
-    respond_to_reconcile(response, requested - placeholders.map(&:id), warning:, batch_id: params[:batch_id])
+    respond_to_reconcile(response, requested - placeholders.map(&:id), warning:)
   end
 
   def connect_service
@@ -482,16 +482,16 @@ class EventGroupsController < ApplicationController
 
   # The rows of the efforts asked about go, whether this request or someone else reconciled them; an effort that
   # failed comes back with the error.
-  def respond_to_reconcile(response, effort_ids, warning: nil, batch_id: nil)
+  def respond_to_reconcile(response, effort_ids, warning: nil)
     unsaved_ids = response.resources[:unsaved].map { |resources| resources[:effort].id }
 
     respond_to do |format|
       format.turbo_stream do
         flash.now[:warning] = warning
-        set_flash_message_now(response) if unsaved_ids.any? || batch_id
+        set_flash_message_now(response) if unsaved_ids.any?
         presenter = ReconcilePresenter.new(@event_group, view_context, only_ids: unsaved_ids)
         render "event_groups/reconcile_result",
-               locals: { presenter:, removed_ids: effort_ids - unsaved_ids, batch_id: },
+               locals: { presenter:, removed_ids: effort_ids - unsaved_ids },
                status: unsaved_ids.any? ? :unprocessable_content : :ok
       end
       format.html do

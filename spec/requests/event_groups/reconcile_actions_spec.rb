@@ -59,16 +59,15 @@ RSpec.describe "Reconciling efforts from the reconcile page" do
   end
 
   describe "POST create_people" do
-    it "creates a person for the effort and removes the batch prompt" do
+    it "creates a person for the effort and removes its row" do
       effort.update_columns(last_name: "Newcomer")
 
       expect do
-        post create_people_event_group_path(event_group),
-             params: { effort_ids: [effort.id], batch_id: "reconcile_batch_first" }, headers: stream
+        post create_people_event_group_path(event_group), params: { effort_ids: [effort.id] }, headers: stream
       end.to change(Person, :count).by(1)
 
       expect(effort.reload.person_id).to be_present
-      expect(response.body).to include(%(action="remove" target="reconcile_batch_first"))
+      expect(response.body).to include(%(action="remove" target="#{dom_id(effort, :reconcile_row)}"))
     end
 
     it "creates nobody for an effort of another event group" do

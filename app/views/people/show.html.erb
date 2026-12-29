@@ -44,7 +44,7 @@
     <div class="row">
       <div class="col d-inline-flex justify-content-between">
         <div>
-          <% if @presenter.unclaimed? && user_signed_in? && current_user.authorized_to_claim?(@presenter.person) %>
+          <% if user_signed_in? && current_user.authorized_to_claim?(@presenter.person) %>
             <%= button_to "This is me", avatar_claim_person_path(@presenter.person),
                           class: "btn btn-outline-success",
                           method: :patch,

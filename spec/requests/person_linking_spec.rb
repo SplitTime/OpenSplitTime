@@ -83,7 +83,7 @@ RSpec.describe "Linking efforts and historical facts to people" do
 
       expect(stranger.reload.person_id).to be_nil
       expect(effort.reload.person).to eq(person)
-      expect(flash[:warning]).to include("1 effort could not be linked")
+      expect(flash[:warning]).to include("Reconciled Z. H.", "Nobody Atall could not be linked")
     end
 
     it "takes no wildcards in a name" do

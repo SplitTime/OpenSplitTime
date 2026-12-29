@@ -64,6 +64,16 @@ module Interactors
         detail: { messages: [message] } }
     end
 
+    def not_a_possible_match_error(effort)
+      { title: "#{effort.full_name} could not be linked",
+        detail: { messages: ["The person is not a possible match"] } }
+    end
+
+    def efforts_not_available_error(count)
+      { title: "#{count} #{'effort'.pluralize(count)} could not be linked",
+        detail: { messages: ["Only this event group's unreconciled efforts can be linked"] } }
+    end
+
     def efforts_not_provided_error
       { title: "Efforts not provided",
         detail: { messages: ["No efforts were provided"] } }

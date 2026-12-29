@@ -237,21 +237,9 @@ class EventGroupsController < ApplicationController
   def associate_people
     authorize @event_group
 
-    requested = params.fetch(:ids, {}).to_unsafe_h.to_h { |effort_id, person_id| [effort_id.to_i, person_id.to_i] }
-    efforts = @event_group.unreconciled_efforts.where(id: requested.keys).includes(:event).to_a
-    candidates = DuplicatePeople::ReconcileCandidates.new(efforts)
-    linkable = efforts.select { |effort| candidates.include?(effort, requested[effort.id]) }
-    if linkable.any?
-      response = Interactors::AssignPeopleToEfforts.perform!(requested.slice(*linkable.map(&:id)),
-                                                             trusted: current_user.admin?)
-      set_flash_message(response)
-    end
-    refused_count = requested.size - linkable.size
-    if refused_count.positive?
-      refused = "#{helpers.pluralize(refused_count, 'effort')} could not be linked, because it is already linked or " \
-                "the person is not a possible match."
-      flash[:warning] = [flash[:warning], refused].compact.join("\n")
-    end
+    id_hash = params.fetch(:ids, {}).to_unsafe_h
+    response = Interactors::AssignPossibleMatches.perform!(@event_group, id_hash, trusted: current_user.admin?)
+    set_flash_message(response)
     redirect_to reconcile_event_group_path(@event_group)
   end
 

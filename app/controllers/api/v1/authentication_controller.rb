@@ -6,7 +6,7 @@ module Api
       def create
         skip_authorization
         user = User.find_by(email: params[:user][:email])
-        if user&.valid_password?(params[:user][:password])
+        if user&.confirmed? && user.valid_password?(params[:user][:password])
           render json: {
             token: JsonWebToken.encode({ sub: user.id }, duration: token_duration),
             expiration: Time.current + token_duration

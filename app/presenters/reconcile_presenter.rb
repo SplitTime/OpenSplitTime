@@ -82,6 +82,16 @@ class ReconcilePresenter < BasePresenter
     candidates.best(effort).drop(CANDIDATES_SHOWN)
   end
 
+  # Whether Auto Reconcile would decide any effort of this page: one with a single sure match, which it links, or one
+  # nobody could be, which becomes a new person. A first page with neither suggests it has nothing left to do.
+  def auto_reconcile_would_act?
+    page_efforts.any? do |effort|
+      next false if effort.placeholder_name?
+
+      candidates.sure_match(effort) || !candidates.anyone_plausible?(effort)
+    end
+  end
+
   def candidate_age(person)
     person.current_age_conditionally_obscured(current_user)
   end

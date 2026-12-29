@@ -24,6 +24,27 @@ RSpec.describe "reconcile entrants from the reconcile view" do
     expect(page).to have_content("Automatic reconcile has started.")
   end
 
+  scenario "Leave out Auto Reconcile once only a person can decide" do
+    others = event_group.unreconciled_efforts.where.not(id: entrant.id)
+    others.update_all(person_id: people(:bruno_fadel).id)
+    person = people(:rachelle_eichmann)
+    entrant.update_columns(first_name: person.first_name, last_name: person.last_name, gender: "female",
+                           birthdate: nil, email: nil, phone: nil, age: nil)
+    visit_page
+
+    within(row) { expect(page).to have_content("Possible match") }
+    expect(page).to have_no_content("Start with Auto Reconcile")
+    expect(page).to have_no_button("Auto Reconcile")
+  end
+
+  scenario "Leave out Auto Reconcile when every effort has a placeholder name" do
+    event_group.unreconciled_efforts.update_all(first_name: "Anonymous", last_name: "Participant")
+    visit_page
+
+    expect(page).to have_content("4 unreconciled efforts")
+    expect(page).to have_no_button("Auto Reconcile")
+  end
+
   scenario "Auto reconcile", :js do
     visit_page
 

@@ -29,8 +29,10 @@
       </p>
     </div>
 
-    <%= render partial: "event_groups/reconcile/auto_reconcile_callout",
-               locals: { event_group: @presenter.event_group } %>
+    <% if @presenter.auto_reconcile_would_act? %>
+      <%= render partial: "event_groups/reconcile/auto_reconcile_callout",
+                 locals: { event_group: @presenter.event_group } %>
+    <% end %>
 
     <div data-controller="reconcile">
       <%= render partial: "event_groups/reconcile/page", locals: { presenter: @presenter } %>

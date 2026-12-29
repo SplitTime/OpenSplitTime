@@ -126,7 +126,7 @@ class User < ApplicationRecord
 
   # @return [Boolean]
   def authorized_to_claim?(person)
-    return false if avatar?
+    return false if avatar? || person.claimed?
 
     admin? || (last_name == person.last_name) || (first_name == person.first_name)
   end

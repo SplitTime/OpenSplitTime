@@ -1,4 +1,4 @@
-<%# locals: (effort:) -%>
+<%# locals: (effort:, presenter:) -%>
 
 <tr id="<%= dom_id(effort, :reconcile_row) %>" class="align-middle">
   <td><%= effort.personal_info %></td>
@@ -12,7 +12,7 @@
   </td>
   <td>
     <% if effort.suggested_match %>
-      <%= effort.suggested_match.personal_info %>
+      <%= presenter.match_info(effort) %>
     <% end %>
   </td>
   <td>

@@ -50,13 +50,14 @@ module Lotteries
       lottery_calculation.find_each do |calc|
         person = calc.person
         application = indexed_applications[[calc.person_id, calc.external_id]]
+        name_source = person.obscure_name? ? given_name_source(calc.person_id, application) : person
         location_source = application&.country_code.present? ? application : person
         entrant = entrants.find_or_initialize_by(person_id: calc.person_id)
 
         entrant.assign_attributes(
           division: indexed_divisions[calc.division],
-          first_name: person.first_name,
-          last_name: person.last_name,
+          first_name: name_source.first_name,
+          last_name: name_source.last_name,
           gender: person.gender,
           number_of_tickets: calc.ticket_count,
           birthdate: private_detail(:birthdate, calc.person_id, application),
@@ -76,8 +77,17 @@ module Lotteries
     # Uses only what the organization itself was given. The person record holds details given to other organizations,
     # and an organization can link its facts to any person, so taking them from there would disclose them.
     def private_detail(attribute, person_id, application)
-      facts = [application, *organization_facts.fetch(person_id, [])].compact
-      facts.lazy.filter_map { |fact| fact[attribute].presence }.first
+      given_facts(person_id, application).lazy.filter_map { |fact| fact[attribute].presence }.first
+    end
+
+    # A person who hides their name goes by the name the organization itself was given, for the same reason.
+    def given_name_source(person_id, application)
+      given_facts(person_id, application).first
+    end
+
+    # @return [Array<HistoricalFact>] what the organization was given about a person, the application first
+    def given_facts(person_id, application)
+      [application, *organization_facts.fetch(person_id, [])].compact
     end
 
     # @return [Hash<Integer, Array<HistoricalFact>>] each person's facts, the most recent first

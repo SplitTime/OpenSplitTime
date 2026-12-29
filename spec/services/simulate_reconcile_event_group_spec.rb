@@ -44,6 +44,26 @@ RSpec.describe SimulateReconcileEventGroup do
     expect(levels(:common_name_unknown).first(2)).to eq(%w[possible possible])
   end
 
+  it "gives the people past efforts in earlier event groups" do
+    people = candidates.best(effort_for(:sure_email)).map(&:person)
+
+    expect(people.first.efforts.count).to be_between(1, 3)
+    expect(people.first.efforts.map { |effort| effort.event.event_group_id }).not_to include(result.new_event_group.id)
+  end
+
+  it "builds people who hide their names, shown by initials unless the entrant gives the name" do
+    nickname = effort_for(:hidden_name_nickname)
+    hidden = candidates.sure_match(nickname)
+    expect(hidden).to be_obscure_name
+    expect(hidden.display_full_name_as_match_for(nickname, users(:third_user)))
+      .to eq("#{hidden.first_name[0]}. #{hidden.last_name[0]}.")
+
+    likely = effort_for(:hidden_name_likely)
+    expect(levels(:hidden_name_likely).first).to eq("likely")
+    expect(candidates.best(likely).first.person.display_full_name_as_match_for(likely, users(:third_user)))
+      .to eq(likely.full_name)
+  end
+
   it "builds entrants nobody could be" do
     expect(levels(:ruled_out)).to include("ruled_out")
     expect(candidates.anyone_plausible?(effort_for(:ruled_out))).to be(false)

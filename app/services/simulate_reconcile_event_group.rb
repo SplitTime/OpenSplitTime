@@ -1,12 +1,14 @@
 # Testing tool, for development and test only: duplicates an event group's events and fills them with unreconciled
 # entrants built to land at each level of the reconcile page, alongside the people they could be: sure, likely and
-# possible matches, a name change, a shared family email, runners sharing one name, efforts nobody could be and
-# placeholder names. Every identity is fabricated.
+# possible matches, a name change, a shared family email, runners sharing one name, people who hide their names,
+# efforts nobody could be and placeholder names. The people have past efforts in earlier event groups. Every identity
+# is fabricated.
 class SimulateReconcileEventGroup
   CASES = %i[
     sure_email sure_phone sure_birthdate sure_nickname name_change
     likely_email_typo likely_phone_transposed likely_birthdate_swapped
     possible_same_name family_email common_name_one_sure common_name_unknown
+    hidden_name_nickname hidden_name_likely
     ruled_out newcomer placeholder
   ].freeze
 
@@ -68,13 +70,13 @@ class SimulateReconcileEventGroup
 
   def sure_email
     runner = identity
-    create_person(runner.except(:birthdate, :phone))
+    create_person(runner.except(:birthdate, :phone), born: runner[:birthdate])
     runner.except(:birthdate, :phone)
   end
 
   def sure_phone
     runner = identity
-    create_person(runner.except(:birthdate, :email))
+    create_person(runner.except(:birthdate, :email), born: runner[:birthdate])
     runner.except(:birthdate, :email)
   end
 
@@ -99,13 +101,13 @@ class SimulateReconcileEventGroup
 
   def likely_email_typo
     runner = identity
-    create_person(runner.except(:birthdate, :phone))
+    create_person(runner.except(:birthdate, :phone), born: runner[:birthdate])
     runner.except(:birthdate, :phone).merge(email: one_letter_off(runner[:email]))
   end
 
   def likely_phone_transposed
     runner = identity
-    create_person(runner.except(:birthdate, :email))
+    create_person(runner.except(:birthdate, :email), born: runner[:birthdate])
     runner.except(:birthdate, :email).merge(phone: transposed(runner[:phone]))
   end
 
@@ -120,14 +122,14 @@ class SimulateReconcileEventGroup
 
   def possible_same_name
     runner = identity
-    create_person(runner.slice(:first_name, :last_name, :gender))
+    create_person(runner.slice(:first_name, :last_name, :gender), born: runner[:birthdate])
     runner
   end
 
   def family_email
     runner = identity(gender: "male")
     relative = identity(gender: "female").merge(last_name: runner[:last_name], email: runner[:email])
-    create_person(relative.except(:birthdate, :phone))
+    create_person(relative.except(:birthdate, :phone), born: relative[:birthdate])
     runner.except(:birthdate, :phone)
   end
 
@@ -175,8 +177,33 @@ class SimulateReconcileEventGroup
     }
   end
 
-  def create_person(attributes)
-    Person.create!(attributes)
+  # A person with one to three past efforts in earlier event groups, as a runner with a history has. `born` gives
+  # those efforts' ages when the person record has no birthdate.
+  def create_person(attributes, born: attributes[:birthdate])
+    person = Person.create!(attributes)
+    history_events.sample(rand(1..3)).each do |event|
+      age = ((event.scheduled_start_time - born.in_time_zone) / 1.year).to_i
+      event.efforts.create!(attributes.except(:obscure_name).merge(person:, age:))
+    end
+    person
+  end
+
+  def history_events
+    @history_events ||= Event.where(scheduled_start_time: ...1.month.ago).order(:scheduled_start_time).to_a
+                             .uniq(&:event_group_id)
+  end
+
+  def hidden_name_nickname
+    formal, nickname, gender = NICKNAMES.sample
+    runner = identity(gender:).merge(first_name: formal)
+    create_person(runner.except(:phone).merge(obscure_name: true))
+    runner.except(:birthdate, :phone).merge(first_name: nickname)
+  end
+
+  def hidden_name_likely
+    runner = identity
+    create_person(runner.except(:birthdate, :phone).merge(obscure_name: true), born: runner[:birthdate])
+    runner.except(:birthdate, :phone).merge(email: one_letter_off(runner[:email]))
   end
 
   def one_letter_off(email)

@@ -25,6 +25,10 @@ RSpec.describe HistoricalFactsReconcileJob do
     perform_enqueued_jobs { job }
   end
 
+  it "keeps its arguments out of the logs" do
+    expect(described_class.log_arguments).to be(false)
+  end
+
   context "when the user is not an admin" do
     let(:user) { users(:third_user) }
 

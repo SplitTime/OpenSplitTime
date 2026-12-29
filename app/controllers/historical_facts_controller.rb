@@ -92,9 +92,10 @@ class HistoricalFactsController < ApplicationController
     flash.now[:success] = "Auto reconcile has started."
   end
 
-  # PATCH /organizations/1/historical_facts/match?personal_info_hash=abc123&person_id=1&redirect_hash=abc123
+  # PATCH /organizations/1/historical_facts/match?historical_fact_id=1&person_id=1&next_historical_fact_id=2
   def match
-    personal_info_hash, person_id = params.values_at(:personal_info_hash, :person_id)
+    person_id = params[:person_id]
+    personal_info_hash = @organization.historical_facts.find_by(id: params[:historical_fact_id])&.personal_info_hash
     match = HistoricalFactMatch.new(@organization, personal_info_hash: personal_info_hash, person_id: person_id)
 
     if match.valid?
@@ -107,9 +108,8 @@ class HistoricalFactsController < ApplicationController
     end
   end
 
-  # GET /organizations/1/historical_facts/reconcile?personal_info_hash=abc123
+  # GET /organizations/1/historical_facts/reconcile?historical_fact_id=1
   def reconcile
-    params[:personal_info_hash] ||= @organization.historical_facts.unreconciled.order(:id).first&.personal_info_hash
     @presenter = OrganizationHistoricalFactsReconcilePresenter.new(@organization, view_context)
   end
 
@@ -117,9 +117,9 @@ class HistoricalFactsController < ApplicationController
 
   # The facts to review next, if there are any more
   def after_match_path
-    return organization_historical_facts_path(@organization) if params[:redirect_hash].blank?
+    return organization_historical_facts_path(@organization) if params[:next_historical_fact_id].blank?
 
-    reconcile_organization_historical_facts_path(@organization, personal_info_hash: params[:redirect_hash])
+    reconcile_organization_historical_facts_path(@organization, historical_fact_id: params[:next_historical_fact_id])
   end
 
   def set_organization

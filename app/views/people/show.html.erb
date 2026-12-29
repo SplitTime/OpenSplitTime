@@ -52,6 +52,15 @@
                             turbo_confirm: t(".confirm_person_claimed", user_email: current_user.email, person_full_name: @presenter.display_full_name),
                           } %>
           <% end %>
+          <% if @presenter.show_claim_help? %>
+            <p class="text-muted mb-0">
+              <%= t(".claim_help_html",
+                    contact_link: mail_to("mark@opensplittime.org", t(".claim_help_contact")),
+                    docs_link: link_to(t(".claim_help_docs"),
+                                       docs_url("user-info/profile-privacy/#claiming-your-person-record"),
+                                       target: "_blank", rel: "noopener")) %>
+            </p>
+          <% end %>
           <% if current_user.present? && (current_user.admin? || current_user.avatar == @presenter.person) %>
             <%= person_actions_dropdown_menu(@presenter) %>
           <% end %>

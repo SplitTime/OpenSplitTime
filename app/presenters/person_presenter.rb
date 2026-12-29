@@ -17,6 +17,16 @@ class PersonPresenter < BasePresenter
                                     .order("events.scheduled_start_time desc")
   end
 
+  # Whether to explain why the user can't claim this person. A hidden name is left out, since the explanation would
+  # confirm a guess at it.
+  #
+  # @return [Boolean]
+  def show_claim_help?
+    return false if current_user.nil? || current_user.avatar? || person.claimed? || person.obscure_name?
+
+    current_user.shares_name_with?(person) && !current_user.authorized_to_claim?(person)
+  end
+
   def method_missing(method, ...)
     if person.respond_to?(method)
       person.send(method, ...)

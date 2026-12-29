@@ -12,9 +12,9 @@
         <%= button_to "Match #{person_counter + 1}",
                       match_organization_historical_facts_path(
                         presenter.organization,
-                        personal_info_hash: presenter.personal_info_hash,
+                        historical_fact_id: presenter.selected_fact_id,
                         person_id: person.id,
-                        redirect_hash: presenter.next_personal_info_hash || presenter.previous_personal_info_hash,
+                        next_historical_fact_id: presenter.next_fact_id || presenter.previous_fact_id,
                       ),
                       method: :patch,
                       data: { turbo: false },

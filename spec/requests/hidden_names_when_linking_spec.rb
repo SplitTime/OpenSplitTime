@@ -27,7 +27,7 @@ RSpec.describe "Hidden names when linking people" do
 
   describe "historical facts reconcile" do
     def reconcile_page(fact)
-      get reconcile_organization_historical_facts_path(organization, personal_info_hash: fact.personal_info_hash)
+      get reconcile_organization_historical_facts_path(organization, historical_fact_id: fact.id)
       response.body
     end
 

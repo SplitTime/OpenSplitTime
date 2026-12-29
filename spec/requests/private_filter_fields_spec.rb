@@ -93,11 +93,11 @@ RSpec.describe "Filtering and sorting by private fields" do
 
     %w[birthdate email phone].each do |field|
       it "ignores a sort by #{field}" do
-        runners = [["Aaa", "1981-05-05", "b@example.com", "3035550102"], ["Bbb", "1980-05-05", "a@example.com", "3035550101"]]
-        runners.each do |first_name, birthdate, email, phone|
-          Person.create!(first_name: first_name, last_name: "Sortable", gender: :male, birthdate: birthdate,
-                         email: email, phone: phone)
-        end
+        [
+          { first_name: "Aaa", birthdate: "1981-05-05", email: "b@example.com", phone: "3035550102" },
+          { first_name: "Bbb", birthdate: "1980-05-05", email: "a@example.com", phone: "3035550101" },
+        ].each { |attributes| Person.create!(last_name: "Sortable", gender: :male, **attributes) }
+
         ascending, descending = [field, "-#{field}"].map do |sort|
           get "/api/v1/people", params: { filter: { last_name: "Sortable" }, sort: sort }
           response.parsed_body["data"].pluck("id")

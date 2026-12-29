@@ -8,7 +8,7 @@ module Interactors
 
     # @param source [Effort, HistoricalFact]
     # @param person [Person] changed but not saved
-    # @param trusted [Boolean] true to skip the check, as when an admin links the record
+    # @param trusted [Boolean] true to skip the check: an admin judged the link, or the person was just made from it
     def self.perform(source, person, attributes: ATTRIBUTES, trusted: false)
       return unless trusted || person.new_record? || same_detail?(source, person)
 

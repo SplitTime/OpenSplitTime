@@ -242,7 +242,9 @@ class EventGroupsController < ApplicationController
     candidates = DuplicatePeople::ReconcileCandidates.new(efforts)
     linkable = efforts.select { |effort| candidates.include?(effort, requested[effort.id]) }
     if linkable.any?
-      set_flash_message(Interactors::AssignPeopleToEfforts.perform!(requested.slice(*linkable.map(&:id))))
+      response = Interactors::AssignPeopleToEfforts.perform!(requested.slice(*linkable.map(&:id)),
+                                                             trusted: current_user.admin?)
+      set_flash_message(response)
     end
     refused_count = requested.size - linkable.size
     if refused_count.positive?

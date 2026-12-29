@@ -55,6 +55,22 @@ RSpec.describe "Linking efforts and historical facts to people" do
       expect(person.reload).to have_attributes(email: "organizer@trailmail.net", phone: "7204182296")
     end
 
+    context "when an admin links them" do
+      before { login_as users(:admin_user), scope: :user }
+
+      it "brings the person's details up to date with only a name to go on" do
+        associate(effort.id => person.id)
+
+        expect(effort.reload.person).to eq(person)
+        expect(person.reload).to have_attributes(email: "organizer@trailmail.net", phone: "7204182296")
+      end
+
+      it "still refuses someone who is not a possible match" do
+        expect { associate(stranger.id => person.id) }.not_to(change { contact_details })
+        expect(stranger.reload.person_id).to be_nil
+      end
+    end
+
     it "links a match whose name is different but whose email is the same" do
       stranger.update!(email: person.email)
       associate(stranger.id => person.id)
@@ -124,6 +140,14 @@ RSpec.describe "Linking efforts and historical facts to people" do
       expect(unrelated_fact.reload.person_id).to be_nil
       expect(flash[:danger]).to include("not a possible match")
       expect(flash[:danger]).not_to include("Hiddenname")
+    end
+
+    it "brings the person's details up to date when an admin links them with only a name to go on" do
+      login_as users(:admin_user), scope: :user
+      match(fact, person.id)
+
+      expect(fact.reload.person).to eq(person)
+      expect(person.reload.email).to eq("organizer@trailmail.net")
     end
 
     it "refuses facts that don't exist, and the page it returns to still opens" do

@@ -16,6 +16,12 @@ class OrganizationHistoricalFactsReconcilePresenter < OrganizationPresenter
     historical_facts.where(personal_info_hash: personal_info_hash)
   end
 
+  # @param person [Person]
+  # @return [String]
+  def match_name(person)
+    person.display_full_name_as_match_for(master_fact, current_user)
+  end
+
   # @return [String, nil]
   def previous_personal_info_hash
     historical_facts.unreconciled.where("id < ?",

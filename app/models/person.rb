@@ -98,6 +98,19 @@ class Person < ApplicationRecord
     hide_age_applied_for?(user) ? nil : current_age_non_obscured
   end
 
+  # The person's name for someone deciding whether a record is theirs. A hidden name is shown only when the record
+  # already gives it in full. A shared organization is no reason to show it, because anyone can create an organization
+  # and link a record that has only the initials.
+  #
+  # @param record [Effort, HistoricalFact]
+  # @param user [User]
+  # @return [String]
+  def display_full_name_as_match_for(record, user)
+    return display_full_name_non_obscured if full_name.casecmp?(record.full_name)
+
+    display_full_name_conditionally_obscured(user)
+  end
+
   def unclaimed?
     claimant.nil?
   end

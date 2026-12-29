@@ -20,7 +20,18 @@ RSpec.describe HistoricalFactsReconcileJob do
   end
 
   it "calls HistoricalFactReconciler with the correct arguments" do
-    expect(HistoricalFactReconciler).to receive(:reconcile).with(event, personal_info_hash: personal_info_hash, person_id: person.id)
+    expect(HistoricalFactReconciler).to receive(:reconcile)
+      .with(event, personal_info_hash: personal_info_hash, person_id: person.id, trusted: true)
     perform_enqueued_jobs { job }
+  end
+
+  context "when the user is not an admin" do
+    let(:user) { users(:third_user) }
+
+    it "doesn't trust the link" do
+      expect(HistoricalFactReconciler).to receive(:reconcile)
+        .with(event, personal_info_hash: personal_info_hash, person_id: person.id, trusted: false)
+      perform_enqueued_jobs { job }
+    end
   end
 end

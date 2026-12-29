@@ -35,7 +35,8 @@ class HistoricalFactsController < ApplicationController
       render turbo_stream: turbo_stream.replace(
         "form_modal",
         partial: "historical_facts/new_modal",
-        locals: { fact: @historical_fact }),
+        locals: { fact: @historical_fact }
+      ),
              status: :unprocessable_content
     end
   end
@@ -49,7 +50,8 @@ class HistoricalFactsController < ApplicationController
       render turbo_stream: turbo_stream.replace(
         "form_modal",
         partial: "historical_facts/edit_modal",
-        locals: { fact: @historical_fact }),
+        locals: { fact: @historical_fact }
+      ),
              status: :unprocessable_content
     end
   end
@@ -87,31 +89,21 @@ class HistoricalFactsController < ApplicationController
   # PATCH /organizations/1/historical_facts/auto_reconcile
   def auto_reconcile
     HistoricalFactsAutoReconcileJob.perform_later(@organization, current_user: current_user)
-    flash[:success] = "Auto reconcile has started."
+    flash.now[:success] = "Auto reconcile has started."
   end
 
   # PATCH /organizations/1/historical_facts/match?personal_info_hash=abc123&person_id=1&redirect_hash=abc123
   def match
-    redirect_hash = params[:redirect_hash]
-    personal_info_hash = params[:personal_info_hash]
-    person_id = params[:person_id]
-    person = person_id == "new" ? Person.new : Person.find(person_id)
+    personal_info_hash, person_id = params.values_at(:personal_info_hash, :person_id)
+    match = HistoricalFactMatch.new(@organization, personal_info_hash: personal_info_hash, person_id: person_id)
 
-    if personal_info_hash.present? && person.present?
-      HistoricalFactsReconcileJob.perform_later(
-        @organization,
-        current_user: current_user,
-        personal_info_hash: personal_info_hash,
-        person_id: person_id,
-      )
-
-      if redirect_hash.present?
-        redirect_to reconcile_organization_historical_facts_path(@organization, personal_info_hash: redirect_hash), flash: { success: "Matching facts with #{person.full_name.presence || 'new Person'}" }
-      else
-        redirect_to organization_historical_facts_path(@organization), flash: { warning: "Nothing to reconcile." }
-      end
+    if match.valid?
+      HistoricalFactsReconcileJob.perform_later(@organization, current_user: current_user,
+                                                               personal_info_hash: personal_info_hash,
+                                                               person_id: person_id)
+      redirect_to after_match_path, flash: { success: "Matching facts with #{match.person_name}" }
     else
-      redirect_to reconcile_organization_historical_facts_path(@organization), flash: { danger: "Unable to match person_id: #{person_id || '[missing]'} and personal_info_hash: #{personal_info_hash || '[missing'}" }
+      redirect_to reconcile_organization_historical_facts_path(@organization), flash: { danger: match.error_message }
     end
   end
 
@@ -122,6 +114,13 @@ class HistoricalFactsController < ApplicationController
   end
 
   private
+
+  # The facts to review next, if there are any more
+  def after_match_path
+    return organization_historical_facts_path(@organization) if params[:redirect_hash].blank?
+
+    reconcile_organization_historical_facts_path(@organization, personal_info_hash: params[:redirect_hash])
+  end
 
   def set_organization
     @organization = Organization.friendly.find(params[:organization_id])

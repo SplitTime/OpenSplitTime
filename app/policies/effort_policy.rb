@@ -44,6 +44,10 @@ class EffortPolicy < ApplicationPolicy
     start?
   end
 
+  def unlink_person?
+    user.admin?
+  end
+
   def rebuild?
     user.authorized_to_edit?(effort)
   end

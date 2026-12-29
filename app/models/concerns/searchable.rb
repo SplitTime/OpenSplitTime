@@ -14,13 +14,22 @@ module Searchable
     scope :email_matches_or_nil, ->(param) { where(arel_table["email"].matches(param)).or(where(email: nil)) }
     scope :phone_matches, ->(param) { where(arel_table["phone"].matches("%#{param}%")) }
     scope :phone_matches_or_nil, ->(param) { where(arel_table["phone"].matches("%#{param}%")).or(where(phone: nil)) }
-    scope :first_name_matches, ->(param) { where(arel_table["first_name"].matches("%#{param}%")) }
+    # In these names, % and _ are matched literally, so that a runner entered as "%" doesn't match everyone.
+    scope :first_name_matches, lambda { |param|
+      where(arel_table["first_name"].matches("%#{sanitize_sql_like(param.to_s)}%"))
+    }
     scope :first_name_matches_either_way, lambda { |param|
       first_name_matches(param).or(where("strpos(lower(?), lower(#{table_name}.first_name)) > 0", param.to_s))
     }
-    scope :first_name_matches_exact, ->(param) { where(arel_table["first_name"].matches(param.to_s)) }
-    scope :last_name_matches, ->(param) { where(arel_table["last_name"].matches("#{param}%")) }
-    scope :last_name_matches_exact, ->(param) { where(arel_table["last_name"].matches(param.to_s)) }
+    scope :first_name_matches_exact, lambda { |param|
+      where(arel_table["first_name"].matches(sanitize_sql_like(param.to_s)))
+    }
+    scope :last_name_matches, lambda { |param|
+      where(arel_table["last_name"].matches("#{sanitize_sql_like(param.to_s)}%"))
+    }
+    scope :last_name_matches_exact, lambda { |param|
+      where(arel_table["last_name"].matches(sanitize_sql_like(param.to_s)))
+    }
     scope :full_name_matches, lambda { |param|
       where("regexp_replace((first_name || last_name), '[^a-zA-Z0-9]+', '', 'g') ILIKE ?", normalize(param).to_s)
     }

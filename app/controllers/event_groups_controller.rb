@@ -237,8 +237,8 @@ class EventGroupsController < ApplicationController
   def associate_people
     authorize @event_group
 
-    id_hash = params[:ids].to_unsafe_h
-    response = Interactors::AssignPeopleToEfforts.perform!(id_hash)
+    id_hash = params.fetch(:ids, {}).to_unsafe_h
+    response = Interactors::AssignPossibleMatches.perform!(@event_group, id_hash, trusted: current_user.admin?)
     set_flash_message(response)
     redirect_to reconcile_event_group_path(@event_group)
   end

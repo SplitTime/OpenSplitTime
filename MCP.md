@@ -36,6 +36,8 @@ This is developer documentation. User-facing help lives in `docs/`, published to
   - `ApiTokenPolicy#index?`, which also hides API Tokens and Connected Apps from the settings sidebar
   - who may grant `write` on the consent screen and when creating an API token (today, any admin)
   - `OstMcp::Server::INSTRUCTIONS`, the tool descriptions and any prompts, which address "an administrator"
+  - `reconcile_efforts`, which already gives a non-admin what the reconcile pages do: links only to possible matches,
+    and changes to a person's details only when an email, phone or birthdate agrees. Its description covers admins only
   - this document's introduction, and the user guides on Connected Apps (#2356)
 - **API tokens scoped to an event group are refused.** Those are for posting raw times through `/api/v1` (#2252).
 - **The user comes only from the token.** Tools never take a user id.

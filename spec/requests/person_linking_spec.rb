@@ -1,0 +1,226 @@
+require "rails_helper"
+
+# Anyone can create an organization, so being able to edit one doesn't make its organizer trusted with other people's
+# records.
+RSpec.describe "Linking efforts and historical facts to people" do
+  include Warden::Test::Helpers
+  include ActiveJob::TestHelper
+
+  let(:organizer) { users(:third_user) }
+  let(:organization) { Organization.create!(name: "Outsider Org", created_by: organizer.id) }
+  let(:event_group) do
+    EventGroup.create!(name: "Outsider Group", organization: organization, home_time_zone: "UTC",
+                       created_by: organizer.id)
+  end
+  let(:course) { create(:course, :with_splits, organization: organization) }
+  let(:event) do
+    create(:event, event_group: event_group, course: course, scheduled_start_time: "2024-06-01 06:00:00")
+  end
+  let(:person) do
+    Person.create!(first_name: "Zebulon", last_name: "Hiddenname", gender: :male, birthdate: "1980-05-17",
+                   email: "zeb@trailmail.net", phone: "3034180001", obscure_name: true)
+  end
+  let(:effort) { create_effort("Zebulon", "Hiddenname") }
+  let(:stranger) { create_effort("Nobody", "Atall") }
+
+  before { login_as organizer, scope: :user }
+  after { Warden.test_reset! }
+
+  def create_effort(first_name, last_name, **attributes)
+    create(:effort, event: event, first_name: first_name, last_name: last_name, gender: :male, birthdate: nil,
+                    email: "organizer@trailmail.net", phone: "7204182296", **attributes)
+  end
+
+  def contact_details
+    person.reload.slice(:email, :phone, :birthdate, :city, :state_code)
+  end
+
+  describe "event group associate_people" do
+    def associate(ids)
+      patch associate_people_event_group_path(event_group), params: { ids: ids }
+    end
+
+    it "links a possible match without changing their details or showing a hidden name" do
+      expect { associate(effort.id => person.id) }.not_to(change { contact_details })
+
+      expect(effort.reload.person).to eq(person)
+      expect(flash[:success]).to include("Reconciled Z. H.")
+      expect(flash[:warning]).to be_nil
+    end
+
+    it "brings the person's details up to date when the effort gives one they already have" do
+      effort.update!(birthdate: person.birthdate)
+      associate(effort.id => person.id)
+
+      expect(person.reload).to have_attributes(email: "organizer@trailmail.net", phone: "7204182296")
+    end
+
+    context "when an admin links them" do
+      before { login_as users(:admin_user), scope: :user }
+
+      it "brings the person's details up to date with only a name to go on" do
+        associate(effort.id => person.id)
+
+        expect(effort.reload.person).to eq(person)
+        expect(person.reload).to have_attributes(email: "organizer@trailmail.net", phone: "7204182296")
+      end
+
+      it "still refuses someone who is not a possible match" do
+        expect { associate(stranger.id => person.id) }.not_to(change { contact_details })
+        expect(stranger.reload.person_id).to be_nil
+      end
+    end
+
+    it "links a match whose name is different but whose email is the same" do
+      stranger.update!(email: person.email)
+      associate(stranger.id => person.id)
+
+      expect(stranger.reload.person).to eq(person)
+    end
+
+    it "refuses someone who is not a possible match, and links the rest" do
+      associate(stranger.id => person.id, effort.id => person.id)
+
+      expect(stranger.reload.person_id).to be_nil
+      expect(effort.reload.person).to eq(person)
+      expect(flash[:warning]).to include("Reconciled Z. H.", "Nobody Atall could not be linked")
+    end
+
+    it "takes no wildcards in a name" do
+      wildcard = create_effort("%", "%")
+      associate(wildcard.id => person.id)
+
+      expect(wildcard.reload.person_id).to be_nil
+    end
+
+    it "refuses an effort of another event group" do
+      other = efforts(:rufa_2016_finished_first)
+      match = Person.find_by!(first_name: other.first_name, last_name: other.last_name)
+      event
+
+      expect { associate(other.id => match.id) }.not_to(change { other.reload.person_id })
+      expect(flash[:success]).to be_nil
+      expect(flash[:warning]).to include("1 effort could not be linked")
+    end
+
+    it "refuses an effort that is already linked" do
+      effort.update!(person: people(:bruno_fadel))
+
+      expect { associate(effort.id => person.id) }.not_to(change { effort.reload.person_id })
+    end
+  end
+
+  describe "historical facts match" do
+    let(:fact) do
+      create(:historical_fact, organization: organization, first_name: "Zebulon", last_name: "Hiddenname",
+                               gender: :male, kind: :dns, year: 2025, email: "organizer@trailmail.net")
+    end
+    let(:unrelated_fact) do
+      create(:historical_fact, organization: organization, first_name: "Nobody", last_name: "Atall", gender: :male,
+                               kind: :dns, year: 2025)
+    end
+
+    def match(fact, person_id)
+      perform_enqueued_jobs(only: HistoricalFactsReconcileJob) do
+        patch match_organization_historical_facts_path(organization),
+              params: { personal_info_hash: fact.personal_info_hash, person_id: person_id, redirect_hash: "any" }
+      end
+    end
+
+    it "links a possible match without changing their details or showing a hidden name" do
+      expect { match(fact, person.id) }.not_to(change { contact_details })
+
+      expect(fact.reload.person).to eq(person)
+      expect(flash[:success]).to eq("Matching facts with Z. H.")
+    end
+
+    it "refuses someone who is not a possible match" do
+      match(unrelated_fact, person.id)
+
+      expect(unrelated_fact.reload.person_id).to be_nil
+      expect(flash[:danger]).to include("not a possible match")
+      expect(flash[:danger]).not_to include("Hiddenname")
+    end
+
+    it "brings the person's details up to date when an admin links them with only a name to go on" do
+      login_as users(:admin_user), scope: :user
+      match(fact, person.id)
+
+      expect(fact.reload.person).to eq(person)
+      expect(person.reload.email).to eq("organizer@trailmail.net")
+    end
+
+    it "refuses facts that don't exist, and the page it returns to still opens" do
+      patch match_organization_historical_facts_path(organization),
+            params: { personal_info_hash: "none", person_id: person.id }
+      follow_redirect!
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Those historical facts were not found")
+    end
+
+    it "confirms the match when there are no more facts to review" do
+      patch match_organization_historical_facts_path(organization),
+            params: { personal_info_hash: fact.personal_info_hash, person_id: person.id }
+
+      expect(response).to redirect_to(organization_historical_facts_path(organization))
+      expect(flash[:success]).to eq("Matching facts with Z. H.")
+      expect(flash[:warning]).to be_nil
+    end
+
+    it "creates a new person" do
+      expect { match(unrelated_fact, "new") }.to change(Person, :count).by(1)
+      expect(unrelated_fact.reload.person).to have_attributes(first_name: "Nobody", last_name: "Atall")
+    end
+  end
+
+  describe "the effort form and imports" do
+    it "ignores a person when creating an effort" do
+      post efforts_path, params: { effort: { event_id: event.id, first_name: "Made", last_name: "Up", gender: "male",
+                                             person_id: person.id, participant_id: person.id } }
+
+      expect(event.efforts.reload.sole).to have_attributes(first_name: "Made", person_id: nil)
+    end
+
+    it "ignores a person when updating an effort" do
+      patch effort_path(effort), params: { effort: { city: "Ouray", person_id: person.id } }
+
+      expect(effort.reload).to have_attributes(city: "Ouray", person_id: nil)
+    end
+
+    it "ignores a person in an import" do
+      event
+      Tempfile.create(["entrants", ".csv"]) do |file|
+        file.write("First Name,Last Name,Gender,Person ID\nMade,Up,M,#{person.id}\n")
+        file.flush
+        perform_enqueued_jobs(only: ImportAsyncJob) do
+          post import_jobs_path,
+               params: { import_job: { parent_type: "EventGroup", parent_id: event_group.id,
+                                       format: "event_group_entrants",
+                                       files: Rack::Test::UploadedFile.new(file.path, "text/csv") } }
+        end
+      end
+
+      expect(event.efforts.reload.sole).to have_attributes(first_name: "Made", person_id: nil)
+    end
+  end
+
+  describe "effort unlink_person" do
+    before { effort.update!(person: person) }
+
+    it "is refused to an organizer" do
+      expect { patch unlink_person_effort_path(effort) }.not_to(change { effort.reload.person_id })
+    end
+
+    it "unlinks the effort for an admin, from the button on the person's page" do
+      login_as users(:admin_user), scope: :user
+      get person_path(person)
+      expect(response.body).to include(unlink_person_effort_path(effort))
+
+      patch unlink_person_effort_path(effort), headers: { "Referer" => person_url(person) }
+
+      expect(effort.reload.person_id).to be_nil
+      expect(response).to redirect_to(person_url(person))
+    end
+  end
+end

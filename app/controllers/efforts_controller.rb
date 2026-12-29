@@ -62,12 +62,7 @@ class EffortsController < ApplicationController
     respond_to do |format|
       format.html do
         if update_with_authorization(@effort, permitted_params)
-          case params[:button]&.to_sym
-          when :disassociate
-            redirect_to request.referrer
-          else
-            redirect_to entrants_event_group_path(@effort.event_group)
-          end
+          redirect_to entrants_event_group_path(@effort.event_group)
         else
           render :edit, status: :unprocessable_content
         end
@@ -193,6 +188,14 @@ class EffortsController < ApplicationController
         format.html { redirect_to effort_path(@effort), status: :unprocessable_content, alert: response.message }
       end
     end
+  end
+
+  # PATCH /efforts/1/unlink_person
+  def unlink_person
+    authorize @effort
+
+    flash[:danger] = @effort.errors.full_messages.to_sentence unless @effort.update(person: nil)
+    redirect_back_or_to effort_path(@effort)
   end
 
   # PATCH /efforts/1/unstart

@@ -24,10 +24,7 @@
       <td class="text-end"><%= text_with_status_indicator(effort.finish_status, effort.data_status, data_type: :effort_time_data) %></td>
       <% if current_user&.admin? %>
         <td class="text-end"><%= button_to "Disassociate",
-                                           effort_path(effort,
-                                                       effort: { person_id: nil },
-                                                       button: :disassociate,
-                                                       format: :html),
+                                           unlink_person_effort_path(effort),
                                            method: :patch,
                                            class: "btn btn-xs btn-danger" %></td>
       <% end %>

@@ -197,7 +197,7 @@ module OstMcp
           end
           return [person_id, already.to_i, nil] if effort_ids.empty?
 
-          response = ::Interactors::AssignPeopleToEfforts.perform!(effort_ids.index_with(person_id))
+          response = ::Interactors::AssignPeopleToEfforts.perform!(effort_ids.index_with(person_id), trusted: true)
           saved = already.to_i + response.resources[:saved].size
           [person_id, saved, (response unless response.successful?)]
         end

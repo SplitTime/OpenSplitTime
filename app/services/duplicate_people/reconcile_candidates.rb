@@ -69,6 +69,13 @@ module DuplicatePeople
     end
 
     # @param record [Effort, HistoricalFact, LotteryEntrant] one of the batch
+    # @return [Boolean] whether an organizer may link the record to this person: anyone in the pool, however unlikely,
+    #   and anyone the reconcile pages suggest, who with a common name may be beyond the pool's limit
+    def include?(record, person_id)
+      pool_ids.fetch(record).include?(person_id) || record.possible_matching_people.exists?(id: person_id)
+    end
+
+    # @param record [Effort, HistoricalFact, LotteryEntrant] one of the batch
     # @return [Boolean] whether anyone could be this runner: a candidate not ruled out
     def anyone_plausible?(record)
       best(record).any? { |candidate| candidate.level != "ruled_out" }

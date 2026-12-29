@@ -4,7 +4,7 @@
 <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
   <div class="me-auto">
     <div>
-      <%= link_to person.full_name, person_path(person), target: "_blank", rel: "noopener" %>
+      <%= link_to presenter.candidate_name(effort, person), person_path(person), target: "_blank", rel: "noopener" %>
       <span class="text-muted small">
         <%= [[person.gender&.titlecase, presenter.candidate_age(person)].compact.join(", "),
              person.flexible_geolocation,

@@ -92,6 +92,10 @@ class ReconcilePresenter < BasePresenter
     end
   end
 
+  def candidate_name(effort, person)
+    person.display_full_name_as_match_for(effort, current_user)
+  end
+
   def candidate_age(person)
     person.current_age_conditionally_obscured(current_user)
   end

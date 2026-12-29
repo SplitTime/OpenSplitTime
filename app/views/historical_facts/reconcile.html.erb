@@ -17,15 +17,15 @@
       <div class="col d-inline-flex">
         <span class="pe-1">
         <%= link_to fa_icon("caret-left", text: "Previous"),
-                    reconcile_organization_historical_facts_path(@presenter.organization, personal_info_hash: @presenter.previous_personal_info_hash),
+                    reconcile_organization_historical_facts_path(@presenter.organization, historical_fact_id: @presenter.previous_fact_id),
                     class: "btn btn-outline-success",
-                    disabled: @presenter.previous_personal_info_hash.blank? %>
+                    disabled: @presenter.previous_fact_id.blank? %>
         </span>
         <span class="pe-1">
         <%= link_to fa_icon("caret-right", text: "Next", right: true),
-                    reconcile_organization_historical_facts_path(@presenter.organization, personal_info_hash: @presenter.next_personal_info_hash),
+                    reconcile_organization_historical_facts_path(@presenter.organization, historical_fact_id: @presenter.next_fact_id),
                     class: "btn btn-outline-success",
-                    disabled: @presenter.next_personal_info_hash.blank? %>
+                    disabled: @presenter.next_fact_id.blank? %>
         </span>
       </div>
     </div>
@@ -35,7 +35,7 @@
 <article class="ost-article container">
 
   <div class="row">
-    <% if @presenter.personal_info_hash %>
+    <% if @presenter.selected_fact_id %>
 
       <div class="col">
         <div class="h3 pb-3">Historical Facts</div>
@@ -51,9 +51,9 @@
             <%= button_to "Create new person",
                           match_organization_historical_facts_path(
                             @presenter.organization,
-                            personal_info_hash: @presenter.personal_info_hash,
+                            historical_fact_id: @presenter.selected_fact_id,
                             person_id: "new",
-                            redirect_hash: @presenter.next_personal_info_hash || @presenter.previous_personal_info_hash,
+                            next_historical_fact_id: @presenter.next_fact_id || @presenter.previous_fact_id,
                           ),
                           method: :patch,
                           data: { turbo: false },

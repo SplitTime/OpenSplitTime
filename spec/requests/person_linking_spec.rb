@@ -123,7 +123,7 @@ RSpec.describe "Linking efforts and historical facts to people" do
     def match(fact, person_id)
       perform_enqueued_jobs(only: HistoricalFactsReconcileJob) do
         patch match_organization_historical_facts_path(organization),
-              params: { personal_info_hash: fact.personal_info_hash, person_id: person_id, redirect_hash: "any" }
+              params: { historical_fact_id: fact.id, person_id: person_id, next_historical_fact_id: fact.id }
       end
     end
 
@@ -152,16 +152,39 @@ RSpec.describe "Linking efforts and historical facts to people" do
 
     it "refuses facts that don't exist, and the page it returns to still opens" do
       patch match_organization_historical_facts_path(organization),
-            params: { personal_info_hash: "none", person_id: person.id }
+            params: { historical_fact_id: "0", person_id: person.id }
       follow_redirect!
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Those historical facts were not found")
     end
 
+    it "refuses another organization's fact" do
+      other_fact = create(:historical_fact, organization: organizations(:rattlesnake_ramble), first_name: "Zebulon",
+                                            last_name: "Hiddenname", gender: :male, kind: :dns, year: 2025)
+      match(other_fact, person.id)
+
+      expect(other_fact.reload.person_id).to be_nil
+      expect(flash[:danger]).to eq("Those historical facts were not found.")
+    end
+
+    it "links every fact with the same personal details, and goes on to the next fact" do
+      same_runner = create(:historical_fact, organization: organization, first_name: "Zebulon", last_name: "Hiddenname",
+                                             gender: :male, kind: :dnf, year: 2024)
+      perform_enqueued_jobs(only: HistoricalFactsReconcileJob) do
+        patch match_organization_historical_facts_path(organization),
+              params: { historical_fact_id: fact.id, person_id: person.id, next_historical_fact_id: unrelated_fact.id }
+      end
+
+      expect([fact, same_runner].map { |record| record.reload.person }).to all eq(person)
+      expect(response).to redirect_to(
+        reconcile_organization_historical_facts_path(organization, historical_fact_id: unrelated_fact.id)
+      )
+    end
+
     it "confirms the match when there are no more facts to review" do
       patch match_organization_historical_facts_path(organization),
-            params: { personal_info_hash: fact.personal_info_hash, person_id: person.id }
+            params: { historical_fact_id: fact.id, person_id: person.id }
 
       expect(response).to redirect_to(organization_historical_facts_path(organization))
       expect(flash[:success]).to eq("Matching facts with Z. H.")

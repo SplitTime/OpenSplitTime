@@ -35,6 +35,14 @@ class ReconcilePresenter < BasePresenter
     @events ||= event_group.events
   end
 
+  # @param effort [Effort] with a suggested match
+  # @return [String]
+  def match_info(effort)
+    person = effort.suggested_match
+    [person.display_full_name_as_match_for(effort, current_user), person.bio, person.flexible_geolocation]
+      .compact_blank.join(" – ")
+  end
+
   def no_persisted_events?
     @no_persisted_events ||= events.none?(&:persisted?)
   end

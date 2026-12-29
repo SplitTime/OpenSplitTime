@@ -58,7 +58,7 @@
 
       <tbody>
       <% @presenter.unreconciled_batch.each do |effort| %>
-        <%= render "unreconciled_effort", effort: effort %>
+        <%= render partial: "unreconciled_effort", locals: { effort: effort, presenter: @presenter } %>
       <% end %>
       </tbody>
 

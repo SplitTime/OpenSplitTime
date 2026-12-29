@@ -5,7 +5,7 @@ RSpec.describe "visit a person show page" do
   let(:user) { users(:third_user) }
   let(:admin) { users(:admin_user) }
 
-  context "When the person is visible" do
+  context "when the person is visible" do
     scenario "Visit the page" do
       visit_page
 
@@ -27,8 +27,9 @@ RSpec.describe "visit a person show page" do
     end
   end
 
-  context "When the person is hidden" do
+  context "when the person is hidden" do
     before { person.update(concealed: true) }
+
     scenario "The user is a visitor" do
       verify_record_not_found
     end
@@ -47,8 +48,8 @@ RSpec.describe "visit a person show page" do
     end
   end
 
-  context "When the current user is authorized to claim the person", js: true do
-    before { person.update(first_name: "Third", last_name: "User") }
+  context "when the current user is authorized to claim the person", :js do
+    before { person.update(first_name: "Third", last_name: "User", email: user.email) }
 
     scenario "The user claims the person" do
       login_as user, scope: :user
@@ -65,7 +66,7 @@ RSpec.describe "visit a person show page" do
     end
   end
 
-  context "When the current user is not authorized to claim the person" do
+  context "when the current user is not authorized to claim the person" do
     before { person.update(first_name: "Different", last_name: "Person") }
 
     scenario "The user cannot claim the person" do

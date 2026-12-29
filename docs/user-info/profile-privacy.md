@@ -60,7 +60,16 @@ Email address, phone number, birthdate, and emergency contact information are ne
 
 ## Claiming your person record
 
-To use any of these controls, you need to claim your person record first. From your person page, click **Claim this profile** if you see it there. Once claimed, you can edit your own profile directly.
+To use any of these controls, you need to claim your person record first. Sign in, open your person page, and click **This is me**. Once claimed, you can edit your own profile directly.
+
+You will see the button when both of these are true:
+
+- The email you sign in with is the email on your person record.
+- Your first or last name is the same as the one on your person record.
+
+If the emails don't match, or your record has no email, [contact us](mailto:mark@opensplittime.org) and we'll help you link it.
+
+Claim only your own record. To follow a friend or family member, you don't need to claim theirs: open their entry in a race and use the **Notify me** buttons to get updates by email or text.
 
 ## Keeping your details current
 

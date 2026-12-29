@@ -128,7 +128,14 @@ class User < ApplicationRecord
   def authorized_to_claim?(person)
     return false if avatar? || person.claimed?
 
-    admin? || (last_name == person.last_name) || (first_name == person.first_name)
+    admin? || (shares_name_with?(person) && owns_email_of?(person))
+  end
+
+  # Users can change their own names, so a shared name alone isn't enough to claim a person.
+  #
+  # @return [Boolean]
+  def shares_name_with?(person)
+    last_name == person.last_name || first_name == person.first_name
   end
 
   # @return [Boolean]
@@ -208,6 +215,11 @@ class User < ApplicationRecord
   end
 
   private
+
+  # Only a confirmed email counts, since anyone can type one in.
+  def owns_email_of?(person)
+    confirmed? && person.email.present? && email.casecmp?(person.email.strip)
+  end
 
   def normalize_phone
     phone.gsub!(/[^+\d]/, "")

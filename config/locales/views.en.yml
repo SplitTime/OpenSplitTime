@@ -81,6 +81,9 @@ en:
 
   people:
     show:
+      claim_help_contact: "contact us"
+      claim_help_docs: "Learn more"
+      claim_help_html: "Is this you? We can't link this record to your account because the email you sign in with isn't the one on the record. Please %{contact_link} and we'll help. Following this runner? You don't need to link the record: open their entry in a race and use the \"Notify me\" buttons. %{docs_link}"
       confirm_person_claimed: "This action will associate your user (%{user_email}) with %{person_full_name}. This will allow you to quickly access your results, lottery service requirements, and other information from the My Stuff view. Please ensure this is really you before claiming this Person. This action can be undone only by a site administrator.\n\nClick OK to complete the assignment or Cancel to return without assigning."
 
   raw_times:

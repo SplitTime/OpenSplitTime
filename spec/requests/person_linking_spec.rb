@@ -156,7 +156,16 @@ RSpec.describe "Linking efforts and historical facts to people" do
       follow_redirect!
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("not a possible match")
+      expect(response.body).to include("Those historical facts were not found")
+    end
+
+    it "confirms the match when there are no more facts to review" do
+      patch match_organization_historical_facts_path(organization),
+            params: { personal_info_hash: fact.personal_info_hash, person_id: person.id }
+
+      expect(response).to redirect_to(organization_historical_facts_path(organization))
+      expect(flash[:success]).to eq("Matching facts with Z. H.")
+      expect(flash[:warning]).to be_nil
     end
 
     it "creates a new person" do

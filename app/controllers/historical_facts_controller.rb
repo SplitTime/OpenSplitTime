@@ -94,34 +94,16 @@ class HistoricalFactsController < ApplicationController
 
   # PATCH /organizations/1/historical_facts/match?personal_info_hash=abc123&person_id=1&redirect_hash=abc123
   def match
-    redirect_hash = params[:redirect_hash]
-    personal_info_hash = params[:personal_info_hash]
-    person_id = params[:person_id]
-    person = person_id == "new" ? Person.new : Person.find(person_id)
+    personal_info_hash, person_id = params.values_at(:personal_info_hash, :person_id)
+    match = HistoricalFactMatch.new(@organization, personal_info_hash: personal_info_hash, person_id: person_id)
 
-    if person.persisted? && !possible_match?(personal_info_hash, person)
-      redirect_to reconcile_organization_historical_facts_path(@organization),
-                  flash: { danger: "That person is not a possible match for these historical facts." }
-    elsif personal_info_hash.present? && person.present?
-      HistoricalFactsReconcileJob.perform_later(
-        @organization,
-        current_user: current_user,
-        personal_info_hash: personal_info_hash,
-        person_id: person_id,
-      )
-
-      person_name = person.new_record? ? "new Person" : person.display_full_name
-
-      if redirect_hash.present?
-        redirect_to reconcile_organization_historical_facts_path(@organization, personal_info_hash: redirect_hash),
-                    flash: { success: "Matching facts with #{person_name}" }
-      else
-        redirect_to organization_historical_facts_path(@organization), flash: { warning: "Nothing to reconcile." }
-      end
+    if match.valid?
+      HistoricalFactsReconcileJob.perform_later(@organization, current_user: current_user,
+                                                               personal_info_hash: personal_info_hash,
+                                                               person_id: person_id)
+      redirect_to after_match_path, flash: { success: "Matching facts with #{match.person_name}" }
     else
-      redirect_to reconcile_organization_historical_facts_path(@organization),
-                  flash: { danger: "Unable to match person_id: #{person_id || '[missing]'} and " \
-                                   "personal_info_hash: #{personal_info_hash || '[missing]'}" }
+      redirect_to reconcile_organization_historical_facts_path(@organization), flash: { danger: match.error_message }
     end
   end
 
@@ -133,10 +115,11 @@ class HistoricalFactsController < ApplicationController
 
   private
 
-  def possible_match?(personal_info_hash, person)
-    facts = @organization.historical_facts.where(personal_info_hash: personal_info_hash).to_a
-    candidates = DuplicatePeople::ReconcileCandidates.new(facts)
-    facts.any? { |fact| candidates.include?(fact, person.id) }
+  # The facts to review next, if there are any more
+  def after_match_path
+    return organization_historical_facts_path(@organization) if params[:redirect_hash].blank?
+
+    reconcile_organization_historical_facts_path(@organization, personal_info_hash: params[:redirect_hash])
   end
 
   def set_organization

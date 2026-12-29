@@ -40,19 +40,12 @@ jobs:
         with:
           node-version: 24
 
+      # Installing still runs when the cache is found, but has nothing to download.
       - name: JS package cache
-        id: cache-npm
         uses: actions/cache@v5
         with:
-          path: ~/.npm
-          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-
-
-      - if: ${{ steps.cache-npm.outputs.cache-hit != 'true' }}
-        name: List the state of node modules
-        continue-on-error: true
-        run: npm list
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package.json', 'yarn.lock') }}
 
       - name: Install packages
         run: |
@@ -183,14 +176,22 @@ jobs:
           done
           exit 1
 
+      # With dpkg, since apt-get downloads the packages again even when it's given these files.
       - name: Install libvips
         timeout-minutes: 5
-        run: sudo apt-get install -y --no-install-recommends ~/libvips-packages/*.deb
+        run: sudo dpkg --install ~/libvips-packages/*.deb
 
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
           node-version: 24
+
+      # Installing still runs when the cache is found, but has nothing to download.
+      - name: JS package cache
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package.json', 'yarn.lock') }}
 
       - name: Install packages
         run: |

@@ -72,13 +72,13 @@ For any questions around setting up asdf see the [asdf getting started guide](ht
 **Rails, Gems, Databases**
 
 1. `$ gem install bundler` You should not need to `sudo` this. If it says "permission denied", asdf is not set up correctly (make sure the shims directory is on your `$PATH` and `which ruby` points to a shim)
-2. Install Postgres
+2. Install Postgres and libvips, which the app uses to process images
 
 > ### Using Homebrew on MacOS
-> `$ brew install postgres`
+> `$ brew install postgres vips`
 
 > ### Using Debian/Ubuntu
->  - `$ sudo apt install postgresql libpq-dev`
+>  - `$ sudo apt install postgresql libpq-dev libvips42`
 >  - Setup your user (same as login) `$ sudo -u postgres createuser --interactive`
 
 3. `$ bundle install`
@@ -99,12 +99,14 @@ Otherwise:
 
 After ensuring you're using the right version of Node.js (with `node --version`): `npm install -g yarn`
 
+3. `$ yarn install` to install the JavaScript packages
+
 **Database**
 
 1. Start your local DB `$ brew services restart postgres` or run the Postgres App
 2. `$ rails db:setup` to create the database
 3. `$ rails db:from_fixtures` to load seed data from test fixtures files
-4. `$ rails s` to start the server
+4. `$ bin/dev` to build the JavaScript and CSS and start the server and background jobs
 5. Type `localhost:3000` in a browser
 
 *Test Users*
@@ -123,10 +125,9 @@ After you setup/seed your database, you should have four test users:
 
 OpenSplitTime uses Solid Queue for background jobs. Solid Queue is database-backed, so no additional services are needed beyond PostgreSQL. Jobs will be processed automatically when you start the server with `bin/dev`.
 
-**ChromeDriver**
+**Chrome**
 
-Some integration tests rely on Google ChromeDriver. You can install it in Mac OS X with `brew cask install chromedriver` or your preferred package 
-manager for Linux or Windows. You will also need to have Chrome installed on your system.
+The browser specs need Chrome or Chromium. ChromeDriver isn't needed. If the specs can't find your browser, set `BROWSER_PATH` to its location.
 
 **Running the tests**
 
@@ -237,7 +238,7 @@ Writing code for something is the fastest way to get feedback. It doesn't matter
 
 ### Issues
 
-Be detailed. They only person who knows the bug you are experiencing or feature that you want is you! So please be as detailed as possible. Include labels like `bug` or `enhancement` and you know the saying a picture is worth a thousand words. So if you can grab a screenshot or gif of the behavior even better!
+Be detailed. The only person who knows the bug you are experiencing or feature that you want is you! So please be as detailed as possible. Include labels like `bug` or `enhancement` and you know the saying a picture is worth a thousand words. So if you can grab a screenshot or gif of the behavior even better!
 
 
 Credits
@@ -256,4 +257,4 @@ License
 Copyright
 ---------
 
-Copyright (c) 2015-2025 OpenSplitTime Company. See license for details.
+Copyright (c) 2015-2026 OpenSplitTime Company. See license for details.

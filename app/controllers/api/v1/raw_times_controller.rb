@@ -3,7 +3,6 @@ module Api
     class RawTimesController < ::Api::V1::BaseController
       before_action :set_event_group
       before_action :authorize_event_group
-      before_action :set_resource, only: [:show]
 
       def index
         @raw_times = @event_group.raw_times.where(prepared_params[:filter]).order(column_sort)

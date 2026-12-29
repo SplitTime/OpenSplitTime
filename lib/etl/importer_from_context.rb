@@ -21,8 +21,6 @@ module Etl
     def data
       if params[:file].is_a?(ActionDispatch::Http::UploadedFile)
         params[:file]
-      elsif params[:file]
-        File.read(params[:file])
       elsif data_is_unparsed_json?
         JSON.parse(params[:data]).deep_transform_keys(&:underscore)
       else

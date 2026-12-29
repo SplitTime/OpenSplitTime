@@ -1,6 +1,21 @@
 name: Verify
 on:
+  # Documentation is skipped, since no check here reads it.
   pull_request:
+    paths-ignore: &documentation
+      - "docs/**"
+      - "*.md"
+  # Tests master as merged. It also fills the caches: a pull request can read master's caches, but not those of other
+  # pull requests, so without this each new one would start by installing every gem.
+  push:
+    branches:
+      - master
+    paths-ignore: *documentation
+
+# A new push to a pull request cancels the run for the push before it. Runs on master all finish.
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   linters:
@@ -12,23 +27,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Capture runner image + CPU fingerprint for cache key
-        id: runner-image
-        # Some gems (notably smarter_csv 1.15+) compile their C extension with
-        # -march=native, baking in instruction-set extensions like AVX2/AVX512
-        # from the build host. GitHub's ubuntu-latest pool spans mixed Intel /
-        # AMD CPUs, so a binary cached on one runner can SIGILL on another with
-        # different flags. Including a hash of /proc/cpuinfo flags forces a
-        # rebuild whenever the CPU's instruction set changes.
-        run: |
-          cpu_flags=$(grep '^flags' /proc/cpuinfo | head -1 | sha256sum | cut -c1-8)
-          echo "fingerprint=${ImageOS}-${ImageVersion}-cpu${cpu_flags}" >> "$GITHUB_OUTPUT"
-
       - name: Setup Ruby and install gems
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
-          cache-version: ${{ steps.runner-image.outputs.fingerprint }}
 
       - name: Setup Node
         uses: actions/setup-node@v5
@@ -57,6 +59,12 @@ jobs:
         run: |
           bin/bundle-audit check --update
 
+      # Fails on any warning that isn't in config/brakeman.ignore. Fix the code if the warning is real. If it isn't,
+      # add it to that file with a note saying why.
+      - name: Scan Ruby code for security problems
+        run: |
+          bin/brakeman --quiet --no-pager --ensure-ignore-notes --ensure-no-obsolete-ignore-entries
+
       # Fails on high or critical advisories in any package, build tools included, and lists every advisory found.
       # This reads yarn's JSON summary rather than its exit code: the exit code ignores --level, and a registry error
       # exits with 1, the same as an info-level finding, so it would let an audit that never ran pass.
@@ -68,43 +76,118 @@ jobs:
           jq -e 'select(.type == "auditSummary") | .data.vulnerabilities | .high + .critical == 0' \
             "$RUNNER_TEMP/yarn-audit.json"
 
+      # The files the pull request changes or, on master, the files the push changed.
       - name: Run rubocop on changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          { git diff --name-only --diff-filter=d ${{ github.event.pull_request.base.sha }}...HEAD \
+          { git diff --name-only --diff-filter=d "$BASE_SHA"...HEAD \
             | grep -E '\.(rb|rake)$|(^|/)(Rakefile|Gemfile)$' || true; } \
             | xargs --no-run-if-empty bundle exec rubocop --force-exclusion
 
       - name: Run erb_lint on changed ERB files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          { git diff --name-only --diff-filter=d ${{ github.event.pull_request.base.sha }}...HEAD \
+          { git diff --name-only --diff-filter=d "$BASE_SHA"...HEAD \
             | grep -E '\.erb$' || true; } \
             | xargs --no-run-if-empty bundle exec erb_lint
 
-  build-assets:
-    name: Build assets
+  tests:
+    name: Tests (${{ matrix.name }})
     runs-on: ubuntu-latest
+    env:
+      # One for each of the runner's cores.
+      SPEC_PROCESSES: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: unit
+            spec_args: spec --exclude-pattern "^spec/system/"
+          # The three system jobs take about as long as each other. A new folder in spec/system runs in system3 unless
+          # it's added to another job's list and to system3's exclusions.
+          - name: system1
+            spec_args: spec/system/effort_show spec/system/event_group_construction
+          - name: system2
+            spec_args: >-
+              spec/system/effort_edit_split_times
+              spec/system/event_group_roster
+              spec/system/event_groups
+              spec/system/lotteries
+              spec/system/results
+          - name: system3
+            spec_args: >-
+              spec/system --exclude-pattern
+              "^spec/system/(effort_edit_split_times|effort_show|event_group_construction|event_group_roster|event_groups|lotteries|results)/"
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports: [ "5432:5432" ]
+        # Checks over TCP, since the image first runs a temporary server that only listens on a socket.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 1s
+          --health-timeout 5s
+          --health-retries 30
+
     steps:
+      # A new runner's first Chromium launch is slow, since it's read from disk, and all four processes would wait for
+      # it. Launching it once in the background gets that done while the steps below run.
+      - name: Warm up the browser
+        if: startsWith(matrix.name, 'system')
+        run: nohup chromium --headless --no-sandbox --dump-dom about:blank > /dev/null 2>&1 &
+
       - name: Checkout code
         uses: actions/checkout@v5
+
+      - name: Setup Ruby and install gems
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      # The packages are cached because the package mirrors are sometimes very slow. The key has the runner image's
+      # version, so they're downloaded again whenever the image, and with it the packages already installed, changes.
+      - name: Read runner image version
+        id: runner-image
+        run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      - name: libvips package cache
+        id: cache-libvips
+        uses: actions/cache@v5
+        with:
+          path: ~/libvips-packages
+          key: libvips42-${{ runner.arch }}-${{ steps.runner-image.outputs.version }}
+
+      - if: ${{ steps.cache-libvips.outputs.cache-hit != 'true' }}
+        name: Download libvips
+        timeout-minutes: 5
+        run: |
+          sudo apt-get clean
+          for attempt in 1 2 3; do
+            if timeout 90 sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=15 &&
+               timeout 90 sudo apt-get install -y --no-install-recommends --download-only -o Acquire::Retries=3 -o Acquire::http::Timeout=15 libvips42; then
+              mkdir -p ~/libvips-packages
+              cp /var/cache/apt/archives/*.deb ~/libvips-packages/
+              exit 0
+            fi
+            echo "apt attempt ${attempt} failed or timed out; retrying"
+            sleep 5
+          done
+          exit 1
+
+      - name: Install libvips
+        timeout-minutes: 5
+        run: sudo apt-get install -y --no-install-recommends ~/libvips-packages/*.deb
 
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
           node-version: 24
-
-      - name: JS package cache
-        id: cache-npm
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-
-
-      - if: ${{ steps.cache-npm.outputs.cache-hit != 'true' }}
-        name: List the state of node modules
-        continue-on-error: true
-        run: npm list
 
       - name: Install packages
         run: |
@@ -115,105 +198,6 @@ jobs:
           yarn build
           yarn build:css
 
-      - name: Upload assets
-        uses: actions/upload-artifact@v7
-        with:
-          name: built-assets
-          path: app/assets/builds/
-
-  tests:
-    name: Tests (${{ matrix.name }})
-    needs: build-assets
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: unit
-            rspec_args: --exclude-pattern "spec/system/**/*_spec.rb"
-          - name: rack
-            rspec_args: --tag ~js --pattern "spec/system/**/*_spec.rb"
-          - name: browser1
-            # spec/system subdirectories explicitly assigned to browser1
-            rspec_args: --tag js spec/system/devise spec/system/event_group_construction
-          - name: browser2
-            # spec/system subdirectories explicitly assigned to browser2
-            rspec_args: >-
-              --tag js
-              spec/system/course_groups
-              spec/system/courses
-              spec/system/effort_audit
-              spec/system/effort_edit_split_times
-              spec/system/effort_show
-              spec/system/event_group_roster
-              spec/system/event_groups
-              spec/system/imports
-              spec/system/organization
-              spec/system/raw_times
-              spec/system/results
-              spec/system/subscriptions
-              spec/system/user_settings
-          - name: browser3
-            # all remaining js specs not assigned to browser1 or browser2
-            rspec_args: >-
-              --tag js
-              --exclude-pattern
-              "spec/system/{devise,event_group_construction,course_groups,courses,effort_audit,effort_edit_split_times,effort_show,event_group_roster,event_groups,imports,organization,raw_times,results,subscriptions,user_settings}/**/*_spec.rb"
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: postgres
-        ports: [ "5432:5432" ]
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-
-      - name: Capture runner image + CPU fingerprint for cache key
-        id: runner-image
-        # Some gems (notably smarter_csv 1.15+) compile their C extension with
-        # -march=native, baking in instruction-set extensions like AVX2/AVX512
-        # from the build host. GitHub's ubuntu-latest pool spans mixed Intel /
-        # AMD CPUs, so a binary cached on one runner can SIGILL on another with
-        # different flags. Including a hash of /proc/cpuinfo flags forces a
-        # rebuild whenever the CPU's instruction set changes.
-        run: |
-          cpu_flags=$(grep '^flags' /proc/cpuinfo | head -1 | sha256sum | cut -c1-8)
-          echo "fingerprint=${ImageOS}-${ImageVersion}-cpu${cpu_flags}" >> "$GITHUB_OUTPUT"
-
-      - name: Setup Ruby and install gems
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-          cache-version: ${{ steps.runner-image.outputs.fingerprint }}
-
-      - name: Install libvips
-        timeout-minutes: 5
-        run: |
-          for attempt in 1 2 3; do
-            if timeout 90 sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=15 &&
-               timeout 90 sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=15 libvips42; then
-              exit 0
-            fi
-            echo "apt attempt ${attempt} failed or timed out; retrying"
-            sleep 5
-          done
-          exit 1
-
-      - name: Download assets
-        uses: actions/download-artifact@v8
-        with:
-          name: built-assets
-          path: app/assets/builds/
-
       - name: Check PostgreSQL version
         run: psql -h localhost -p ${{ job.services.postgres.ports[5432] }} -U postgres -c 'SELECT version();'
         env:
@@ -223,8 +207,23 @@ jobs:
         env:
           RAILS_ENV: test
           POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+        # In the test environment, Rails writes a random key to tmp/local_secret.txt the first time it boots, unless the
+        # file is there. Writing it first means the parallel setup's processes all find the key, rather than racing to
+        # write it and reading the file while it's still empty.
         run: |
-          bin/rails db:setup
+          mkdir -p tmp
+          ruby -rsecurerandom -e 'File.write("tmp/local_secret.txt", SecureRandom.hex(64))'
+          bin/rails "parallel:setup[$SPEC_PROCESSES]"
+
+      # How long each spec file took in an earlier run, which parallel_rspec uses to give each process an equal share.
+      # Without it, the files are shared out by size. Every run saves its own times, since a cache can't be changed.
+      - name: Spec run times cache
+        uses: actions/cache@v5
+        with:
+          path: tmp/parallel_runtime_rspec.log
+          key: spec-run-times-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            spec-run-times-${{ matrix.name }}-
 
       - name: Run tests
         env:
@@ -232,10 +231,12 @@ jobs:
           CI: true
           POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
           RUBYOPT: -W:deprecated --enable-frozen-string-literal
-        run: bin/rspec ${{ matrix.rspec_args }}
+        run: >-
+          bundle exec parallel_rspec -n "$SPEC_PROCESSES" --serialize-stdout --verbose-rerun-command
+          ${{ matrix.spec_args }}
 
       - name: Save capybara screenshots as artifact
-        if: failure() && contains(matrix.name, 'browser')
+        if: failure() && startsWith(matrix.name, 'system')
         uses: actions/upload-artifact@v7
         with:
           name: capybara-failure-screenshots-${{ matrix.name }}

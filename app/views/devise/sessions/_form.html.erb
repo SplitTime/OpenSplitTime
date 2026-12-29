@@ -5,14 +5,6 @@
 <div class="modal-body">
   <div class="row">
     <div class="col px-4">
-      <%= button_to(user_facebook_omniauth_authorize_path,
-                    method: :post,
-                    id: "facebook-log-in-button",
-                    form: { class: "d-grid", data: { turbo: false } },
-                    class: "btn btn-lg btn-facebook") do %>
-        <%= fa_icon("square-facebook", type: "brand", text: " Log in with Facebook") %>
-      <% end %>
-      <br>
       <%= button_to(user_google_oauth2_omniauth_authorize_path,
                     method: :post,
                     id: "google-log-in-button",
@@ -20,6 +12,10 @@
                     class: "btn btn-lg btn-google") do %>
         <%= fa_icon("google", type: "brand", text: " Log in with Google") %>
       <% end %>
+      <p class="form-text text-center mt-2">
+        <%= t("users.sessions.facebook_removed") %>
+        <%= link_to t("users.sessions.set_password"), new_password_path(resource_name), data: { turbo_frame: "_top" } %>
+      </p>
       <hr class="hr-text" data-content="or">
       <p class="text-center">Log in with Email</p>
 

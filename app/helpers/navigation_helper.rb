@@ -6,7 +6,7 @@ module NavigationHelper
   def link_to_refresh
     tooltip_title = "Refresh [Ctrl-R]"
     link_to fa_icon(:rotate_right),
-            request.params,
+            LinkParams.from(request),
             id: "refresh-button",
             class: "btn btn-primary",
             data: { controller: "navigation animation tooltip",
@@ -24,7 +24,7 @@ module NavigationHelper
     tooltip_title = "#{titleized_prior_or_next} [Ctrl-#{titleized_prior_or_next.first}]"
 
     link_to fa_icon(icon_name, class: "fa-lg"),
-            request.params.merge(merge_param),
+            LinkParams.from(request).merge(merge_param),
             id: "#{prior_or_next}-button",
             class: "btn btn-outline-secondary",
             data: { controller: "navigation tooltip",

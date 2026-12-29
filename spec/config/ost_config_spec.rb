@@ -1,6 +1,30 @@
 require "rails_helper"
 
 RSpec.describe OstConfig do
+  describe ".mailer_host" do
+    subject { described_class.mailer_host }
+
+    before { allow(described_class).to receive(:credentials_env).and_return(credentials_env) }
+
+    context "when on staging" do
+      let(:credentials_env) { "staging" }
+
+      it { is_expected.to eq "staging.opensplittime.org" }
+    end
+
+    context "when in production" do
+      let(:credentials_env) { "production" }
+
+      it { is_expected.to eq "opensplittime.org" }
+    end
+
+    context "when no credentials environment is set" do
+      let(:credentials_env) { nil }
+
+      it { is_expected.to eq "opensplittime.org" }
+    end
+  end
+
   describe ".cloudflare_analytics_enabled?" do
     subject { described_class.cloudflare_analytics_enabled? }
 

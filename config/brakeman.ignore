@@ -1,0 +1,153 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "43ad701b6860f3bde9a3f67c93611301e8cf092c1868a646e1b7ea915f5f4905",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/users_controller.rb",
+      "line": 46,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.require(:user).permit(:role)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "UsersController",
+        "method": "secure_params"
+      },
+      "user_input": ":role",
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "UserPolicy allows only admins to update users, and changing roles is what this action is for."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "e5e3bac45ef8a2126dac3df72792dddc8dac6cb71f38e6d28c9a6990183feace",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/queries/event_group_query.rb",
+      "line": 101,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "ActiveRecord::Base.connection.execute(\"set timezone='#{ActiveSupport::TimeZone.find_tzinfo(args[:event_group].home_time_zone).identifier}';\\n\\nwith raw_times_subquery as\\n  (select ef.id as effort_id, ef.first_name, ef.last_name, rt.bib_number, rt.sortable_bib_number,\\n                   json_agg(json_build_object('id', rt.id,\\n                                              'entered_time', rt.entered_time,\\n                                              'absolute_time_local_string', to_char((rt.absolute_time at time zone 'UTC'), 'YYYY-MM-DD HH24:MI:SS'),\\n                                              'source', rt.source,\\n                                              'created_by', rt.created_by)\\n                            order by case when rt.absolute_time is null then rt.entered_time else to_char((rt.absolute_time at time zone 'UTC'), 'HH24:MI:SS') end) as raw_times_attributes\\n  from raw_times rt\\n  left join efforts ef on ef.event_id in (select id from events where events.event_group_id = #{args[:event_group].id}) and ef.bib_number is not null and ef.bib_number = rt.matchable_bib_number\\n  where rt.event_group_id = #{args[:event_group].id} and rt.parameterized_split_name = '#{args[:split_name].parameterize}' and rt.bitkey = #{args[:bitkey]}\\n  group by ef.id, ef.first_name, ef.last_name, rt.bib_number, rt.sortable_bib_number),\\n\\nsplit_times_subquery as\\n  (select ef.id as effort_id,\\n          min(ev.laps_required) as min_laps_required,\\n          max(ev.laps_required) as max_laps_required,\\n          min(st.absolute_time at time zone 'UTC') as sortable_time,\\n          json_agg(json_build_object('id', st.id,\\n                                     'lap', st.lap,\\n                                     'military_time', to_char((st.absolute_time at time zone 'UTC'), 'HH24:MI:SS'))\\n                            order by st.lap) as split_times_attributes\\n  from split_times st\\n    inner join efforts ef on ef.id = st.effort_id\\n    inner join events ev on ev.id = ef.event_id\\n    inner join splits s on s.id = st.split_id\\n  where ef.event_id in (select id from events where events.event_group_id = #{args[:event_group].id}) and s.parameterized_base_name = '#{args[:split_name].parameterize}' and st.sub_split_bitkey = #{args[:bitkey]}\\n  group by ef.id),\\n\\n  laps_subquery as\\n    (select max(max_laps_required) as overall_max_laps,\\n            min(min_laps_required) as overall_min_laps\\n    from split_times_subquery)\\n\\nselect rts.*,\\n       sts.sortable_time,\\n       sts.split_times_attributes,\\n       case when ls.overall_max_laps = 1 and ls.overall_min_laps = 1 then true else false end as single_lap\\nfrom raw_times_subquery rts\\n  left join split_times_subquery sts on rts.effort_id = sts.effort_id\\n  inner join laps_subquery ls on true\\norder by #{sql_order_from_hash(args[:sort], permitted_sort_fields, :sortable_bib_number)}\\n\".squish)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "EventGroupQuery",
+        "method": "self.bib_sub_split_rows"
+      },
+      "user_input": "ActiveSupport::TimeZone.find_tzinfo(args[:event_group].home_time_zone).identifier",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "The time zone is an identifier returned by ActiveSupport::TimeZone.find_tzinfo, which raises for unknown zones. The split name is parameterized, and sort fields and directions come from fixed lists."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "d7cf6c2e0f3d077d980fbc382f30f09b1a1bfb7382a424c445163cb83d7db556",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/queries/split_time_query.rb",
+      "line": 60,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "SplitTime.connection.execute(\"with segment_times as\\n     (select extract(epoch from(st2.absolute_time - st1.absolute_time)) as seconds\\n      from (select st.effort_id, st.absolute_time\\n           from split_times st\\n             inner join efforts ef on ef.id = st.effort_id\\n             inner join events ev on ev.id = ef.event_id\\n           where st.lap = #{segment.begin_lap.to_i}\\n             and st.split_id = #{segment.begin_id.to_i}\\n             and st.sub_split_bitkey = #{segment.begin_bitkey.to_i}\\n             and ev.use_for_projections is true\\n             and (st.data_status in (#{valid_statuses_list}) or st.data_status is null))\\n           as st1,\\n           (select st.effort_id, st.absolute_time\\n           from split_times st\\n           where st.lap = #{segment.end_lap.to_i}\\n             and st.split_id = #{segment.end_id.to_i}\\n             and st.sub_split_bitkey = #{segment.end_bitkey.to_i}\\n             and (st.data_status in (#{valid_statuses_list}) or st.data_status is null))\\n           as st2\\n      where st1.effort_id = st2.effort_id\\n        and st2.absolute_time >= st1.absolute_time\\n        and #{(\"st1.effort_id IN (#{sql_safe_integer_list(effort_ids)})\" or \"true\")}),\\n\\n  quartiles as\\n    (select percentile_cont(0.25) within group (order by seconds) as q1,\\n            percentile_cont(0.75) within group (order by seconds) as q3\\n    from segment_times),\\n\\n  iqr_stats as\\n    (select q1,\\n            q3,\\n            q3 - q1 as iqr\\n    from quartiles),\\n\\n  bounds as\\n    (select q1 - (iqr * 1.5) as lower_bound,\\n            q3 + (iqr * 1.5) as upper_bound\\n    from iqr_stats)\\n\\nselect count(seconds) as effort_count,\\n       round(avg(seconds)) as average\\nfrom segment_times\\nwhere seconds between (select lower_bound from bounds) and (select upper_bound from bounds)\\n\".squish.squish)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "SplitTimeQuery",
+        "method": "self.typical_segment_time"
+      },
+      "user_input": "valid_statuses_list",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Every interpolated value is converted to an integer first."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "1d93e91f39f8e088ca2835a9117de7c4a9b454e826eef40c79615a10538ef950",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/queries/split_time_query.rb",
+      "line": 159,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "ActiveRecord::Base.connection.execute(\"set timezone='#{ActiveSupport::TimeZone.find_tzinfo(args[:home_time_zone]).identifier}';\\n\\nwith start_split_times as\\n  (select effort_id, absolute_time\\n   from split_times\\n   inner join splits on splits.id = split_times.split_id\\n   where lap = 1 and kind = 0 and effort_id in (select id from efforts where #{where_string_from_hash(args[:scope])})\\n   order by effort_id)\\n\\nselect st.id,\\n       st.effort_id,\\n       st.lap,\\n       st.split_id,\\n       st.sub_split_bitkey as bitkey,\\n       st.stopped_here,\\n       st.pacer,\\n       st.data_status as data_status_numeric,\\n       st.status_reason,\\n       st.absolute_time as absolute_time_string,\\n       trim(both '\\\"' from to_json(st.absolute_time at time zone 'UTC')::text) as absolute_time_local_string,\\n       extract(epoch from (st.absolute_time - sst.absolute_time)) as time_from_start,\\n       case\\n         when st.effort_id = lag(st.effort_id) over (order by st.effort_id, st.lap, distance_from_start, st.sub_split_bitkey)\\n         then extract(epoch from(st.absolute_time - lag(st.absolute_time)\\n                over (order by st.effort_id, st.lap, distance_from_start, st.sub_split_bitkey)))\\n         else null\\n       end as segment_time\\nfrom split_times st\\ninner join splits on splits.id = st.split_id\\ninner join efforts on efforts.id = st.effort_id\\nleft join start_split_times sst on sst.effort_id = st.effort_id\\nwhere #{where_string_from_hash(args[:scope])}\\n\".squish.squish)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "SplitTimeQuery",
+        "method": "self.time_detail"
+      },
+      "user_input": "ActiveSupport::TimeZone.find_tzinfo(args[:home_time_zone]).identifier",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "The time zone is an identifier returned by ActiveSupport::TimeZone.find_tzinfo, which raises for unknown zones. The scope is built from integer ids."
+    },
+    {
+      "warning_type": "Cross-Site Scripting",
+      "warning_code": 4,
+      "fingerprint": "ccc251681edce5275caf5efdd760c3f39ab27236b3371cd4d6c17d8126cb9662",
+      "check_name": "LinkToHref",
+      "message": "Potentially unsafe model attribute in `link_to` href",
+      "file": "app/views/export_jobs/_export_job.html.erb",
+      "line": 33,
+      "link": "https://brakemanscanner.org/docs/warning_types/link_to_href",
+      "code": "link_to((Unresolved Model).new.source_url, (Unresolved Model).new.source_url, :target => \"_top\")",
+      "render_path": [
+        {
+          "type": "template",
+          "name": "export_jobs/index",
+          "line": 25,
+          "file": "app/views/export_jobs/index.html.erb",
+          "rendered": {
+            "name": "export_jobs/_export_job",
+            "file": "app/views/export_jobs/_export_job.html.erb"
+          }
+        }
+      ],
+      "location": {
+        "type": "template",
+        "template": "export_jobs/_export_job"
+      },
+      "user_input": "(Unresolved Model).new.source_url",
+      "confidence": "Weak",
+      "cwe_id": [
+        79
+      ],
+      "note": "source_url is stored as only the path and query of the page the export was requested from."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "14d8f0721e933ba80dfbd2350963be6d72a35b8621bb62df30cd9bc191dda09a",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "lib/exporter/async_exporter.rb",
+      "line": 35,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "resource_class_name.constantize.from(\"(#{sql_string}) #{resource_class_name.constantize.table_name}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Exporter::AsyncExporter",
+        "method": "export_file"
+      },
+      "user_input": "sql_string",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "sql_string is generated by the app from an ActiveRecord relation when the export is requested. It is never taken from a request."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}

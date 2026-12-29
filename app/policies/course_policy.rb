@@ -1,4 +1,6 @@
 class CoursePolicy < ApplicationPolicy
+  include AuthorizedByOrganization
+
   class Scope < ApplicationPolicy::Scope
     def post_initialize
     end
@@ -24,5 +26,11 @@ class CoursePolicy < ApplicationPolicy
 
   def post_event_course_org?
     user.authorized_to_edit?(course)
+  end
+
+  private
+
+  def destination_organization
+    course.organization
   end
 end

@@ -2,6 +2,14 @@ class SplitTimePolicy < ApplicationPolicy
   class Scope < ApplicationPolicy::Scope
     def post_initialize
     end
+
+    def authorized_to_edit_records
+      scope.delegated_to(user)
+    end
+
+    def authorized_to_view_records
+      scope.visible_or_delegated_to(user)
+    end
   end
 
   attr_reader :split_time
@@ -19,7 +27,7 @@ class SplitTimePolicy < ApplicationPolicy
   end
 
   def update?
-    user.authorized_to_edit?(split_time.effort)
+    user.admin? || (split_time.effort.present? && user.authorized_to_edit?(split_time.effort))
   end
 
   def destroy?

@@ -14,7 +14,7 @@ Rails.application.configure do
   config.eager_load = true
 
   config.action_mailer.delivery_method = :mailgun
-  config.action_mailer.default_url_options = { host: "opensplittime.org", protocol: "https" }
+  config.action_mailer.default_url_options = { host: ::OstConfig.mailer_host, protocol: "https" }
 
   config.action_mailer.mailgun_settings = {
     api_key: ::OstConfig.mailgun_api_key,

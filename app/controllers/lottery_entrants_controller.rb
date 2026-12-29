@@ -4,6 +4,7 @@ class LotteryEntrantsController < ApplicationController
   before_action :authorize_organization, except: [:show]
   before_action :set_lottery
   before_action :set_lottery_entrant, except: [:new, :create]
+  before_action :verify_division, only: [:create, :update]
   after_action :verify_authorized, except: [:show]
 
   # GET /organizations/:organization_id/lotteries/:lottery_id/lottery_entrants/:id
@@ -90,6 +91,12 @@ class LotteryEntrantsController < ApplicationController
 
   def set_lottery_entrant
     @lottery_entrant = policy_scope(@lottery.entrants).find(params[:id])
+  end
+
+  # Only the lottery in the URL is authorized, so the division must belong to it.
+  def verify_division
+    division_id = permitted_params[:lottery_division_id]
+    @lottery.divisions.find(division_id) if division_id.present?
   end
 
   def set_organization

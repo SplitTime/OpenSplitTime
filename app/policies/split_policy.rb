@@ -1,4 +1,6 @@
 class SplitPolicy < ApplicationPolicy
+  include AuthorizedByOrganization
+
   class Scope < ApplicationPolicy::Scope
     def post_initialize
     end
@@ -16,5 +18,11 @@ class SplitPolicy < ApplicationPolicy
 
   def import?
     user.present?
+  end
+
+  private
+
+  def destination_organization
+    split.course&.organization
   end
 end

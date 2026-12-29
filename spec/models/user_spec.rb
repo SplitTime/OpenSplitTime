@@ -85,6 +85,20 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "#from_omniauth?" do
+    it "is true for a user who signs in with Google" do
+      expect(build_stubbed(:user, provider: "google_oauth2", uid: "123")).to be_from_omniauth
+    end
+
+    it "is false for a user whose provider is no longer offered" do
+      expect(build_stubbed(:user, provider: "facebook", uid: "123")).not_to be_from_omniauth
+    end
+
+    it "is false for a user who signs in with a password" do
+      expect(build_stubbed(:user, provider: nil, uid: nil)).not_to be_from_omniauth
+    end
+  end
+
   describe "#normalize_phone" do
     subject(:user) { build(:user, phone: phone) }
 

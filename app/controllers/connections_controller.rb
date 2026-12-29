@@ -71,7 +71,7 @@ class ConnectionsController < ApplicationController
   end
 
   def set_connection
-    @connection = ::Connection.find(params[:id])
+    @connection = @destination.connections.find(params[:id])
   end
 
   def set_connection_attributes

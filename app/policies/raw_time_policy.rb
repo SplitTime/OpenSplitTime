@@ -10,6 +10,10 @@ class RawTimePolicy < ApplicationPolicy
     @raw_time = raw_time
   end
 
+  def update?
+    user.admin? || (raw_time.event_group.present? && user.authorized_to_edit?(raw_time.event_group))
+  end
+
   def destroy?
     user.authorized_to_edit?(raw_time.event_group)
   end

@@ -128,6 +128,17 @@ OpenSplitTime uses Solid Queue for background jobs. Solid Queue is database-back
 Some integration tests rely on Google ChromeDriver. You can install it in Mac OS X with `brew cask install chromedriver` or your preferred package 
 manager for Linux or Windows. You will also need to have Chrome installed on your system.
 
+**Running the tests**
+
+Run specs with `bin/rspec`. To run the whole suite faster, split it across several processes. Each process needs a database of its own, so create them first, and again whenever the schema changes:
+
+```bash
+$ bin/rails "parallel:setup[4]"
+$ bundle exec parallel_rspec -n 4
+```
+
+Each run records how long every spec file took, in `tmp/parallel_runtime_rspec.log`, and the next run uses that to give each process an equal share.
+
 **Continuous Integration**
 
 Github Actions is used to ensure tests are passing. The status of your branch will be indicated in github. 

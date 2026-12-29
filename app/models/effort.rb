@@ -4,6 +4,11 @@ class Effort < ApplicationRecord
   # See app/concerns/data_status_methods for related scopes and methods
   VALID_STATUSES = [nil, data_statuses[:good]].freeze
 
+  AGE_UNLESS_HIDDEN_SQL = <<~SQL.squish.freeze
+    (case when exists (select 1 from people where people.id = efforts.person_id and people.hide_age) then null
+     else efforts.age end)
+  SQL
+
   include UrlAccessible
   include Matchable
   include TrimTimeAttributes
@@ -60,6 +65,7 @@ class Effort < ApplicationRecord
   delegate :organization, :concealed?, to: :event_group
 
   validates :first_name, :last_name, :gender, presence: true
+  validate :split_times_belong_to_effort, on: :update
   validates :email, allow_blank: true, length: { maximum: 105 }, format: { with: VALID_EMAIL_REGEX }
   validates :phone, allow_blank: true, format: { with: VALID_PHONE_REGEX }
   validates :emergency_phone, allow_blank: true, format: { with: VALID_PHONE_REGEX }
@@ -103,6 +109,21 @@ class Effort < ApplicationRecord
   scope :with_policy_scope_attributes, lambda {
     from(select("efforts.*, event_groups.organization_id, event_groups.concealed").joins(event: :event_group), :efforts)
   }
+
+  # For public pages. An age that a person has hidden sorts last in either direction, since its place among the ages
+  # that are shown would give it away.
+  #
+  # @param [Hash] sort field names and directions, as in PreparedParams#sort
+  def self.order_with_hidden_ages_last(sort)
+    terms = sort.map do |field, direction|
+      next { field => direction } unless field.to_s == "age"
+
+      age = Arel.sql(AGE_UNLESS_HIDDEN_SQL)
+      direction.to_s == "desc" ? age.desc.nulls_last : age.asc.nulls_last
+    end
+
+    order(*terms)
+  end
 
   def self.null_record
     @null_record ||= Effort.new(first_name: "", last_name: "")
@@ -381,6 +402,14 @@ class Effort < ApplicationRecord
   end
 
   private
+
+  # Nested attributes include effort_id because the split time setters need the effort while a new
+  # split time is being built, so make sure it doesn't move a split time to another effort.
+  def split_times_belong_to_effort
+    return if association(:split_times).target.all? { |split_time| split_time.effort_id == id }
+
+    errors.add(:split_times, "must belong to this effort")
+  end
 
   def generate_new_topic_resource?
     !finished? && progress_notifications_timely?

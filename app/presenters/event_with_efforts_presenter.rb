@@ -73,7 +73,8 @@ class EventWithEffortsPresenter < BasePresenter
   end
 
   def ranked_efforts
-    @ranked_efforts ||= event_efforts.ranking_subquery.finish_info_subquery.order(order_criteria)
+    @ranked_efforts ||= event_efforts.ranking_subquery.finish_info_subquery
+                                     .order_with_hidden_ages_last(order_criteria)
   end
 
   def order_criteria

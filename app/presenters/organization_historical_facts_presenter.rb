@@ -1,7 +1,7 @@
 class OrganizationHistoricalFactsPresenter < OrganizationPresenter
   include PagyPresenter
 
-  DEFAULT_ORDER = { last_name: :asc, first_name: :asc, state_code: :asc, year: :asc, kind: :asc }
+  DEFAULT_ORDER = { last_name: :asc, first_name: :asc, state_code: :asc, year: :asc, kind: :asc }.freeze
 
   attr_reader :request
 
@@ -52,7 +52,7 @@ class OrganizationHistoricalFactsPresenter < OrganizationPresenter
   end
 
   def next_page_url
-    view_context.url_for(request.params.merge(page: pagy.next)) if pagy.next
+    view_context.url_for(LinkParams.from(request).merge(page: pagy.next)) if pagy.next
   end
 
   def kind
@@ -73,6 +73,6 @@ class OrganizationHistoricalFactsPresenter < OrganizationPresenter
 
   # @return [Boolean, nil]
   def param_reconciled
-    params[:reconciled].present? ? params[:reconciled].to_boolean : nil
+    params[:reconciled].presence&.to_boolean
   end
 end

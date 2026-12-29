@@ -13,12 +13,12 @@ module Interactors
       "country_code",
     ].freeze
 
-    def self.perform!(event, _current_user)
-      new(event, _current_user).perform!
+    def self.perform!(event, current_user)
+      new(event, current_user).perform!
     end
 
-    def self.preview(event, _current_user)
-      new(event, _current_user).preview
+    def self.preview(event, current_user)
+      new(event, current_user).preview
     end
 
     def initialize(event, _current_user)
@@ -50,13 +50,12 @@ module Interactors
 
     attr_reader :event, :response, :time
     attr_accessor :preview_only
+
     delegate :errors, :resources, to: :response, private: true
 
     def find_and_create_entrants
-      lottery_connections = event.connections.from_service(:internal_lottery).where(source_type: "Lottery")
-      connected_lotteries = Lottery.where(id: lottery_connections.map(&:source_id))
       accepted_entrants = connected_lotteries.flat_map(&:divisions).flat_map(&:accepted_entrants)
-                            .sort_by { |entrant| [entrant.last_name, entrant.first_name] }
+                                             .sort_by { |entrant| [entrant.last_name, entrant.first_name] }
 
       accepted_entrants.each do |entrant|
         unique_key = { first_name: entrant.first_name, last_name: entrant.last_name, birthdate: entrant.birthdate }
@@ -89,8 +88,21 @@ module Interactors
       resources[:deleted_efforts].each(&:destroy) unless preview_only
     end
 
+    def lottery_connections
+      event.connections.from_service(:internal_lottery).where(source_type: "Lottery")
+    end
+
+    def connected_lotteries
+      Lottery.where(id: lottery_connections.map(&:source_id))
+    end
+
     def validate_setup
-      errors << event_not_linked_error unless event.connections.from_service(:internal_lottery).where(source_type: "Lottery").exists?
+      errors << event_not_linked_error unless lottery_connections.exists?
+
+      # Stop rather than skip the lottery, because entrants that aren't in a connected lottery are deleted.
+      return unless connected_lotteries.where.not(organization_id: event.organization.id).exists?
+
+      errors << lottery_organization_mismatch_error
     end
 
     def set_response_resource_keys

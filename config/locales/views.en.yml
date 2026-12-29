@@ -135,6 +135,8 @@ en:
 
   users:
     sessions:
+      facebook_removed: "Used to log in with Facebook?"
+      set_password: "Set a password by email"
       oauth_sign_in_required: "Log in to finish connecting an app to OpenSplitTime."
 
   user_settings:

@@ -38,7 +38,9 @@ module Api
 
       link :self, :api_v1_url
 
-      has_many :efforts
+      has_many :efforts do |person, params|
+        ::EffortPolicy::Scope.new(params[:current_user], person.efforts).viewable
+      end
     end
   end
 end

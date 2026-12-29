@@ -35,7 +35,7 @@ class CoursesController < ApplicationController
     @course = @organization.courses.new(permitted_params)
     authorize @course
 
-    @event_group = ::EventGroup.friendly.find(params[:event_group_id])
+    @event_group = policy_scope(::EventGroup).friendly.find(params[:event_group_id])
 
     if @course.save
       if @event_group.present?
@@ -51,7 +51,7 @@ class CoursesController < ApplicationController
   def update
     authorize @course
 
-    if @course.update(permitted_params)
+    if update_with_authorization(@course, permitted_params)
       redirect_to organization_course_path(@organization, @course), notice: "Course updated"
     else
       render "edit", status: :unprocessable_content
@@ -78,11 +78,13 @@ class CoursesController < ApplicationController
 
     respond_to do |format|
       format.html do
-        flash[:warning] = "Please enter your expected finish time." if params.key?(:expected_time) && params[:expected_time].blank?
+        if params.key?(:expected_time) && params[:expected_time].blank?
+          flash[:warning] = "Please enter your expected finish time."
+        end
       end
       format.csv do
         csv_stream = render_to_string(partial: "plan", formats: :csv)
-        filename = "#{@course.name}-pacing-plan-#{@presenter.cleaned_time}-#{Date.today}.csv"
+        filename = "#{@course.name}-pacing-plan-#{@presenter.cleaned_time}-#{Time.zone.today}.csv"
         send_data(csv_stream, type: "text/csv", filename: filename)
       end
     end
@@ -93,9 +95,9 @@ class CoursesController < ApplicationController
   def set_course
     @course = policy_scope(@organization.courses).friendly.find(params[:id])
 
-    if request.path != organization_course_path(@organization, @course)
-      redirect_numeric_to_friendly(@course, params[:id])
-    end
+    return unless request.path != organization_course_path(@organization, @course)
+
+    redirect_numeric_to_friendly(@course, params[:id])
   end
 
   def set_organization

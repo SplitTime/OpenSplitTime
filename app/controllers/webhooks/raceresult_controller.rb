@@ -4,9 +4,7 @@ module Webhooks
 
     def receive
       @event_group = EventGroup.friendly.find(params[:event_group_name])
-      return head :unauthorized unless ActiveSupport::SecurityUtils.secure_compare(
-        @event_group.webhook_token.to_s, params[:token].to_s
-      )
+      return head :unauthorized unless valid_token?
 
       record = JSON.parse(request.raw_post)
       return render json: { error: "No data" }, status: :bad_request if record.blank?
@@ -22,6 +20,14 @@ module Webhooks
       end
     rescue JSON::ParserError
       render json: { error: "Invalid JSON" }, status: :unprocessable_content
+    end
+
+    private
+
+    # Without the presence check, a request with no token would match an event group that has none.
+    def valid_token?
+      token = @event_group.webhook_token
+      token.present? && ActiveSupport::SecurityUtils.secure_compare(token, params[:token].to_s)
     end
   end
 end

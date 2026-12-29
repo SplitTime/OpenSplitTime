@@ -4,7 +4,8 @@ class PersonParameters < BaseParameters
      :hide_age, :obscure_name, :photo]
   end
 
+  # Any user can filter and sort people by these, so private fields are left out.
   def self.permitted_query
-    permitted + [:current_age_from_efforts]
+    permitted - [:birthdate, :email, :phone] + [:current_age_from_efforts]
   end
 end

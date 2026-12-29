@@ -36,7 +36,7 @@ module Api
       def update
         authorize @resource
 
-        if @resource.update(permitted_params)
+        if update_with_authorization(@resource, permitted_params)
           serialize_and_render(@resource)
         else
           render_errors(@resource)
@@ -100,11 +100,14 @@ module Api
       end
 
       def set_resource
-        @resource = if controller_class.respond_to?(:friendly)
-                      controller_class.friendly.find(params[:id])
-                    else
-                      controller_class.find(params[:id])
-                    end
+        @resource = find_viewable(controller_class)
+      end
+
+      # Selects by id because policy scopes add columns that would otherwise be saved in PaperTrail versions.
+      def find_viewable(klass)
+        viewable_records = klass.where(id: policy_scope(klass).select(:id))
+        viewable_records = viewable_records.friendly if klass.respond_to?(:friendly)
+        viewable_records.find(params[:id])
       end
 
       def set_default_format

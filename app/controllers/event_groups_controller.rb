@@ -64,7 +64,7 @@ class EventGroupsController < ApplicationController
   def update
     authorize @event_group
 
-    @event_group.update(permitted_params)
+    update_with_authorization(@event_group, permitted_params)
 
     respond_to do |format|
       format.html { redirect_to setup_event_group_path(@event_group) }
@@ -180,7 +180,7 @@ class EventGroupsController < ApplicationController
   # GET /event_groups/1/traffic
   def traffic
     if params[:split_name]
-      redirect_to request.params.merge(split_name: nil, parameterized_split_name: params[:split_name]),
+      redirect_to LinkParams.from(request).merge(split_name: nil, parameterized_split_name: params[:split_name]),
                   status: :moved_permanently
     else
       band_width = params[:band_width].present? ? params.delete(:band_width).to_i : nil
@@ -308,7 +308,7 @@ class EventGroupsController < ApplicationController
   def update_entrant_photos
     authorize @event_group
 
-    if @event_group.update(permitted_params)
+    if update_with_authorization(@event_group, permitted_params)
       flash[:success] = "Photos were attached"
     else
       flash[:danger] = "Photos could not be attached: #{@event_group.errors.full_messages}"

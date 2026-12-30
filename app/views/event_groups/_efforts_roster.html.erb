@@ -26,7 +26,7 @@
 </aside>
 
 <article class="ost-article container">
-  <% if @presenter.unreconciled_efforts.present? %>
+  <% if @presenter.reconciling_left? %>
     <%= render partial: "shared/callout_with_link",
                locals: {
                  callout_color: "warning",

@@ -212,8 +212,8 @@ class EventGroupsController < ApplicationController
   def reconcile
     authorize @event_group
 
-    event_group = EventGroup.where(id: @event_group.id).includes(efforts: :person).first
-    @presenter = ReconcilePresenter.new(event_group, view_context)
+    @presenter = ReconcilePresenter.new(@event_group, view_context, after_id: params[:after]&.to_i)
+    render partial: "event_groups/reconcile/next_page", locals: { presenter: @presenter } if turbo_frame_request?
   end
 
   # PATCH /event_groups/1/auto_reconcile
@@ -239,23 +239,21 @@ class EventGroupsController < ApplicationController
 
     id_hash = params.fetch(:ids, {}).to_unsafe_h
     response = Interactors::AssignPossibleMatches.perform!(@event_group, id_hash, trusted: current_user.admin?)
-    set_flash_message(response)
-    redirect_to reconcile_event_group_path(@event_group)
+    respond_to_reconcile(response, id_hash.keys.map(&:to_i))
   end
 
   # POST /event_groups/1/create_people
   def create_people
     authorize @event_group
 
-    placeholders, efforts = @event_group.efforts.where(id: params[:effort_ids]).partition(&:placeholder_name?)
+    requested = Array(params[:effort_ids]).map(&:to_i)
+    placeholders, efforts = @event_group.unreconciled_efforts.where(id: requested).partition(&:placeholder_name?)
     response = Interactors::CreatePeopleFromEfforts.perform!(efforts.map(&:id))
-    set_flash_message(response)
     if placeholders.any?
-      skipped = "No person was created for #{helpers.pluralize(placeholders.size, 'effort')} with a placeholder " \
+      warning = "No person was created for #{helpers.pluralize(placeholders.size, 'effort')} with a placeholder " \
                 "name, such as \"Anonymous Participant\"."
-      flash[:warning] = [flash[:warning], skipped].compact.join("\n")
     end
-    redirect_to reconcile_event_group_path(@event_group)
+    respond_to_reconcile(response, requested - placeholders.map(&:id), warning:)
   end
 
   def connect_service
@@ -480,6 +478,28 @@ class EventGroupsController < ApplicationController
   end
 
   private
+
+  # The rows of the efforts asked about go, whether this request or someone else reconciled them; an effort that
+  # failed comes back with the error.
+  def respond_to_reconcile(response, effort_ids, warning: nil)
+    unsaved_ids = response.resources[:unsaved].map { |resources| resources[:effort].id }
+
+    respond_to do |format|
+      format.turbo_stream do
+        flash.now[:warning] = warning
+        set_flash_message_now(response) if unsaved_ids.any?
+        presenter = ReconcilePresenter.new(@event_group, view_context, only_ids: unsaved_ids)
+        render "event_groups/reconcile_result",
+               locals: { presenter:, removed_ids: effort_ids - unsaved_ids },
+               status: unsaved_ids.any? ? :unprocessable_content : :ok
+      end
+      format.html do
+        set_flash_message(response)
+        flash[:warning] = [flash[:warning], warning].compact.join("\n") if warning
+        redirect_to reconcile_event_group_path(@event_group)
+      end
+    end
+  end
 
   def bib_assignment_hash(event_group_params)
     event_group_params.to_unsafe_h

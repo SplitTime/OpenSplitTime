@@ -106,6 +106,9 @@ application.register("raw-time-filter", RawTimeFilterController)
 import RawTimesPushController from "./raw_times_push_controller"
 application.register("raw-times-push", RawTimesPushController)
 
+import ReconcileController from "./reconcile_controller"
+application.register("reconcile", ReconcileController)
+
 import ResultsTemplateController from "./results_template_controller"
 application.register("results-template", ResultsTemplateController)
 

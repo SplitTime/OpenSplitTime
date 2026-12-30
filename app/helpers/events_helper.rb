@@ -89,14 +89,6 @@ module EventsHelper
             class: "btn btn-md btn-success"
   end
 
-  def suggested_match_id_hash(efforts)
-    efforts.select(&:suggested_match).to_h { |effort| [effort.id, effort.suggested_match.id] }
-  end
-
-  def suggested_match_count(efforts)
-    suggested_match_id_hash(efforts).size
-  end
-
   def data_status(status_int)
     Effort.data_statuses.key(status_int)
   end

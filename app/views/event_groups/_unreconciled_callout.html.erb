@@ -1,7 +1,7 @@
 <%# locals: (presenter:) %>
 
 <div id="unreconciled_callout">
-  <% if presenter.unreconciled_efforts.present? %>
+  <% if presenter.reconciling_left? %>
     <%= render partial: "shared/callout_with_link",
                locals: {
                  callout_color: "warning",

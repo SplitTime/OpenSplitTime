@@ -36,6 +36,25 @@ RSpec.describe Interactors::AssignPossibleMatches do
     end
   end
 
+  context "when the effort has a placeholder name" do
+    let(:id_hash) { { effort.id => person.id } }
+
+    before do
+      person.update_columns(email: "finished.firstly@runners.test")
+      effort.update_columns(first_name: "Anonymous", last_name: "Participant", email: person.email)
+    end
+
+    it "refuses it, even for a person its email matches" do
+      expect(response).not_to be_successful
+      expect(response.errors).to contain_exactly(
+        title: "Anonymous Participant could not be linked",
+        detail: { messages: ["Placeholder names are not eligible to link to a Person record"] },
+      )
+      expect(response.resources[:unsaved].pluck(:effort)).to eq([effort])
+      expect(effort.reload.person_id).to be_nil
+    end
+  end
+
   context "when the effort is in another event group" do
     let(:person) { people(:rachelle_eichmann) }
     let(:id_hash) { { other_group_effort.id => person.id } }

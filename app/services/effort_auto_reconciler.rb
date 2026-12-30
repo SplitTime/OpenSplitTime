@@ -89,7 +89,6 @@ class EffortAutoReconciler
     return "" if placeholder_efforts.empty?
 
     "We left #{pluralize(placeholder_efforts.size, 'effort')} with a placeholder name, such as " \
-      "\"Anonymous Participant\", unreconciled. Link #{placeholder_efforts.one? ? 'it' : 'them'} to a person only " \
-      "if you know who #{placeholder_efforts.one? ? 'it is' : 'they are'}. "
+      "\"Anonymous Participant\", unlinked, since placeholder names are not eligible to link to a Person record. "
   end
 end

@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "reconcile entrants from the reconcile view" do
   include ActionView::RecordIdentifier
+  include ActiveJob::TestHelper
 
   let(:steward) { users(:fifth_user) }
   let(:event_group) { event_groups(:rufa_2016) }
@@ -51,6 +52,20 @@ RSpec.describe "reconcile entrants from the reconcile view" do
 
     click_button "Auto Reconcile"
     expect(page).to have_content("Automatic reconcile has started.")
+  end
+
+  scenario "Keep Auto Reconcile's report on screen when the page refreshes", :js do
+    give_newcomer_names
+    visit_page
+    click_button "Auto Reconcile"
+    expect(page).to have_content("Automatic reconcile has started.")
+
+    perform_enqueued_jobs(only: EffortsAutoReconcileJob)
+
+    expect(page).to have_no_content("Start with Auto Reconcile")
+    expect(page).to have_content("All entrants have been reconciled")
+    expect(page).to have_css("#flash .alert", text: "We created 4 people from efforts that had no close matches.")
+    expect(page).to have_no_content("Automatic reconcile has started.")
   end
 
   scenario "Create a person", :js do

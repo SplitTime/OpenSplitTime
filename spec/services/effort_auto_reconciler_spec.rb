@@ -109,7 +109,10 @@ RSpec.describe EffortAutoReconciler do
         expect { subject.reconcile }.to change(Person, :count).by(4)
 
         expect(effort10.reload.person).to be_nil
-        expect(subject.report).to include("We left 1 effort with a placeholder name")
+        expect(subject.report).to include(
+          "We left 1 effort with a placeholder name, such as \"Anonymous Participant\", unlinked, since " \
+          "placeholder names are not eligible to link to a Person record.",
+        )
         expect(subject.report).to include("We found 3 people that may or may not match our database.")
       end
     end

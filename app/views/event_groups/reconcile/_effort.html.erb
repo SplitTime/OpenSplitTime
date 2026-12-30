@@ -2,8 +2,8 @@
 
 <div id="<%= dom_id(effort, :reconcile_row) %>" class="card mb-3" data-reconcile-row>
   <% nobody = presenter.nobody_plausible?(effort) %>
-  <div class="card-header d-flex flex-wrap align-items-center gap-2">
-    <div class="me-auto">
+  <div class="card-header">
+    <div>
       <strong><%= effort.full_name %></strong>
       <span class="text-muted">
         <%= [[effort.gender&.titlecase,
@@ -14,18 +14,6 @@
         <span class="badge text-bg-light border"><%= effort.event.guaranteed_short_name %></span>
       <% end %>
     </div>
-    <% if effort.placeholder_name? %>
-      <span class="text-muted small">
-        Placeholder name: link it only if you know who it is
-      </span>
-    <% else %>
-      <%= button_to "New person",
-                    create_people_event_group_path(presenter.event_group),
-                    method: :post,
-                    params: { effort_ids: [effort.id] },
-                    form: { data: { action: "reconcile#submit" } },
-                    class: "btn btn-sm #{nobody ? 'btn-success' : 'btn-outline-success'}" %>
-    <% end %>
   </div>
 
   <%= tag.div(error || "This change could not be saved. Please try again.",
@@ -39,7 +27,9 @@
     <% if nobody %>
       <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
         <div class="reconcile-status small"><%= reconcile_level_status("nobody") %></div>
-        <div class="text-muted">Nobody already in OpenSplitTime could be this runner.</div>
+        <div class="text-muted me-auto">Nobody already in OpenSplitTime could be this runner.</div>
+        <%= render partial: "event_groups/reconcile/new_person",
+                   locals: { presenter: presenter, effort: effort, recommended: true } %>
       </li>
     <% end %>
     <% shown.each do |candidate| %>
@@ -58,5 +48,16 @@
         <% end %>
       </ul>
     </details>
+  <% end %>
+
+  <% unless nobody %>
+    <ul class="list-group list-group-flush border-top">
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+        <div class="reconcile-status"></div>
+        <div class="text-muted me-auto">None of these runners</div>
+        <%= render partial: "event_groups/reconcile/new_person",
+                   locals: { presenter: presenter, effort: effort, recommended: false } %>
+      </li>
+    </ul>
   <% end %>
 </div>

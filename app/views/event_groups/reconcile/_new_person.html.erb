@@ -1,0 +1,12 @@
+<%# locals: (presenter:, effort:, recommended:) -%>
+
+<% if effort.placeholder_name? %>
+  <span class="text-muted small">Placeholder name: link it only if you know who it is</span>
+<% else %>
+  <%= button_to "New person",
+                create_people_event_group_path(presenter.event_group),
+                method: :post,
+                params: { effort_ids: [effort.id] },
+                form: { data: { action: "reconcile#submit" } },
+                class: "btn btn-sm #{recommended ? 'btn-primary' : 'btn-outline-primary'}" %>
+<% end %>

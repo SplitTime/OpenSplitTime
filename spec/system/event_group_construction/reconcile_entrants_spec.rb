@@ -80,6 +80,9 @@ RSpec.describe "reconcile entrants from the reconcile view" do
         expect(page).to have_content("Sure")
         expect(page).to have_content("Same birthdate")
         expect(page).to have_no_content("1992")
+        expect(page).to have_css("button.btn-primary", text: "Same person")
+        expect(page).to have_content("None of these runners")
+        expect(page).to have_css("button.btn-outline-primary", text: "New person")
       end
     end
 
@@ -91,7 +94,7 @@ RSpec.describe "reconcile entrants from the reconcile view" do
         expect(page).to have_content("Nobody already in OpenSplitTime could be this runner")
         expect(page).to have_content("Ruled out")
         expect(page).to have_link(person.full_name)
-        expect(page).to have_css("button.btn-success", text: "New person")
+        expect(page).to have_css("button.btn-primary", text: "New person")
       end
     end
 

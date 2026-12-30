@@ -81,7 +81,7 @@ RSpec.describe "reconcile entrants from the reconcile view" do
         expect(page).to have_content("Same birthdate")
         expect(page).to have_no_content("1992")
         expect(page).to have_css("button.btn-primary", text: "Same person")
-        expect(page).to have_content("None of these runners")
+        expect(page).to have_content("Not this runner")
         expect(page).to have_css("button.btn-outline-primary", text: "New person")
       end
     end
@@ -105,6 +105,16 @@ RSpec.describe "reconcile entrants from the reconcile view" do
 
       expect(page).to have_no_css(row, visible: :all)
       expect(entrant.reload.person).to eq(person)
+    end
+  end
+
+  scenario "Offer a new person as none of several candidates" do
+    entrant.update_columns(first_name: "Progress", last_name: "Sherman", gender: "male", birthdate: nil, age: nil)
+    visit_page
+
+    within(row) do
+      expect(page).to have_link("Progress Sherman", count: 2)
+      expect(page).to have_content("None of these runners")
     end
   end
 

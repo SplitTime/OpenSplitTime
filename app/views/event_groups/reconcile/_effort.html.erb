@@ -54,7 +54,7 @@
     <ul class="list-group list-group-flush border-top">
       <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
         <div class="reconcile-status"></div>
-        <div class="text-muted me-auto">None of these runners</div>
+        <div class="text-muted me-auto"><%= (shown + more).one? ? "Not this runner" : "None of these runners" %></div>
         <%= render partial: "event_groups/reconcile/new_person",
                    locals: { presenter: presenter, effort: effort, recommended: false } %>
       </li>

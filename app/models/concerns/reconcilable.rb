@@ -11,4 +11,8 @@ module Reconcilable
                         .partition { |names| !DuplicatePeople::Evidence::Values.placeholder_name?(*names) }
                         .map(&:size)
   end
+
+  def reconciling_left?
+    unreconciled_counts.first.positive?
+  end
 end

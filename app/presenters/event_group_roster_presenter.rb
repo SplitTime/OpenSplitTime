@@ -4,7 +4,7 @@ class EventGroupRosterPresenter < BasePresenter
   attr_reader :event_group
 
   delegate :available_live, :concealed?, :multiple_events?, :name, :organization, :scheduled_start_time_local,
-           :to_param, :unreconciled_efforts, to: :event_group
+           :reconciling_left?, :to_param, to: :event_group
 
   def initialize(event_group, view_context)
     @event_group = event_group

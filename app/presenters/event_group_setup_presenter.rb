@@ -15,8 +15,8 @@ class EventGroupSetupPresenter < BasePresenter
            :name,
            :organization,
            :partners,
+           :reconciling_left?,
            :to_param,
-           :unreconciled_efforts,
            :webhook_token,
            :webhook_token?,
            to: :event_group
@@ -62,11 +62,11 @@ class EventGroupSetupPresenter < BasePresenter
       event_group.efforts.where(email: [nil, ""], phone: [nil, ""], birthdate: nil).count
   end
 
-  # Warns only while there is reconciling left to do; an effort with a placeholder name is never reconciled
+  # Warns only while there is reconciling left to do
   def show_contact_details_callout?
     event_group_efforts_count.positive? &&
       efforts_without_contact_count >= event_group_efforts_count * MOSTLY_WITHOUT_CONTACT_SHARE &&
-      unreconciled_efforts.select(:first_name, :last_name).any? { |effort| !effort.placeholder_name? }
+      reconciling_left?
   end
 
   # Deleting entrants also deletes their times, so re-importing is suggested only before any are recorded

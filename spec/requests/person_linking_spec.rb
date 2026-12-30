@@ -48,11 +48,19 @@ RSpec.describe "Linking efforts and historical facts to people" do
       expect(flash[:warning]).to be_nil
     end
 
-    it "brings the person's details up to date when the effort gives one they already have" do
+    it "brings the person's details, except the email, up to date when the effort gives one they already have" do
       effort.update!(birthdate: person.birthdate)
       associate(effort.id => person.id)
 
-      expect(person.reload).to have_attributes(email: "organizer@trailmail.net", phone: "7204182296")
+      expect(person.reload).to have_attributes(email: "zeb@trailmail.net", phone: "7204182296")
+    end
+
+    it "leaves the email alone when efforts are matched automatically" do
+      effort.update!(birthdate: person.birthdate)
+      EffortAutoReconciler.reconcile(event_group)
+
+      expect(effort.reload.person).to eq(person)
+      expect(person.reload).to have_attributes(email: "zeb@trailmail.net", phone: "7204182296")
     end
 
     context "when an admin links them" do
@@ -132,6 +140,29 @@ RSpec.describe "Linking efforts and historical facts to people" do
 
       expect(fact.reload.person).to eq(person)
       expect(flash[:success]).to eq("Matching facts with Z. H.")
+    end
+
+    [{ birthdate: "1980-05-17" }, { phone: "3034180001" }].each do |known|
+      it "gives the organizer no way to claim a person whose #{known.keys.first} they know" do
+        organizer.update!(first_name: "Zebulon")
+        fact.update!(email: organizer.email, **known)
+        match(fact, person.id)
+        patch avatar_claim_person_path(person)
+
+        expect(fact.reload.person).to eq(person)
+        expect(person.reload).to have_attributes(email: "zeb@trailmail.net", claimant: nil)
+      end
+    end
+
+    it "gives the organizer no way to claim a person who has no email" do
+      person.update!(email: nil)
+      organizer.update!(first_name: "Zebulon")
+      fact.update!(email: organizer.email, birthdate: "1980-05-17")
+      match(fact, person.id)
+      patch avatar_claim_person_path(person)
+
+      expect(fact.reload.person).to eq(person)
+      expect(person.reload).to have_attributes(email: nil, claimant: nil)
     end
 
     it "refuses someone who is not a possible match" do

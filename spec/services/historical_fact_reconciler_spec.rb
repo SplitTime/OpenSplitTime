@@ -1,7 +1,11 @@
 require "rails_helper"
 
 RSpec.describe HistoricalFactReconciler do
-  subject { described_class.new(parent, personal_info_hash: personal_info_hash, person_id: person_id) }
+  subject do
+    described_class.new(parent, personal_info_hash: personal_info_hash, person_id: person_id, trusted: trusted)
+  end
+
+  let(:trusted) { false }
 
   let(:parent) { organizations(:hardrock) }
   let(:personal_info_hash) { fact_1.personal_info_hash }
@@ -23,15 +27,22 @@ RSpec.describe HistoricalFactReconciler do
         expect(fact_2.reload.person_id).to eq(person_id)
       end
 
-      it "contributes email and phone to the matched person" do
-        expect(person.email).to be_nil
-        expect(person.phone).to be_nil
-
+      it "contributes the phone, but not the email, to the matched person" do
+        person.update!(email: nil, phone: nil)
         subject.reconcile
-        person.reload
 
-        expect(person.email).to eq("bruno@enchanted.com")
-        expect(person.phone).to eq("3035551212")
+        expect(person.reload).to have_attributes(email: nil, phone: "3035551212")
+      end
+
+      context "when the link is trusted" do
+        let(:trusted) { true }
+
+        it "contributes email and phone to the matched person" do
+          person.update!(email: nil, phone: nil)
+          subject.reconcile
+
+          expect(person.reload).to have_attributes(email: "bruno@enchanted.com", phone: "3035551212")
+        end
       end
     end
 

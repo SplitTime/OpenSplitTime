@@ -16,8 +16,8 @@ module OstMcp
         email, phone and location of an effort newer than anything it already has, unless a user has claimed it.
         Refuses an effort that is already linked to a person (unlink it first with unlink_efforts), two efforts in
         the same event, since one runner can't enter an event twice, and an effort with a placeholder name such as
-        "Anonymous Participant", which stays unlinked. With dry_run true (the default) nothing is
-        saved: it answers with the person as they would be (id null for a new person), the efforts, and
+        "Anonymous Participant", since placeholder names are not eligible to link. With dry_run true (the default)
+        nothing is saved: it answers with the person as they would be (id null for a new person), the efforts, and
         changed_fields, the person's fields that linking would fill or replace (first_name, last_name, gender,
         birthdate, email, phone, location), never the email, phone or birthdate values; and conflicts, each pair
         among these efforts, or between one of them and the person's own efforts, that compare_efforts finds can't
@@ -89,9 +89,10 @@ module OstMcp
         def person_to_link(person_id, efforts)
           placeholder = efforts.find(&:placeholder_name?)
           if placeholder
-            raise Refused, "Effort #{placeholder.id} has a placeholder name, so it stays unlinked. If you learn who " \
-                           "it is, its name must be corrected first; a runner who wants their name hidden can show " \
-                           "only initials instead. Nothing was reconciled."
+            raise Refused, "Effort #{placeholder.id} has a placeholder name, and placeholder names are not eligible " \
+                           "to link to a person record. If you learn who the runner is, correct the name first; " \
+                           "runners who want their names hidden can show only initials instead. Nothing was " \
+                           "reconciled."
           end
           return if person_id.nil?
 

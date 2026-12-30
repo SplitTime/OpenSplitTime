@@ -71,7 +71,7 @@ module Interactors
 
     def placeholder_name_error(effort)
       { title: "#{effort.full_name} could not be linked",
-        detail: { messages: ["An effort with a placeholder name stays unlinked"] } }
+        detail: { messages: ["Placeholder names are not eligible to link to a Person record"] } }
     end
 
     def efforts_not_available_error(count)

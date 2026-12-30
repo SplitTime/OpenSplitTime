@@ -128,7 +128,7 @@ RSpec.describe "reconcile entrants from the reconcile view" do
 
     expect(page).to have_content("3 unreconciled efforts for RUFA 2016 · 1 placeholder name left unlinked")
     within(row) do
-      expect(page).to have_content("Placeholder name: it stays unlinked.")
+      expect(page).to have_content("Placeholder names are not eligible to link to a Person record.")
       expect(page).to have_link("Profile Privacy", href: %r{user-info/profile-privacy})
       expect(page).to have_link("edit the entrant", href: edit_effort_path(entrant))
       expect(page).to have_no_link(person.full_name)

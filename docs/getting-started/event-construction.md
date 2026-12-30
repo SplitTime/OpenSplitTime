@@ -87,12 +87,12 @@ Two optional columns worth knowing about:
 - **Comments** — free text shown to organizers and stewards (e.g. on the Finish Line view), but not to the public. Useful for announcer notes.
 - **Beacon URL** — a per-entrant URL to an external GPS tracker (MAProgress, SPOT, TrackLeaders, etc.).
 
-After importing, OpenSplitTime walks you through a reconciliation step that matches new entrants against existing People records. You can revisit and adjust this at any time from **Admin > Reconcile**. An entrant with a placeholder name, such as "Anonymous Participant", stays unlinked: it is never given a person record, so its results never join a runner's history.
+After importing, OpenSplitTime walks you through a reconciliation step that matches new entrants against existing People records. You can revisit and adjust this at any time from **Admin > Reconcile**. Placeholder names, such as "Anonymous Participant", are not eligible to link to a Person record, so results entered under them never join a runner's history.
 
-If a runner asks not to be named publicly, you have two choices:
+For runners who ask not to be named publicly, you have two choices:
 
-- **Use a placeholder name.** The runner's results for this event stay anonymous and are not connected to their other results.
-- **Use their real name.** The runner can then claim their person record and choose **Show only my initials** and **Hide my age** (see [Profile Privacy](../../user-info/profile-privacy/)), or ask OpenSplitTime to do this for them. Their name appears on public pages until then.
+- **Use a placeholder name.** The results for this event stay anonymous and are not connected to the runner's other results.
+- **Use the real name.** Runners can then claim their Person records and choose **Show only my initials** and **Hide my age** (see [Profile Privacy](../../user-info/profile-privacy/)), or ask OpenSplitTime to do this for them. Real names appear on public pages until then.
 
 You can also add Entrants one at a time using the **Add** button on the Entrants page.
 

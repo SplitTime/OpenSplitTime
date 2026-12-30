@@ -48,7 +48,7 @@ RSpec.describe Interactors::AssignPossibleMatches do
       expect(response).not_to be_successful
       expect(response.errors).to contain_exactly(
         title: "Anonymous Participant could not be linked",
-        detail: { messages: ["An effort with a placeholder name stays unlinked"] },
+        detail: { messages: ["Placeholder names are not eligible to link to a Person record"] },
       )
       expect(response.resources[:unsaved].pluck(:effort)).to eq([effort])
       expect(effort.reload.person_id).to be_nil

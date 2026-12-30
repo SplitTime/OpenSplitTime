@@ -295,7 +295,7 @@ RSpec.describe "MCP person and effort reconcile tools" do
           call_tool("reconcile_efforts", effort_ids: [effort_2015.id], dry_run: false)
         end.not_to change(Person, :count)
 
-        expect(error_text).to include("Effort #{effort_2015.id} has a placeholder name, so it stays unlinked")
+        expect(error_text).to include("Effort #{effort_2015.id} has a placeholder name, and placeholder names are not eligible")
       end
 
       it "refuses to link an effort with a placeholder name to a person, even one its phone matches" do
@@ -303,7 +303,7 @@ RSpec.describe "MCP person and effort reconcile tools" do
 
         call_tool("reconcile_efforts", effort_ids: [effort_2015.id], person_id: rachelle.id, dry_run: false)
 
-        expect(error_text).to include("Effort #{effort_2015.id} has a placeholder name, so it stays unlinked")
+        expect(error_text).to include("Effort #{effort_2015.id} has a placeholder name, and placeholder names are not eligible")
         expect(effort_2015.reload.person_id).to be_nil
       end
 

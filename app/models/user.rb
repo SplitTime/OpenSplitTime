@@ -66,6 +66,7 @@ class User < ApplicationRecord
     existing_user = find_by(email: auth.info.email)
 
     if existing_user
+      existing_user.discard_unproven_details(auth) unless existing_user.confirmed?
       existing_user.update(provider: auth.provider, uid: auth.uid)
       existing_user.skip_confirmation!
       return existing_user
@@ -102,6 +103,17 @@ class User < ApplicationRecord
   # @return [Boolean]
   def should_generate_new_friendly_id?
     slug.blank? || first_name_changed? || last_name_changed?
+  end
+
+  # Anyone can start an account with someone else's email. When the email's owner first signs in with Google, nothing
+  # typed in before then is known to be theirs, including the password.
+  #
+  # @param auth [OmniAuth::AuthHash]
+  def discard_unproven_details(auth)
+    self.password = ::Devise.friendly_token[0, 20]
+    self.first_name = auth.info.first_name&.first(64).presence || first_name
+    self.last_name = auth.info.last_name&.first(64).presence || last_name
+    assign_attributes(phone: nil, phone_confirmed_at: nil, http_endpoint: nil, https_endpoint: nil)
   end
 
   # @return [Boolean]

@@ -83,6 +83,18 @@ RSpec.describe "reconcile entrants from the reconcile view" do
       end
     end
 
+    scenario "Say nobody could be the runner when the only candidate is ruled out" do
+      entrant.update_columns(birthdate: person.birthdate - 10.years)
+      visit_page
+
+      within(row) do
+        expect(page).to have_content("Nobody already in OpenSplitTime could be this runner")
+        expect(page).to have_content("Ruled out")
+        expect(page).to have_link(person.full_name)
+        expect(page).to have_css("button.btn-success", text: "New person")
+      end
+    end
+
     scenario "Match the person", :js do
       visit_page
 
@@ -107,6 +119,8 @@ RSpec.describe "reconcile entrants from the reconcile view" do
     stub_const("ReconcilePresenter::PAGE_SIZE", 2)
     visit_page
 
+    expect(page).to have_css("[data-reconcile-row]", count: 2)
+    scroll_to(find("turbo-frame", text: "Loading more efforts"))
     expect(page).to have_css("[data-reconcile-row]", count: 4)
   end
 

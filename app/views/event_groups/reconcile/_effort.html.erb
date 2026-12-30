@@ -1,10 +1,8 @@
 <%# locals: (presenter:, effort:, error:) -%>
 
 <div id="<%= dom_id(effort, :reconcile_row) %>" class="card mb-3" data-reconcile-row>
+  <% nobody = presenter.nobody_plausible?(effort) %>
   <div class="card-header d-flex flex-wrap align-items-center gap-2">
-    <div class="reconcile-status small">
-      <%= reconcile_level_status(presenter.effort_level(effort)) %>
-    </div>
     <div class="me-auto">
       <strong><%= effort.full_name %></strong>
       <span class="text-muted">
@@ -26,7 +24,7 @@
                     method: :post,
                     params: { effort_ids: [effort.id] },
                     form: { data: { action: "reconcile#submit" } },
-                    class: "btn btn-sm btn-outline-success" %>
+                    class: "btn btn-sm #{nobody ? 'btn-success' : 'btn-outline-success'}" %>
     <% end %>
   </div>
 
@@ -38,8 +36,11 @@
   <% shown = presenter.shown_candidates(effort) %>
   <% more = presenter.more_candidates(effort) %>
   <ul class="list-group list-group-flush">
-    <% if shown.empty? %>
-      <li class="list-group-item text-muted">Nobody already in OpenSplitTime could be this runner.</li>
+    <% if nobody %>
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+        <div class="reconcile-status small"><%= reconcile_level_status("nobody") %></div>
+        <div class="text-muted">Nobody already in OpenSplitTime could be this runner.</div>
+      </li>
     <% end %>
     <% shown.each do |candidate| %>
       <%= render partial: "event_groups/reconcile/candidate",

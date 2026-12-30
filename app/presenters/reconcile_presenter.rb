@@ -92,10 +92,8 @@ class ReconcilePresenter < BasePresenter
     end
   end
 
-  # The level of the effort's best candidate, or "nobody" when no candidate could be this runner
-  def effort_level(effort)
-    best = candidates.best(effort).first
-    best && best.level != "ruled_out" ? best.level : "nobody"
+  def nobody_plausible?(effort)
+    !candidates.anyone_plausible?(effort)
   end
 
   def candidate_name(effort, person)

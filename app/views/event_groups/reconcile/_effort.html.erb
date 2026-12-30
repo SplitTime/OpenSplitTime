@@ -1,10 +1,10 @@
 <%# locals: (presenter:, effort:, error:) -%>
 
-<div id="<%= dom_id(effort, :reconcile_row) %>" class="card mb-3" data-reconcile-row>
+<div id="<%= dom_id(effort, :reconcile_row) %>" class="card mb-4 shadow-sm" data-reconcile-row>
   <% nobody = presenter.nobody_plausible?(effort) %>
-  <div class="card-header">
+  <div class="card-header bg-body-secondary">
     <div>
-      <strong><%= effort.full_name %></strong>
+      <strong class="fs-5"><%= effort.full_name %></strong>
       <span class="text-muted">
         <%= [[effort.gender&.titlecase,
               effort.age && "#{effort.age} in #{effort.event.scheduled_start_time_local.year}"].compact.join(", "),

@@ -72,7 +72,7 @@ module Interactors
         event_group,
         target: "unreconciled_efforts_count",
         partial: "event_groups/reconcile/count",
-        locals: { event_group: event_group, count: event_group.unreconciled_efforts.count }
+        locals: { event_group: event_group, counts: event_group.unreconciled_counts }
       )
     end
 

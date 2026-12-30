@@ -198,6 +198,18 @@ RSpec.describe EventGroup, type: :model do
     end
   end
 
+  describe "#unreconciled_counts" do
+    let(:event_group) { event_groups(:rufa_2016) }
+
+    it "counts the unreconciled efforts to link apart from those with placeholder names" do
+      efforts = event_group.unreconciled_efforts.order(:id).to_a
+      efforts.first.update_columns(first_name: "Anonymous", last_name: "Participant")
+      efforts.second.update_columns(person_id: people(:bruno_fadel).id)
+
+      expect(event_group.unreconciled_counts).to eq([efforts.size - 2, 1])
+    end
+  end
+
   describe "#multiple_laps?" do
     subject { build_stubbed(:event_group, events: events) }
 

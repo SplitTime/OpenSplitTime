@@ -12,7 +12,7 @@
 <% end %>
 <%= turbo_stream.replace "unreconciled_efforts_count",
                          partial: "event_groups/reconcile/count",
-                         locals: { event_group: presenter.event_group, count: presenter.unreconciled_count } %>
+                         locals: { event_group: presenter.event_group, counts: presenter.unreconciled_counts } %>
 <% if flash.any? %>
   <%= turbo_stream.replace "flash", partial: "layouts/flash", locals: { flash: flash } %>
 <% end %>

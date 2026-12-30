@@ -41,7 +41,8 @@ RSpec.describe "reconcile entrants from the reconcile view" do
     event_group.unreconciled_efforts.update_all(first_name: "Anonymous", last_name: "Participant")
     visit_page
 
-    expect(page).to have_content("4 unreconciled efforts")
+    expect(page).to have_content("All entrants have been reconciled · 4 placeholder names left unlinked")
+    expect(page).to have_css("[data-reconcile-row]", count: 4)
     expect(page).to have_no_button("Auto Reconcile")
   end
 
@@ -118,28 +119,20 @@ RSpec.describe "reconcile entrants from the reconcile view" do
     end
   end
 
-  scenario "Point a placeholder name with nothing to match it by to the entrant" do
-    entrant.update_columns(first_name: "Anonymous", last_name: "Participant", email: nil, phone: nil)
-    visit_page
-
-    within(row) do
-      expect(page).to have_content("Placeholder name: nothing to match it by.")
-      expect(page).to have_link("Edit the entrant", href: edit_effort_path(entrant))
-      expect(page).to have_no_button("New person")
-    end
-  end
-
-  scenario "Offer the person a placeholder name's email matches, and no new person" do
+  scenario "Leave a placeholder name unlinked, even when its email matches someone" do
     person = people(:rachelle_eichmann)
     person.update_columns(email: "rachelle.runs@runners.test")
     entrant.update_columns(first_name: "Anonymous", last_name: "Participant", gender: "female", email: person.email,
                            phone: nil, birthdate: nil, age: nil)
     visit_page
 
+    expect(page).to have_content("3 unreconciled efforts for RUFA 2016 · 1 placeholder name left unlinked")
     within(row) do
-      expect(page).to have_link(person.full_name)
-      expect(page).to have_button("Same person")
-      expect(page).to have_content("Placeholder name: no new person is made for it")
+      expect(page).to have_content("Placeholder name: it stays unlinked.")
+      expect(page).to have_link("Profile Privacy", href: %r{user-info/profile-privacy})
+      expect(page).to have_link("edit the entrant", href: edit_effort_path(entrant))
+      expect(page).to have_no_link(person.full_name)
+      expect(page).to have_no_button("Same person")
       expect(page).to have_no_button("New person")
     end
   end

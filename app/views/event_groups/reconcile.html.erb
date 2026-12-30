@@ -6,7 +6,7 @@
 <%= render "shared/mode_widget", event_group: @presenter.event_group %>
 <%= render "event_groups/setup_header", presenter: @presenter, breadcrumbs: ["Reconcile"] %>
 
-<% if @presenter.unreconciled_count.positive? %>
+<% if @presenter.anything_unreconciled? %>
   <aside class="ost-toolbar">
     <div class="container">
       <div class="row">
@@ -22,7 +22,7 @@
   <article class="ost-article container">
     <div class="page-header mb-3">
       <%= render partial: "event_groups/reconcile/count",
-                 locals: { event_group: @presenter.event_group, count: @presenter.unreconciled_count } %>
+                 locals: { event_group: @presenter.event_group, counts: @presenter.unreconciled_counts } %>
       <p class="text-muted mb-0">
         Link each effort to the person it belongs to, or make a new person when nobody already in OpenSplitTime is
         that runner. Candidates are ranked by how far their names, ages, emails, phones and birthdates agree.

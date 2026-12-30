@@ -50,6 +50,13 @@ When enabled, your name is displayed as initials (for example, "Mark Oveson" bec
 
 Your first and last name are still stored in the database so that results remain correctly attributed to you. Only the display is obscured.
 
+### If you asked an event organizer to keep you anonymous
+
+An organizer may have entered you under your real name, or under a placeholder such as "Anonymous Participant".
+
+- **Under your real name:** claim your person record, then choose **Show only my initials** and **Hide my age** as described above, or ask OpenSplitTime to do it for you. Your name is public until one of these is done.
+- **Under a placeholder:** those results are anonymous, and they stay out of your person record and your effort history.
+
 ### Who can still see your full name
 
 Administrators and event organizers authorized to edit your person record still see your real name in the admin UI and through the API. Race directors need that information to run their events.

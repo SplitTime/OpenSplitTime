@@ -69,6 +69,11 @@ module Interactors
         detail: { messages: ["The person is not a possible match"] } }
     end
 
+    def placeholder_name_error(effort)
+      { title: "#{effort.full_name} could not be linked",
+        detail: { messages: ["An effort with a placeholder name stays unlinked"] } }
+    end
+
     def efforts_not_available_error(count)
       { title: "#{count} #{'effort'.pluralize(count)} could not be linked",
         detail: { messages: ["Only this event group's unreconciled efforts can be linked"] } }

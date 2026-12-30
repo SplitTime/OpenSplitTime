@@ -52,8 +52,13 @@ class ReconcilePresenter < BasePresenter
     available_live? ? "live" : "not_live"
   end
 
-  def unreconciled_count
-    @unreconciled_count ||= unreconciled_efforts.count
+  # @return [Array<Integer>] efforts to link, and efforts with placeholder names, which stay unlinked
+  def unreconciled_counts
+    @unreconciled_counts ||= event_group.unreconciled_counts
+  end
+
+  def anything_unreconciled?
+    unreconciled_counts.sum.positive?
   end
 
   # The efforts of this page, by last name, then id, each after the last of the page before
@@ -71,7 +76,7 @@ class ReconcilePresenter < BasePresenter
   end
 
   def candidates
-    @candidates ||= DuplicatePeople::ReconcileCandidates.new(page_efforts)
+    @candidates ||= DuplicatePeople::ReconcileCandidates.new(page_efforts.reject(&:placeholder_name?))
   end
 
   def shown_candidates(effort)

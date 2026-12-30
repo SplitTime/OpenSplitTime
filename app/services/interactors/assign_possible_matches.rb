@@ -46,14 +46,18 @@ module Interactors
     def partitioned_efforts
       @partitioned_efforts ||= begin
         candidates = ::DuplicatePeople::ReconcileCandidates.new(efforts)
-        efforts.partition { |effort| candidates.include?(effort, id_hash[effort.id]) }
+        efforts.partition do |effort|
+          !effort.placeholder_name? && candidates.include?(effort, id_hash[effort.id])
+        end
       end
     end
 
     def refusals
       @refusals ||= begin
         unavailable_count = id_hash.size - efforts.size
-        errors = mismatched_efforts.map { |effort| not_a_possible_match_error(effort) }
+        errors = mismatched_efforts.map do |effort|
+          effort.placeholder_name? ? placeholder_name_error(effort) : not_a_possible_match_error(effort)
+        end
         errors << efforts_not_available_error(unavailable_count) if unavailable_count.positive?
         errors
       end

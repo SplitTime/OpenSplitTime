@@ -1,0 +1,11 @@
+<%# locals: (effort:) -%>
+
+<ul class="list-group list-group-flush">
+  <li class="list-group-item text-muted small">
+    Placeholder name: it stays unlinked. If the runner wants credit for their results without their name showing,
+    they can show only their initials and hide their age; see
+    <%= link_to "Profile Privacy", docs_url("user-info/profile-privacy/"), target: "_blank", rel: "noopener" %>.
+    If you learn who it is,
+    <%= link_to "edit the entrant", edit_effort_path(effort), target: "_blank", rel: "noopener" %>.
+  </li>
+</ul>

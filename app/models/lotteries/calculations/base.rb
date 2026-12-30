@@ -18,6 +18,7 @@ module Lotteries
 
       belongs_to :organization
       belongs_to :person
+      has_many :historical_facts, ->(calculation) { where(organization: calculation.organization) }, through: :person
 
       delegate :bio, :flexible_geolocation, :name, :display_full_name_conditionally_obscured, to: :person
 

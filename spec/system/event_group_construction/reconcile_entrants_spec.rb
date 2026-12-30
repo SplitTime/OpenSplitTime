@@ -32,7 +32,7 @@ RSpec.describe "reconcile entrants from the reconcile view" do
                            birthdate: nil, email: nil, phone: nil, age: nil)
     visit_page
 
-    within(row) { expect(page).to have_content("Possible match") }
+    within(row) { expect(page).to have_content("Possible") }
     expect(page).to have_no_content("Start with Auto Reconcile")
     expect(page).to have_no_button("Auto Reconcile")
   end
@@ -56,6 +56,7 @@ RSpec.describe "reconcile entrants from the reconcile view" do
     give_newcomer_names
     visit_page
 
+    within(row) { expect(page).to have_content("Nobody") }
     within(row) { click_button "New person" }
 
     expect(page).to have_no_css(row, visible: :all)
@@ -76,7 +77,7 @@ RSpec.describe "reconcile entrants from the reconcile view" do
 
       within(row) do
         expect(page).to have_link(person.full_name)
-        expect(page).to have_content("Sure match")
+        expect(page).to have_content("Sure")
         expect(page).to have_content("Same birthdate")
         expect(page).to have_no_content("1992")
       end

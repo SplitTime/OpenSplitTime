@@ -1,81 +1,105 @@
 module ReconcileHelper
-  LEVEL_BADGES = {
-    "sure" => ["Sure match", "bg-success"],
-    "likely" => ["Likely match", "bg-primary"],
-    "possible" => ["Possible match", "bg-secondary"],
-    "ruled_out" => ["Ruled out", "bg-danger"],
+  LEVEL_STATUSES = {
+    "sure" => ["Sure", "circle-check", "text-success"],
+    "likely" => ["Likely", "circle-dot", "text-primary"],
+    "possible" => ["Possible", "circle-question", "text-secondary"],
+    "ruled_out" => ["Ruled out", "circle-xmark", "text-danger"],
+    "nobody" => ["Nobody", "circle-minus", "text-secondary"],
   }.freeze
 
-  EVIDENCE_LABELS = {
+  SYMBOLS = {
+    same: ["✓", "text-success"],
+    near: ["≈", "text-warning"],
+    different: ["✗", "text-secondary"],
+    ruling_out: ["✗", "text-danger"],
+    unknown: ["–", "text-body-tertiary"],
+  }.freeze
+
+  CONTACT_EVIDENCE = {
     email: {
-      "same" => "Same email",
-      "same_after_normalizing" => "Same email",
-      "same_local_part" => "Email nearly matches",
-      "one_or_two_edits" => "Email nearly matches",
-      "different" => "Different email",
+      "same" => [:same, "Same email"],
+      "same_after_normalizing" => [:same, "Same email"],
+      "same_local_part" => [:near, "Email nearly matches: same name before the @"],
+      "one_or_two_edits" => [:near, "Email nearly matches: a typo"],
+      "different" => [:different, "Different email"],
     },
     phone: {
-      "same" => "Same phone",
-      "digits_transposed" => "Phone nearly matches",
-      "one_digit_off" => "Phone nearly matches",
-      "same_last_seven" => "Phone partly matches",
-      "different" => "Different phone",
+      "same" => [:same, "Same phone"],
+      "digits_transposed" => [:near, "Phone nearly matches: two digits swapped"],
+      "one_digit_off" => [:near, "Phone nearly matches: one digit off"],
+      "same_last_seven" => [:different, "Different phone, sharing only its last seven digits"],
+      "different" => [:different, "Different phone"],
     },
     birthdate: {
-      "same" => "Same birthdate",
-      "day_month_swapped" => "Birthdate nearly matches",
-      "digits_transposed" => "Birthdate nearly matches",
-      "one_digit_off" => "Birthdate nearly matches",
-      "same_month_and_day" => "Different birthdate",
-      "same_year" => "Different birthdate",
-      "different" => "Different birthdate",
+      "same" => [:same, "Same birthdate"],
+      "day_month_swapped" => [:near, "Birthdate nearly matches: day and month swapped"],
+      "digits_transposed" => [:near, "Birthdate nearly matches: two digits swapped"],
+      "one_digit_off" => [:near, "Birthdate nearly matches: one digit off"],
+      "same_month_and_day" => [:ruling_out, "Different birthdate"],
+      "same_year" => [:ruling_out, "Different birthdate"],
+      "different" => [:ruling_out, "Different birthdate"],
     },
   }.freeze
 
-  def reconcile_level_badge(candidate)
-    text, color = LEVEL_BADGES.fetch(candidate.level)
-    tag.span(text, class: "badge #{color}")
-  end
-
-  # What the evidence says about a candidate, as labels that never give the email, phone or birthdate themselves
-  def reconcile_evidence_chips(candidate)
-    safe_join(reconcile_evidence(candidate).map do |text, tone|
-      tag.span(text, class: "badge rounded-pill text-bg-#{tone} fw-normal me-1")
-    end)
-  end
-
-  def reconcile_evidence(candidate)
-    contact = EVIDENCE_LABELS.filter_map do |field, labels|
-      relation = candidate.public_send(field)
-      label = labels[relation]
-      label && [label, evidence_tone(field, relation)]
+  # @param level [String] a candidate's level, or "nobody" for an effort no candidate could be
+  def reconcile_level_status(level)
+    text, icon, color = LEVEL_STATUSES.fetch(level)
+    tag.span(class: "text-nowrap #{color}") do
+      safe_join([fa_icon(icon, type: :solid), " ", tag.span(text, class: "fw-semibold")])
     end
-    contact + name_evidence(candidate) + age_evidence(candidate)
+  end
+
+  # What the evidence says about a candidate, one symbol per criterion, never giving the email, phone or birthdate
+  def reconcile_scorecard(candidate)
+    tag.span(class: "small text-muted") do
+      safe_join(reconcile_evidence(candidate).map do |criterion, state, description|
+        symbol, color = SYMBOLS.fetch(state)
+        tag.span(class: "me-3 text-nowrap") do
+          safe_join([criterion, " ",
+                     tag.span(symbol, class: "fw-bold #{color}", aria: { hidden: true },
+                                      data: { controller: "tooltip", bs_title: description }),
+                     tag.span(description, class: "visually-hidden")])
+        end
+      end)
+    end
+  end
+
+  def reconcile_symbol_legend
+    tag.p(class: "small text-muted mb-2") do
+      safe_join(%i[same near different unknown].zip(%w[same nearly different unknown]).map do |state, meaning|
+        symbol, color = SYMBOLS.fetch(state)
+        safe_join([tag.span(symbol, class: "fw-bold #{color}"), " #{meaning}"])
+      end, " · ")
+    end
+  end
+
+  # @return [Array<Array>] criterion, state and description for name, email, phone, birthdate and age
+  def reconcile_evidence(candidate)
+    [["Name", *name_evidence(candidate)]] +
+      CONTACT_EVIDENCE.map do |field, evidence|
+        relation = candidate.public_send(field)
+        [field.to_s.titleize, *evidence.fetch(relation, [:unknown, "#{field.to_s.titleize}: not known on both sides"])]
+      end +
+      [["Age", *age_evidence(candidate)]]
   end
 
   private
 
-  def evidence_tone(field, relation)
-    if relation.in?(DuplicatePeople::ReconcileCandidates::NEAR_MISS[field]) then "warning"
-    elsif relation.in?(%w[same same_after_normalizing]) then "success"
-    elsif field == :birthdate then "danger"
-    else "light"
-    end
-  end
-
   def name_evidence(candidate)
-    evidence = []
-    evidence << ["Different first name", "warning"] if candidate.first_name == "unrelated"
-    evidence << ["Different gender", "warning"] if candidate.gender == "different"
-    evidence
+    if candidate.gender == "different" then [:different, "Different gender"]
+    elsif candidate.first_name == "unrelated" then [:different, "Different first name"]
+    elsif candidate.same_name then [:same, "Same name"]
+    else [:near, "Related name: a nickname, an initial or a changed last name"]
+    end
   end
 
   def age_evidence(candidate)
     days_apart = candidate.age[:days_apart]
-    return [] if days_apart.nil?
-    return [["Ages agree", "light"]] if days_apart.zero?
-    return [["Ages too far apart", "danger"]] if days_apart > DuplicatePeople::ReconcileCandidates::MAX_AGE_DAYS_APART
-
-    [["Ages nearly agree", "light"]]
+    if days_apart.nil? then [:unknown, "Age: not known on both sides"]
+    elsif days_apart.zero? then [:same, "Ages agree"]
+    elsif days_apart > DuplicatePeople::ReconcileCandidates::MAX_AGE_DAYS_APART
+      [:ruling_out, "Ages too far apart"]
+    else [:near, "Ages nearly agree"]
+    end
   end
 end

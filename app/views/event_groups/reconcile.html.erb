@@ -34,6 +34,8 @@
                  locals: { event_group: @presenter.event_group } %>
     <% end %>
 
+    <%= reconcile_symbol_legend %>
+
     <div data-controller="reconcile">
       <%= render partial: "event_groups/reconcile/page", locals: { presenter: @presenter } %>
     </div>

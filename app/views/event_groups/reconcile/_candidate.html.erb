@@ -1,7 +1,10 @@
 <%# locals: (presenter:, effort:, candidate:) -%>
 
 <% person = candidate.person %>
-<li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+<li class="list-group-item d-flex flex-wrap align-items-center gap-2 <%= "opacity-75" if candidate.level == "ruled_out" %>">
+  <div class="reconcile-status small">
+    <%= reconcile_level_status(candidate.level) %>
+  </div>
   <div class="me-auto">
     <div>
       <%= link_to presenter.candidate_name(effort, person), person_path(person), target: "_blank", rel: "noopener" %>
@@ -12,8 +15,7 @@
       </span>
     </div>
     <div class="mt-1">
-      <%= reconcile_level_badge(candidate) %>
-      <%= reconcile_evidence_chips(candidate) %>
+      <%= reconcile_scorecard(candidate) %>
     </div>
   </div>
   <%= button_to "Same person",

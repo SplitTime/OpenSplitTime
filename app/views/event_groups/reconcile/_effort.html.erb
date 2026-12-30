@@ -2,6 +2,9 @@
 
 <div id="<%= dom_id(effort, :reconcile_row) %>" class="card mb-3" data-reconcile-row>
   <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <div class="reconcile-status small">
+      <%= reconcile_level_status(presenter.effort_level(effort)) %>
+    </div>
     <div class="me-auto">
       <strong><%= effort.full_name %></strong>
       <span class="text-muted">

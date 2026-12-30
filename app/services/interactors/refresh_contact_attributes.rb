@@ -8,25 +8,29 @@ module Interactors
   class RefreshContactAttributes
     CONTACT_ATTRIBUTES = [:email, :phone].freeze
 
-    def self.perform(source, person)
-      new(source, person).perform
+    # @param except [Array<Symbol>] contact attributes to leave as they are
+    def self.perform(source, person, except: [])
+      new(source, person, except: except).perform
     end
 
-    def initialize(source, person)
+    def initialize(source, person, except: [])
       @source = source
       @person = person
+      @except = except
     end
 
     def perform
       return unless refresh?
 
-      CONTACT_ATTRIBUTES.each { |attribute| person[attribute] = source[attribute] if source[attribute].present? }
+      (CONTACT_ATTRIBUTES - except).each do |attribute|
+        person[attribute] = source[attribute] if source[attribute].present?
+      end
       refresh_location if source.country_code.present?
     end
 
     private
 
-    attr_reader :source, :person
+    attr_reader :source, :person, :except
 
     def refresh?
       return false if person.user_id.present?

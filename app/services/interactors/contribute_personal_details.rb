@@ -3,6 +3,9 @@ module Interactors
   # with someone's name and link it to them, so an existing person's details change only when the record gives the
   # email, phone or birthdate already on the person record. Details on the person's other efforts and facts don't
   # count, since those may have been linked the same way.
+  #
+  # Even then the email stays as it is, blank or not. An organizer may simply know a runner's birthdate or phone, and
+  # the email on a person record is what lets a user claim it (User#authorized_to_claim?).
   class ContributePersonalDetails
     ATTRIBUTES = [:first_name, :last_name, :gender, :birthdate, :email, :phone].freeze
 
@@ -10,11 +13,13 @@ module Interactors
     # @param person [Person] changed but not saved
     # @param trusted [Boolean] true to skip the check: an admin judged the link, or the person was just made from it
     def self.perform(source, person, attributes: ATTRIBUTES, trusted: false)
-      return unless trusted || person.new_record? || same_detail?(source, person)
+      email_allowed = trusted || person.new_record?
+      return unless email_allowed || same_detail?(source, person)
 
-      PullAttributes.perform(source, person, attributes)
+      except = email_allowed ? [] : [:email]
+      PullAttributes.perform(source, person, attributes - except)
       PullGeoAttributes.perform(source, person)
-      RefreshContactAttributes.perform(source, person)
+      RefreshContactAttributes.perform(source, person, except: except)
     end
 
     # @return [Boolean]

@@ -24,9 +24,10 @@ RSpec.describe Interactors::AssignPeopleToEfforts do
         response
       end
 
-      it "sends a message to PullAttributes for each effort_id/person_id pair" do
-        expect(Interactors::PullAttributes).to receive(:perform).with(efforts.first, people.first, Interactors::AssignPeopleToEfforts::PERSONAL_ATTRIBUTES)
-        expect(Interactors::PullAttributes).to receive(:perform).with(efforts.second, people.second, Interactors::AssignPeopleToEfforts::PERSONAL_ATTRIBUTES)
+      it "sends a message to PullAttributes for each effort_id/person_id pair, leaving out the email" do
+        attributes = Interactors::AssignPeopleToEfforts::PERSONAL_ATTRIBUTES - [:email]
+        expect(Interactors::PullAttributes).to receive(:perform).with(efforts.first, people.first, attributes)
+        expect(Interactors::PullAttributes).to receive(:perform).with(efforts.second, people.second, attributes)
         response
       end
     end

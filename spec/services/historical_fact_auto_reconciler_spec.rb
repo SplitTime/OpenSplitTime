@@ -40,16 +40,16 @@ RSpec.describe HistoricalFactAutoReconciler do
       let!(:fact_1) do
         create(:historical_fact, organization: parent, first_name: person_1.first_name, last_name: person_1.last_name,
                                  gender: person_1.gender, birthdate: person_1.birthdate, email: "bruno.f@trailmail.net",
-                                 kind: :dns, year: 2018)
+                                 phone: "7204182296", kind: :dns, year: 2018)
       end
 
-      before { person_1.update_columns(email: nil) }
+      before { person_1.update_columns(email: nil, phone: nil) }
 
-      it "links it and fills the blank email, since the evidence is sure" do
+      it "links it and fills the blank phone, but not the email" do
         subject.reconcile
 
         expect(fact_1.reload.person).to eq(person_1)
-        expect(person_1.reload.email).to eq("bruno.f@trailmail.net")
+        expect(person_1.reload).to have_attributes(email: nil, phone: "7204182296")
       end
     end
 

@@ -18,11 +18,11 @@ RSpec.describe Interactors::ContributePersonalDetails do
     expect(person).not_to be_changed
   end
 
-  it "updates the person when the birthdate is theirs" do
+  it "updates the person, except the email, when the birthdate is theirs" do
     effort.birthdate = "1980-05-17"
     contribute
 
-    expect(person).to have_attributes(email: "new@trailmail.net", phone: "7204182296", city: "Moab")
+    expect(person).to have_attributes(email: "old@trailmail.net", phone: "7204182296", city: "Moab")
   end
 
   it "updates the person when the email is theirs, whatever its case" do
@@ -32,11 +32,19 @@ RSpec.describe Interactors::ContributePersonalDetails do
     expect(person).to have_attributes(phone: "7204182296", city: "Moab")
   end
 
-  it "updates the person when the phone is theirs" do
+  it "updates the person, except the email, when the phone is theirs" do
     effort.phone = "+13034180001"
     contribute
 
-    expect(person).to have_attributes(email: "new@trailmail.net", city: "Moab")
+    expect(person).to have_attributes(email: "old@trailmail.net", city: "Moab")
+  end
+
+  it "leaves a blank email blank when the birthdate is theirs, and fills in the rest" do
+    person.update_columns(email: nil, phone: nil)
+    effort.birthdate = "1980-05-17"
+    contribute
+
+    expect(person).to have_attributes(email: nil, phone: "7204182296")
   end
 
   it "takes no account of filler that many people share" do

@@ -1,12 +1,18 @@
-<%# locals: (presenter:, effort:, recommended:) -%>
+<%# locals: (presenter:, effort:, nobody:) -%>
 
-<% if effort.placeholder_name? %>
-  <span class="text-muted small">Placeholder name: link it only if you know who it is</span>
+<% if effort.placeholder_name? && nobody %>
+  <span class="text-muted small">
+    Placeholder name: nothing to match it by.
+    <%= link_to "Edit the entrant", edit_effort_path(effort), target: "_blank", rel: "noopener" %>
+    once you know who it is.
+  </span>
+<% elsif effort.placeholder_name? %>
+  <span class="text-muted small">Placeholder name: no new person is made for it</span>
 <% else %>
   <%= button_to "New person",
                 create_people_event_group_path(presenter.event_group),
                 method: :post,
                 params: { effort_ids: [effort.id] },
                 form: { data: { action: "reconcile#submit" } },
-                class: "btn btn-sm #{recommended ? 'btn-primary' : 'btn-outline-primary'}" %>
+                class: "btn btn-sm #{nobody ? 'btn-primary' : 'btn-outline-primary'}" %>
 <% end %>

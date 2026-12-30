@@ -118,12 +118,28 @@ RSpec.describe "reconcile entrants from the reconcile view" do
     end
   end
 
-  scenario "Offer no new person for a placeholder name" do
-    entrant.update_columns(first_name: "Anonymous", last_name: "Participant")
+  scenario "Point a placeholder name with nothing to match it by to the entrant" do
+    entrant.update_columns(first_name: "Anonymous", last_name: "Participant", email: nil, phone: nil)
     visit_page
 
     within(row) do
-      expect(page).to have_content("Placeholder name")
+      expect(page).to have_content("Placeholder name: nothing to match it by.")
+      expect(page).to have_link("Edit the entrant", href: edit_effort_path(entrant))
+      expect(page).to have_no_button("New person")
+    end
+  end
+
+  scenario "Offer the person a placeholder name's email matches, and no new person" do
+    person = people(:rachelle_eichmann)
+    person.update_columns(email: "rachelle.runs@runners.test")
+    entrant.update_columns(first_name: "Anonymous", last_name: "Participant", gender: "female", email: person.email,
+                           phone: nil, birthdate: nil, age: nil)
+    visit_page
+
+    within(row) do
+      expect(page).to have_link(person.full_name)
+      expect(page).to have_button("Same person")
+      expect(page).to have_content("Placeholder name: no new person is made for it")
       expect(page).to have_no_button("New person")
     end
   end

@@ -29,7 +29,7 @@
         <div class="reconcile-status small"><%= reconcile_level_status("nobody") %></div>
         <div class="text-muted me-auto">Nobody already in OpenSplitTime could be this runner.</div>
         <%= render partial: "event_groups/reconcile/new_person",
-                   locals: { presenter: presenter, effort: effort, recommended: true } %>
+                   locals: { presenter: presenter, effort: effort, nobody: true } %>
       </li>
     <% end %>
     <% shown.each do |candidate| %>
@@ -56,7 +56,7 @@
         <div class="reconcile-status"></div>
         <div class="text-muted me-auto"><%= (shown + more).one? ? "Not this runner" : "None of these runners" %></div>
         <%= render partial: "event_groups/reconcile/new_person",
-                   locals: { presenter: presenter, effort: effort, recommended: false } %>
+                   locals: { presenter: presenter, effort: effort, nobody: false } %>
       </li>
     </ul>
   <% end %>

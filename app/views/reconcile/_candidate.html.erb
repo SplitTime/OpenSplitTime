@@ -1,4 +1,4 @@
-<%# locals: (presenter:, effort:, candidate:) -%>
+<%# locals: (presenter:, record:, candidate:) -%>
 
 <% person = candidate.person %>
 <li class="list-group-item d-flex flex-wrap align-items-center gap-2 <%= "opacity-75" if candidate.level == "ruled_out" %>">
@@ -7,11 +7,11 @@
   </div>
   <div class="me-auto">
     <div>
-      <%= link_to presenter.candidate_name(effort, person), person_path(person), target: "_blank", rel: "noopener" %>
+      <%= link_to presenter.candidate_name(record, person), person_path(person), target: "_blank", rel: "noopener" %>
       <span class="text-muted small">
         <%= [[person.gender&.titlecase, presenter.candidate_age(person)].compact.join(", "),
              person.flexible_geolocation,
-             pluralize(person.effort_count.to_i, "effort")].compact_blank.join(" • ") %>
+             *presenter.candidate_details(person)].compact_blank.join(" • ") %>
       </span>
     </div>
     <div class="mt-1">
@@ -19,9 +19,9 @@
     </div>
   </div>
   <%= button_to "Same person",
-                associate_people_event_group_path(presenter.event_group),
+                presenter.same_person_path,
                 method: :patch,
-                params: { ids: { effort.id => person.id } },
+                params: presenter.same_person_params(record, person),
                 form: { data: { action: "reconcile#submit" } },
                 class: "btn btn-sm btn-outline-primary" %>
 </li>

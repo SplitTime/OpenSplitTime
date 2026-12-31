@@ -1,28 +1,20 @@
 <%# locals: (presenter:, effort:, error:) -%>
 
-<div id="<%= dom_id(effort, :reconcile_row) %>" class="card mb-4 shadow-sm" data-reconcile-row>
-  <div class="card-header bg-body-secondary">
-    <div>
-      <strong class="fs-5"><%= effort.full_name %></strong>
-      <span class="text-muted">
-        <%= [[effort.gender&.titlecase,
-              effort.age && "#{effort.age} in #{effort.event.scheduled_start_time_local.year}"].compact.join(", "),
-             effort.flexible_geolocation].compact_blank.join(" • ") %>
-      </span>
-      <% if presenter.multiple_events? %>
-        <span class="badge text-bg-light border"><%= effort.event.guaranteed_short_name %></span>
-      <% end %>
-    </div>
+<%= render layout: "reconcile/card",
+           locals: { presenter: presenter,
+                     record: effort,
+                     error: error,
+                     edit_path: edit_effort_path(effort),
+                     edit_label: "edit the entrant" } do %>
+  <div>
+    <strong class="fs-5"><%= effort.full_name %></strong>
+    <span class="text-muted">
+      <%= [[effort.gender&.titlecase,
+            effort.age && "#{effort.age} in #{effort.event.scheduled_start_time_local.year}"].compact.join(", "),
+           effort.flexible_geolocation].compact_blank.join(" • ") %>
+    </span>
+    <% if presenter.multiple_events? %>
+      <span class="badge text-bg-light border"><%= effort.event.guaranteed_short_name %></span>
+    <% end %>
   </div>
-
-  <%= tag.div(error || "This change could not be saved. Please try again.",
-              class: "alert alert-danger rounded-0 mb-0 py-2",
-              hidden: error.nil?,
-              data: { reconcile_error: true }) %>
-
-  <% if effort.placeholder_name? %>
-    <%= render partial: "event_groups/reconcile/placeholder", locals: { effort: effort } %>
-  <% else %>
-    <%= render partial: "event_groups/reconcile/candidates", locals: { presenter: presenter, effort: effort } %>
-  <% end %>
-</div>
+<% end %>

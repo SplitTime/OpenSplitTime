@@ -1,4 +1,4 @@
-<%# locals: (effort:) -%>
+<%# locals: (edit_path:, edit_label:) -%>
 
 <ul class="list-group list-group-flush">
   <li class="list-group-item text-muted small">
@@ -6,6 +6,6 @@
     showing their names can show only their initials and hide their ages; see
     <%= link_to "Profile Privacy", docs_url("user-info/profile-privacy/"), target: "_blank", rel: "noopener" %>.
     If you learn who this runner is,
-    <%= link_to "edit the entrant", edit_effort_path(effort), target: "_blank", rel: "noopener" %>.
+    <%= link_to edit_label, edit_path, target: "_blank", rel: "noopener" %>.
   </li>
 </ul>

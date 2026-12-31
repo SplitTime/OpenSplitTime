@@ -51,6 +51,31 @@ RSpec.describe SimulateReconcileEventGroup do
     expect(people.first.efforts.map { |effort| effort.event.event_group_id }).not_to include(result.new_event_group.id)
   end
 
+  it "gives nobody a past effort from when they were a small child" do
+    allow(FFaker::Time).to receive(:between).and_return(Date.new(1998, 6, 15))
+    existing_ids = Effort.ids
+    result
+    past_efforts = Effort.where.not(id: existing_ids).where.not(person_id: nil)
+
+    expect(past_efforts).to be_present
+    expect(past_efforts.pluck(:age)).to all(be >= 10)
+  end
+
+  it "gives nobody a birthdate or phone that the matching treats as filler" do
+    allow(FFaker::Time).to receive(:between).and_return(Date.new(1980, 1, 1))
+    values = DuplicatePeople::Evidence::Values
+
+    expect(efforts.values.filter_map(&:birthdate)).to be_present
+    expect(efforts.values.filter_map(&:birthdate)).to all(satisfy { |date| !values.placeholder_birthdate?(date, []) })
+    expect(efforts.values.filter_map(&:phone)).to all(satisfy { |phone| !values.placeholder_phone?(phone) })
+  end
+
+  it "gives every entrant a different name" do
+    allow(FFaker::Name).to receive_messages(first_name_male: "Quillon", first_name_female: "Quillon")
+
+    expect(efforts.size).to eq(described_class::CASES.size)
+  end
+
   it "builds people who hide their names, shown by initials unless the entrant gives the name" do
     nickname = effort_for(:hidden_name_nickname)
     hidden = candidates.sure_match(nickname)

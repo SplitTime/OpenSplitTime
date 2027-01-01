@@ -1,6 +1,7 @@
 class EffortsMiniTable
-  def initialize(effort_ids)
-    @efforts = Effort.where(id: effort_ids)
+  # @param efforts [ActiveRecord::Relation<Effort>] only those the viewer may see
+  def initialize(efforts)
+    @efforts = efforts
   end
 
   def effort_rows

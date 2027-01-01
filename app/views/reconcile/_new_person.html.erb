@@ -1,8 +1,8 @@
-<%# locals: (presenter:, effort:) -%>
+<%# locals: (presenter:, record:) -%>
 
 <%= button_to "New person",
-              create_people_event_group_path(presenter.event_group),
+              presenter.new_person_path,
               method: :post,
-              params: { effort_ids: [effort.id] },
+              params: presenter.new_person_params(record),
               form: { data: { action: "reconcile#submit" } },
               class: "btn btn-sm btn-outline-primary" %>

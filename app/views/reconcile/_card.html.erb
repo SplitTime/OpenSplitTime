@@ -1,0 +1,18 @@
+<%# locals: (presenter:, record:, error:, edit_path:, edit_label:) -%>
+
+<div id="<%= dom_id(record, :reconcile_row) %>" class="card mb-4 shadow-sm" data-reconcile-row>
+  <div class="card-header bg-body-secondary">
+    <%= yield %>
+  </div>
+
+  <%= tag.div(error || "This change could not be saved. Please try again.",
+              class: "alert alert-danger rounded-0 mb-0 py-2",
+              hidden: error.nil?,
+              data: { reconcile_error: true }) %>
+
+  <% if record.placeholder_name? %>
+    <%= render partial: "reconcile/placeholder", locals: { edit_path: edit_path, edit_label: edit_label } %>
+  <% else %>
+    <%= render partial: "reconcile/candidates", locals: { presenter: presenter, record: record } %>
+  <% end %>
+</div>

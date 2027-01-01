@@ -1,6 +1,7 @@
 class ReconcilePresenter < BasePresenter
+  include ReconcilingPresenter
+
   PAGE_SIZE = 20
-  CANDIDATES_SHOWN = 3
 
   attr_reader :event_group, :view_context, :after_id
 
@@ -75,38 +76,28 @@ class ReconcilePresenter < BasePresenter
     page_efforts.last.id if page_efforts.size == PAGE_SIZE
   end
 
-  def candidates
-    @candidates ||= DuplicatePeople::ReconcileCandidates.new(page_efforts.reject(&:placeholder_name?))
+  def page_records
+    page_efforts
   end
 
-  def shown_candidates(effort)
-    candidates.best(effort, CANDIDATES_SHOWN)
+  def same_person_path
+    view_context.associate_people_event_group_path(event_group)
   end
 
-  def more_candidates(effort)
-    candidates.best(effort).drop(CANDIDATES_SHOWN)
+  def same_person_params(effort, person)
+    { ids: { effort.id => person.id } }
   end
 
-  # Whether Auto Reconcile would decide any effort of this page: one with a single sure match, which it links, or one
-  # nobody could be, which becomes a new person. A first page with neither suggests it has nothing left to do.
-  def auto_reconcile_would_act?
-    page_efforts.any? do |effort|
-      next false if effort.placeholder_name?
-
-      candidates.sure_match(effort) || !candidates.anyone_plausible?(effort)
-    end
+  def new_person_path
+    view_context.create_people_event_group_path(event_group)
   end
 
-  def nobody_plausible?(effort)
-    !candidates.anyone_plausible?(effort)
+  def new_person_params(effort)
+    { effort_ids: [effort.id] }
   end
 
-  def candidate_name(effort, person)
-    person.display_full_name_as_match_for(effort, current_user)
-  end
-
-  def candidate_age(person)
-    person.current_age_conditionally_obscured(current_user)
+  def candidate_details(person)
+    [view_context.pluralize(person.effort_count.to_i, "effort")]
   end
 
   private

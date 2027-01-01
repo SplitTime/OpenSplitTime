@@ -1,17 +1,23 @@
 module StrongConfirmHelper
   def link_to_strong_confirm(name, path_on_confirm, options)
-    params = {
-      on_confirm: path_on_confirm,
+    dialog = {
+      path_on_confirm:,
       message: options[:message],
       required_pattern: options[:required_pattern],
       method: options[:method] || :delete,
       button_text: options[:button_text] || "Permanently Delete",
     }
 
-    link_to name, strong_confirm_path(params),
+    link_to name, strong_confirm_path(dialog: strong_confirm_verifier.generate(dialog)),
             class: options[:class],
             disabled: options[:disabled],
             data: { turbo_frame: "form_modal" }.merge(options[:data] || {})
+  end
+
+  # @param signed_dialog [String] from a link made by #link_to_strong_confirm
+  # @return [Hash, nil] nil unless this app signed it, so that nobody else can choose what the dialog says or does
+  def verified_strong_confirm_dialog(signed_dialog)
+    strong_confirm_verifier.verified(signed_dialog)&.symbolize_keys
   end
 
   def link_to_delete_resource(name, path_on_confirm, options)
@@ -27,5 +33,11 @@ module StrongConfirmHelper
 
     link_to_strong_confirm name, path_on_confirm,
                            options.merge(message: message, required_pattern: resource.name&.upcase)
+  end
+
+  private
+
+  def strong_confirm_verifier
+    Rails.application.message_verifier(:strong_confirm)
   end
 end

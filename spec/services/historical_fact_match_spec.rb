@@ -65,6 +65,33 @@ RSpec.describe HistoricalFactMatch do
     end
   end
 
+  context "when the facts have already been reconciled" do
+    before { fact.update_columns(person_id: people(:rachelle_eichmann).id) }
+
+    it "says so, so a second click doesn't move them to someone else" do
+      expect(match).not_to be_valid
+      expect(match.error_message).to eq("Those historical facts have already been reconciled.")
+    end
+  end
+
+  context "when the facts have a placeholder name" do
+    let(:fact) do
+      create(:historical_fact, organization: organization, first_name: "Anonymous", last_name: "Participant",
+                               gender: person.gender, kind: :dns, year: 2018)
+    end
+
+    %w[existing new].each do |target|
+      context "with #{target == 'new' ? 'a new person' : 'a person'}" do
+        let(:person_id) { target == "new" ? "new" : person.id.to_s }
+
+        it "refuses it" do
+          expect(match).not_to be_valid
+          expect(match.error_message).to eq("Placeholder names are not eligible to link to a Person record.")
+        end
+      end
+    end
+  end
+
   context "when the facts belong to another organization" do
     before { fact.update_columns(organization_id: organizations(:dirty_30_running).id) }
 

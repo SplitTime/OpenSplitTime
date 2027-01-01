@@ -1,0 +1,19 @@
+<%# locals: (presenter:, removed_id:, error:) -%>
+
+<% cards = error ? presenter.page_records : [] %>
+<% if cards.none? { |fact| fact.id == removed_id } %>
+  <%= turbo_stream.remove "reconcile_row_historical_fact_#{removed_id}" %>
+<% end %>
+<% cards.each do |fact| %>
+  <%= turbo_stream.replace dom_id(fact, :reconcile_row),
+                           partial: "historical_facts/reconcile/fact_group",
+                           locals: { presenter: presenter,
+                                     fact: fact,
+                                     error: "This change could not be saved: see the message above." } %>
+<% end %>
+<%= turbo_stream.replace "unreconciled_facts_count",
+                         partial: "historical_facts/reconcile/count",
+                         locals: { presenter: presenter } %>
+<% if flash.any? %>
+  <%= turbo_stream.replace "flash", partial: "layouts/flash", locals: { flash: flash } %>
+<% end %>

@@ -6,7 +6,6 @@
 <header class="ost-header">
   <div class="container">
     <%= render "organizations/organization_heading", presenter: @presenter %>
-    <!-- Navigation -->
     <%= render "organizations/organization_tabs", presenter: @presenter %>
   </div>
 </header>
@@ -14,73 +13,50 @@
 <aside class="ost-toolbar">
   <div class="container">
     <div class="row">
-      <div class="col d-inline-flex">
-        <span class="pe-1">
-        <%= link_to fa_icon("caret-left", text: "Previous"),
-                    reconcile_organization_historical_facts_path(@presenter.organization, historical_fact_id: @presenter.previous_fact_id),
-                    class: "btn btn-outline-success",
-                    disabled: @presenter.previous_fact_id.blank? %>
-        </span>
-        <span class="pe-1">
-        <%= link_to fa_icon("caret-right", text: "Next", right: true),
-                    reconcile_organization_historical_facts_path(@presenter.organization, historical_fact_id: @presenter.next_fact_id),
-                    class: "btn btn-outline-success",
-                    disabled: @presenter.next_fact_id.blank? %>
-        </span>
+      <div class="col-auto d-inline-flex gap-2">
+        <%= link_to "Back to historical facts",
+                    organization_historical_facts_path(@presenter.organization),
+                    class: "btn btn-outline-secondary" %>
+        <% if @presenter.only_some? %>
+          <%= link_to "All runners to reconcile",
+                      reconcile_organization_historical_facts_path(@presenter.organization),
+                      class: "btn btn-outline-secondary" %>
+        <% end %>
       </div>
     </div>
   </div>
 </aside>
 
 <article class="ost-article container">
+  <% if @presenter.page_records.any? %>
+    <div class="page-header mb-3">
+      <%= render partial: "historical_facts/reconcile/count", locals: { presenter: @presenter } %>
+      <p class="text-muted mb-0">
+        Link each runner's historical facts to the person they belong to, or make a new person when nobody already in
+        OpenSplitTime is that runner. A runner's facts are those with the same name, gender, birthdate and state.
+        Candidates are ranked by how far their names, ages, emails, phones and birthdates agree.
+      </p>
+    </div>
 
-  <div class="row">
-    <% if @presenter.selected_fact_id %>
-
-      <div class="col">
-        <div class="h3 pb-3">Historical Facts</div>
-        <%= render partial: "reconcile_card", locals: { presenter: @presenter } %>
-      </div>
-
-      <div class="col">
-        <div class="row">
-          <div class="col">
-            <div class="h3 pb-3">Possible Matching People</div>
-          </div>
-          <div class="col text-end">
-            <%= button_to "Create new person",
-                          match_organization_historical_facts_path(
-                            @presenter.organization,
-                            historical_fact_id: @presenter.selected_fact_id,
-                            person_id: "new",
-                            next_historical_fact_id: @presenter.next_fact_id || @presenter.previous_fact_id,
-                          ),
-                          method: :patch,
-                          data: { turbo: false },
-                          class: "btn btn-sm btn-outline-primary" %>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col">
-            <%= render partial: "possible_matching_person_card",
-                       collection: @presenter.possible_matching_people.order(:id),
-                       as: :person,
-                       locals: { presenter: @presenter } %>
-          </div>
-        </div>
-      </div>
-    <% else %>
-      <div class="col">
-        <%= render partial: "shared/callout_with_link",
-                   locals: {
-                     callout_color: "info",
-                     icon_color: "info",
-                     icon_name: "circle-info",
-                     main_text: "All historical facts have been reconciled",
-                     detail_paragraphs: ["If any historical facts need to be reconciled, they will appear here."],
-                     link: link_to("Back", organization_historical_facts_path(@presenter.organization), class: "btn btn-outline-primary"),
-                   } %>
-      </div>
+    <% if !@presenter.only_some? && @presenter.auto_reconcile_would_act? %>
+      <%= render partial: "historical_facts/reconcile/auto_reconcile_callout",
+                 locals: { organization: @presenter.organization } %>
     <% end %>
-  </div>
+
+    <%= reconcile_symbol_legend %>
+
+    <div data-controller="reconcile">
+      <%= render partial: "historical_facts/reconcile/page", locals: { presenter: @presenter } %>
+    </div>
+  <% else %>
+    <%= render partial: "shared/callout_with_link",
+               locals: {
+                 callout_color: "info",
+                 icon_color: "info",
+                 icon_name: "circle-info",
+                 main_text: @presenter.only_some? ? "These historical facts have been reconciled" : "All historical facts have been reconciled",
+                 detail_paragraphs: ["If any historical facts need to be reconciled, they will appear here."],
+                 link: link_to("Back", organization_historical_facts_path(@presenter.organization), class: "btn btn-outline-primary"),
+               } %>
+  <% end %>
 </article>

@@ -257,7 +257,8 @@ Rails.application.routes.draw do
     resources :historical_facts do
       collection { patch :auto_reconcile }
       collection { get :reconcile }
-      collection { patch :match }
+      collection { patch :associate_people }
+      collection { post :create_people }
       collection { post :export_async }
     end
 

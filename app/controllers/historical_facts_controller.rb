@@ -92,34 +92,51 @@ class HistoricalFactsController < ApplicationController
     flash.now[:success] = "Auto reconcile has started."
   end
 
-  # PATCH /organizations/1/historical_facts/match?historical_fact_id=1&person_id=1&next_historical_fact_id=2
-  def match
-    person_id = params[:person_id]
-    personal_info_hash = @organization.historical_facts.find_by(id: params[:historical_fact_id])&.personal_info_hash
-    match = HistoricalFactMatch.new(@organization, personal_info_hash: personal_info_hash, person_id: person_id)
+  # PATCH /organizations/1/historical_facts/associate_people, with ids: { fact_id => person_id }
+  def associate_people
+    fact_id, person_id = params.fetch(:ids, {}).to_unsafe_h.first
+    reconcile_group(fact_id, person_id)
+  end
 
-    if match.valid?
-      HistoricalFactsReconcileJob.perform_later(@organization, current_user: current_user,
-                                                               personal_info_hash: personal_info_hash,
-                                                               person_id: person_id)
-      redirect_to after_match_path, flash: { success: "Matching facts with #{match.person_name}" }
-    else
-      redirect_to reconcile_organization_historical_facts_path(@organization), flash: { danger: match.error_message }
-    end
+  # POST /organizations/1/historical_facts/create_people, with fact_ids: [fact_id]
+  def create_people
+    reconcile_group(Array(params[:fact_ids]).first, HistoricalFactMatch::NEW_PERSON)
   end
 
   # GET /organizations/1/historical_facts/reconcile?historical_fact_id=1
   def reconcile
-    @presenter = OrganizationHistoricalFactsReconcilePresenter.new(@organization, view_context)
+    fact_id = params[:historical_fact_id].presence
+    fact_ids = fact_id && [@organization.historical_facts.find(fact_id).id]
+    @presenter = OrganizationHistoricalFactsReconcilePresenter.new(@organization, view_context,
+                                                                   after_id: params[:after]&.to_i, fact_ids:)
+    render partial: "historical_facts/reconcile/next_page", locals: { presenter: @presenter } if turbo_frame_request?
   end
 
   private
 
-  # The facts to review next, if there are any more
-  def after_match_path
-    return organization_historical_facts_path(@organization) if params[:next_historical_fact_id].blank?
+  # Links the facts that share a fact's personal details to a person, or to a new person, as one group
+  def reconcile_group(fact_id, person_id)
+    fact = @organization.historical_facts.find_by(id: fact_id)
+    match = HistoricalFactMatch.new(@organization, personal_info_hash: fact&.personal_info_hash, person_id: person_id)
+    if match.valid?
+      HistoricalFactReconciler.reconcile(@organization, personal_info_hash: fact.personal_info_hash,
+                                                        person_id: person_id, trusted: current_user.admin?)
+    end
 
-    reconcile_organization_historical_facts_path(@organization, historical_fact_id: params[:next_historical_fact_id])
+    respond_to do |format|
+      format.turbo_stream do
+        flash.now[:danger] = match.error_message
+        presenter = OrganizationHistoricalFactsReconcilePresenter.new(@organization, view_context,
+                                                                      fact_ids: [fact&.id].compact)
+        render "historical_facts/reconcile_result",
+               locals: { presenter:, removed_id: fact_id.to_i, error: match.error_message },
+               status: match.valid? ? :ok : :unprocessable_content
+      end
+      format.html do
+        flash[:danger] = match.error_message
+        redirect_to reconcile_organization_historical_facts_path(@organization)
+      end
+    end
   end
 
   def set_organization

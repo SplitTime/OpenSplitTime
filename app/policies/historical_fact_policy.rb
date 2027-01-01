@@ -51,7 +51,11 @@ class HistoricalFactPolicy < ApplicationPolicy
     index?
   end
 
-  def match?
+  def associate_people?
+    index?
+  end
+
+  def create_people?
     index?
   end
 

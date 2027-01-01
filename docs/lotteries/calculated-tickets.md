@@ -116,11 +116,22 @@ When it's done, a message tells you how many facts were reconciled and how many 
 
 ### Reconciling by Hand
 
-Click **Reconcile** to work through the rest. The Reconcile page shows one person's facts at a time. Facts with the same name, gender, birthdate, and state are grouped together. Beside them, OpenSplitTime lists **Possible Matching People**, with each person's location, contact details, and past efforts.
+Click **Reconcile** to work through the rest. The Reconcile page lists one card for each runner whose facts need a person, with more loading as you scroll. Facts with the same name, gender, birthdate, and state belong to one runner and are linked together. Each card shows the runner's contact details and a summary of their facts, such as "Lottery application 2025, 2026 · Finished 2019".
 
-- If one of the people is a match, click **Match** on that person's card.
-- If none of them is a match, click **Create new person**.
-- Use **Previous** and **Next** to move between groups.
+Below that are the people the runner might be, best first, each with:
+
+- a status: **Sure**, **Likely**, **Possible**, or **Ruled out**;
+- their past efforts in your organization, such as "Hardrock 2019 finished";
+- a row of symbols comparing their name, email, phone, birthdate, and age with the runner's. Hover over a symbol for what it means.
+
+Then:
+
+- If one of the people is the runner, click **Same person**.
+- If none of them is, click **New person**. When nobody in OpenSplitTime could be the runner, the card says so and offers only **New person**.
+
+Each card disappears as soon as you click, so you can move straight on to the next. To reconcile one runner from the Historical facts page, choose **Reconcile** from that fact's menu.
+
+Facts with a placeholder name, such as "Anonymous Participant", are not eligible to link to a person; see [Profile Privacy](../../user-info/profile-privacy/) for how runners can hide their names instead.
 
 When nothing is left to reconcile, the page says so.
 

@@ -1,4 +1,4 @@
-# A request to link an organization's historical facts to a person, checked before HistoricalFactsReconcileJob does it.
+# A request to link an organization's historical facts to a person, checked before HistoricalFactReconciler does it.
 class HistoricalFactMatch
   NEW_PERSON = "new".freeze
 
@@ -19,6 +19,10 @@ class HistoricalFactMatch
   def error_message
     if facts.empty?
       "Those historical facts were not found."
+    elsif facts.all?(&:reconciled?)
+      "Those historical facts have already been reconciled."
+    elsif facts.any?(&:placeholder_name?)
+      "Placeholder names are not eligible to link to a Person record."
     elsif person.nil?
       "That person was not found. The record may have been merged or deleted."
     elsif !possible_match?

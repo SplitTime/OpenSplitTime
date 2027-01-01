@@ -1,0 +1,52 @@
+<%# locals: (presenter:, fact:, error:) -%>
+
+<%= render layout: "reconcile/card",
+           locals: { presenter: presenter,
+                     record: fact,
+                     error: error,
+                     edit_path: organization_historical_facts_path(presenter.organization,
+                                                                   filter: { search: fact.full_name }),
+                     edit_label: "edit the historical facts" } do %>
+  <div>
+    <strong class="fs-5"><%= fact.full_name %></strong>
+    <span class="text-muted">
+      <%= [fact.bio, fact.flexible_geolocation].compact_blank.join(" • ") %>
+    </span>
+  </div>
+  <% more = presenter.more_group_facts(fact) %>
+  <div class="small fw-semibold mt-2">
+    <%= pluralize(presenter.group_facts(fact).size, "historical fact") %>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-borderless reconcile-facts small mb-0">
+      <%= render partial: "historical_facts/reconcile/fact_columns" %>
+      <thead class="text-muted">
+        <tr>
+          <th class="fw-normal">Kind</th>
+          <th class="fw-normal">Year</th>
+          <th class="fw-normal">Quantity</th>
+          <th class="fw-normal">Email</th>
+          <th class="fw-normal">Phone</th>
+          <th class="fw-normal">Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <%= render partial: "historical_facts/reconcile/fact_rows",
+                   locals: { presenter: presenter, facts: presenter.shown_group_facts(fact) } %>
+      </tbody>
+    </table>
+  </div>
+  <% if more.any? %>
+    <details class="small">
+      <summary class="text-primary">Show <%= more.size %> more</summary>
+      <div class="table-responsive">
+        <table class="table table-sm table-borderless reconcile-facts mb-0">
+          <%= render partial: "historical_facts/reconcile/fact_columns" %>
+          <tbody>
+            <%= render partial: "historical_facts/reconcile/fact_rows", locals: { presenter: presenter, facts: more } %>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  <% end %>
+<% end %>

@@ -19,10 +19,11 @@ module Results
       @person = args[:person]
       @efforts = args[:efforts]
       @event_series = args[:event_series]
+      @events = args[:events]
     end
 
     def complete?
-      efforts.map(&:event_id).sort == event_series.events.map(&:id).sort
+      efforts.map(&:event_id).sort == events.map(&:id).sort
     end
 
     def event_names
@@ -63,7 +64,7 @@ module Results
 
     private
 
-    attr_reader :event_series
+    attr_reader :event_series, :events
 
     delegate :results_template, to: :event_series
 

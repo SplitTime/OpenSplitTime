@@ -10,8 +10,8 @@ class EventSeriesController < ApplicationController
   end
 
   def show
-    event_series = @organization.event_series.where(id: @event_series).includes(events: :efforts).first
-    @presenter = ::EventSeriesPresenter.new(event_series, view_context)
+    viewable_events = policy_scope(::Event).where(id: @event_series.event_ids)
+    @presenter = ::EventSeriesPresenter.new(@event_series, view_context, events: viewable_events)
   end
 
   def new
@@ -65,9 +65,9 @@ class EventSeriesController < ApplicationController
   def convert_checkbox_event_ids
     event_id_params = params.dig(:event_series, :event_ids)
 
-    if event_id_params.is_a?(ActionController::Parameters)
-      params[:event_series][:event_ids] = event_id_params.select { |_, value| value == "1" }.keys
-    end
+    return unless event_id_params.is_a?(ActionController::Parameters)
+
+    params[:event_series][:event_ids] = event_id_params.select { |_, value| value == "1" }.keys
   end
 
   def redirect_to_organization

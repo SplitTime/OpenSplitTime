@@ -1,13 +1,14 @@
 module Results
   class ScoreSeriesEfforts
-    def self.perform(series_efforts, scoring_method, event_series)
-      new(series_efforts, scoring_method, event_series).perform
+    def self.perform(series_efforts, event_series, events:)
+      new(series_efforts, event_series, events: events).perform
     end
 
-    def initialize(series_efforts, scoring_method, event_series)
+    def initialize(series_efforts, event_series, events:)
       @series_efforts = series_efforts
-      @scoring_method = scoring_method.to_sym
+      @scoring_method = event_series.scoring_method.to_sym
       @event_series = event_series
+      @events = events
       score_efforts
     end
 
@@ -18,9 +19,9 @@ module Results
 
     private
 
-    attr_reader :series_efforts, :scoring_method, :event_series
+    attr_reader :series_efforts, :scoring_method, :event_series, :events
 
-    delegate :events, :results_template, to: :event_series
+    delegate :results_template, to: :event_series
 
     def score_efforts
       events.flat_map do |event|

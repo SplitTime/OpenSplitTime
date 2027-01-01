@@ -57,4 +57,28 @@ namespace :simulate do
     result.entrants.each { |kase, names| puts "  #{kase.to_s.humanize}: #{names.join(', ')}" }
     puts "Reconcile: #{Rails.application.routes.url_helpers.reconcile_event_group_path(result.new_event_group)}"
   end
+
+  desc "Add unreconciled historical facts for testing their reconcile page (local only)"
+  task :reconcile_facts, [:organization_id, :per_case] => :environment do |_, args|
+    abort "simulate:reconcile_facts runs only in development or test, not #{Rails.env}" unless Rails.env.local?
+
+    if args.organization_id.blank?
+      abort "Usage: rake simulate:reconcile_facts[organization_id, per_case]\n  " \
+            "e.g. rake simulate:reconcile_facts[hardrock, 2]"
+    end
+
+    organization =
+      begin
+        Organization.friendly.find(args.organization_id)
+      rescue ActiveRecord::RecordNotFound
+        abort "Organization '#{args.organization_id}' not found"
+      end
+
+    result = SimulateReconcileHistoricalFacts.perform(organization:, per_case: (args.per_case || 2).to_i)
+
+    puts "Added #{result.facts.size} unreconciled historical facts to '#{organization.name}' " \
+         "(comments: \"#{SimulateReconcileHistoricalFacts::COMMENTS}\"):"
+    result.runners.each { |kase, names| puts "  #{kase.to_s.humanize}: #{names.join(', ')}" }
+    puts "Reconcile: #{Rails.application.routes.url_helpers.reconcile_organization_historical_facts_path(organization)}"
+  end
 end

@@ -37,6 +37,15 @@ RSpec.describe SmsSubscriptionWelcomeSender do
         )
       end
 
+      it "uses the initials of a participant who hides their name" do
+        effort.person.update!(obscure_name: true)
+        described_class.deliver(subscription)
+
+        expect(client).to have_received(:send_text_message).with(
+          a_hash_including(message_body: a_string_matching(/updates for T\. J\. at .* each time T\. passes/)),
+        )
+      end
+
       it "ends with a STOP reminder" do
         described_class.deliver(subscription)
         expect(client).to have_received(:send_text_message).with(

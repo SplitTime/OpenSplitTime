@@ -37,6 +37,23 @@ class BestEffortSegment < ::ApplicationRecord
     "#{gender[0].upcase}#{base_age}-#{base_age + 9}"
   end
 
+  def bio_historic
+    hide_age_applied? ? gender&.titlecase : bio_historic_non_obscured
+  end
+
+  def display_age
+    age unless hide_age_applied?
+  end
+
+  # The group gives the age within ten years, and the rank could be used to work out the group.
+  def display_age_group
+    age_group unless hide_age_applied?
+  end
+
+  def display_age_group_rank
+    age_group_rank unless hide_age_applied?
+  end
+
   def elapsed_time
     ::TimeConversion.seconds_to_hms(elapsed_seconds)
   end

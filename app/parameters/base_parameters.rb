@@ -19,6 +19,11 @@ class BaseParameters
     []
   end
 
+  # Associations the export attributes need
+  def self.csv_export_preloads
+    []
+  end
+
   def self.unique_key
     []
   end

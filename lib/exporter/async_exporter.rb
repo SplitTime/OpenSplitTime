@@ -42,7 +42,8 @@ module Exporter
       filename = "#{controller_name.underscore.pluralize}-#{Time.current.to_i}-#{resources.count}.csv"
       full_path = Rails.root.join("tmp", filename)
       ::File.open(full_path, "w") do |file|
-        ::Exporter::ExportService.new(resource_class, resources, export_attributes).csv_to_file(file)
+        ::Exporter::ExportService.new(resource_class, resources, export_attributes,
+                                      preloads: params_class.csv_export_preloads).csv_to_file(file)
       end
 
       ::File.open(full_path) do |file|

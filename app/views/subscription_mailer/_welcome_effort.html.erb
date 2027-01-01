@@ -2,12 +2,12 @@
 <% effort = subscription.subscribable %>
 <p>
   You're now subscribed to live progress updates for
-  <strong><%= effort.full_name %></strong>
+  <strong><%= effort.display_full_name %></strong>
   at <strong><%= effort.event_name %></strong>.
 </p>
 <p>
-  You'll receive an email each time <%= effort.first_name %> passes an aid station, so you can follow along in real time.
+  You'll receive an email each time <%= effort.display_first_name %> passes an aid station, so you can follow along in real time.
 </p>
 <p>
-  <%= link_to "View live results for #{effort.full_name}", effort_url(effort) %>
+  <%= link_to "View live results for #{effort.display_full_name}", effort_url(effort) %>
 </p>

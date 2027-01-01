@@ -58,12 +58,8 @@ module SpreadHelper
   end
 
   def time_row_export_row(presenter, effort_times_row)
-    time_row_export_attributes(effort_times_row) + time_row_individual_times(presenter, effort_times_row) +
+    effort_times_row.export_values(current_user) + time_row_individual_times(presenter, effort_times_row) +
       (presenter.show_segment_totals? ? individual_segment_total_data(effort_times_row) : [])
-  end
-
-  def time_row_export_attributes(effort_times_row)
-    EffortTimesRow::EXPORT_ATTRIBUTES.map { |attr| effort_times_row.send(attr) }
   end
 
   def time_row_individual_times(presenter, effort_times_row)

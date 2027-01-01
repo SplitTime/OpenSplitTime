@@ -15,17 +15,22 @@ module Subscribable
     scope :having_topic_resource_key, -> { where.not(topic_resource_key: nil) }
   end
 
+  # The name to use in messages to subscribers, who may be anyone
+  def name_for_subscribers
+    name
+  end
+
   def assign_topic_resource(force: false)
-    if (force || generate_new_topic_resource?) && resource_key_buildable?
-      self.topic_resource_key = topic_manager.generate(resource: self)
-    end
+    return unless (force || generate_new_topic_resource?) && resource_key_buildable?
+
+    self.topic_resource_key = topic_manager.generate(resource: self)
   end
 
   def unassign_topic_resource
-    if topic_resource_key.present?
-      topic_manager.delete(resource: self)
-      self.topic_resource_key = nil
-    end
+    return if topic_resource_key.blank?
+
+    topic_manager.delete(resource: self)
+    self.topic_resource_key = nil
   end
 
   def topic_manager

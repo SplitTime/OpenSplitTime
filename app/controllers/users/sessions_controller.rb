@@ -108,7 +108,7 @@ module Users
       # Persistent flash so it survives the modal-close + page reload.
       flash[:success] = t(flash_key,
                           protocol: protocol,
-                          name: subscribable.name,
+                          name: subscribable.name_for_subscribers,
                           endpoint: subscription.endpoint)
     end
 

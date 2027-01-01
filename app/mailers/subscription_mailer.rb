@@ -11,9 +11,9 @@ class SubscriptionMailer < ApplicationMailer
   def subject_for(subscribable)
     case subscribable
     when Effort
-      "You're following #{subscribable.full_name} at #{subscribable.event_name}"
+      "You're following #{subscribable.display_full_name} at #{subscribable.event_name}"
     when Person
-      "You're following #{subscribable.full_name}"
+      "You're following #{subscribable.display_full_name}"
     end
   end
 end

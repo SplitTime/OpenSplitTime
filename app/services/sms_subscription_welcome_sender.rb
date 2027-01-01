@@ -40,8 +40,8 @@ class SmsSubscriptionWelcomeSender
   end
 
   def message_body
-    "OpenSplitTime: You're now subscribed to live progress updates for #{effort.full_name} " \
-      "at #{effort.event_name}. You'll receive an SMS each time #{effort.first_name} " \
+    "OpenSplitTime: You're now subscribed to live progress updates for #{effort.display_full_name} " \
+      "at #{effort.event_name}. You'll receive an SMS each time #{effort.display_first_name} " \
       "passes an aid station. Message frequency varies. Reply STOP to cancel."
   end
 

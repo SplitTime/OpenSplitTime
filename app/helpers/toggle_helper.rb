@@ -140,7 +140,7 @@ module ToggleHelper
                     raise ArgumentError, "Unknown subscribable class: #{subscribable.class.name}"
                   end
 
-    name = subscribable.full_name
+    name = subscribable.name_for_subscribers
     unsubscribe_alert = t("subscriptions.toggle.unsubscribe", update_type: update_type, name: name)
 
     args = case protocol

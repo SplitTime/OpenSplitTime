@@ -350,6 +350,10 @@ class Effort < ApplicationRecord
     bio_historic_non_obscured
   end
 
+  def name_for_subscribers
+    display_full_name
+  end
+
   def display_age
     hide_age_applied? ? nil : display_age_non_obscured
   end

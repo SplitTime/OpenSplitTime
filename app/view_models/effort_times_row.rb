@@ -11,7 +11,8 @@ class EffortTimesRow
            :state_code, :country_code, :data_status, :bad?, :questionable?, :good?, :confirmed?,
            :segment_time, :overall_rank, :gender_rank, :scheduled_start_offset, :beyond_start?,
            :started?, :in_progress?, :stopped?, :dropped?, :finished?, :bio_historic,
-           :flexible_geolocation, to: :effort
+           :flexible_geolocation, :display_first_name_conditionally_obscured,
+           :display_last_name_conditionally_obscured, :display_age_conditionally_obscured, to: :effort
 
   def initialize(effort:, lap_splits:, split_times:, display_style: nil)
     @effort = effort
@@ -19,6 +20,19 @@ class EffortTimesRow
     @split_times = split_times
     @display_style = display_style
     validate_setup
+  end
+
+  # @param user [User, nil] who will see the values
+  # @return [Array] a value for each of EXPORT_ATTRIBUTES
+  def export_values(user)
+    EXPORT_ATTRIBUTES.map do |attribute|
+      case attribute
+      when :first_name then display_first_name_conditionally_obscured(user)
+      when :last_name then display_last_name_conditionally_obscured(user)
+      when :age then display_age_conditionally_obscured(user)
+      else public_send(attribute)
+      end
+    end
   end
 
   def total_time_in_aid

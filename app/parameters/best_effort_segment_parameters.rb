@@ -3,12 +3,12 @@ class BestEffortSegmentParameters < BaseParameters
     %w[
       overall_rank
       gender_rank
-      first_name
-      last_name
+      display_first_name
+      display_last_name
       gender
-      age
-      age_group
-      age_group_rank
+      display_age
+      display_age_group
+      display_age_group_rank
       city
       state_code
       country_code
@@ -18,5 +18,9 @@ class BestEffortSegmentParameters < BaseParameters
       elapsed_time
       finish_count
     ]
+  end
+
+  def self.csv_export_preloads
+    [:person]
   end
 end

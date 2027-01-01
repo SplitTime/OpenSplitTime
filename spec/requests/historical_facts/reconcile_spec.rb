@@ -30,12 +30,13 @@ RSpec.describe "HistoricalFacts#reconcile" do
     expect(response.body).not_to include("7764262796")
   end
 
-  it "sums up every fact with the same personal details" do
+  it "lists every fact with the same personal details, each with its own email" do
     create(:historical_fact, organization:, first_name: person.first_name, last_name: person.last_name,
-                             gender: person.gender, kind: :dns, year: 1987)
+                             gender: person.gender, kind: :dns, year: 1987, email: "rachelle.1987@runners.test")
     make_request
 
-    expect(response.body).to include("DNS 1987, 2018")
+    expect(response.body).to include("2 historical facts")
+    expect(response.body).to include("1987", "rachelle.1987@runners.test", "2018", "rachelle.applies@runners.test")
   end
 
   it "shows each candidate's efforts in the organization" do

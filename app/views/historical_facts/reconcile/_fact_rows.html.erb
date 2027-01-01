@@ -1,0 +1,18 @@
+<%# locals: (presenter:, facts:) -%>
+
+<% facts.each do |group_fact| %>
+  <tr>
+    <td class="text-nowrap">
+      <%= presenter.kind_label(group_fact.kind) %>
+      <% if group_fact.reconciled? %>
+        <%= fa_icon("circle-check", type: :regular, class: "text-success",
+                                    data: { controller: "tooltip", bs_title: "Already linked to a person" }) %>
+      <% end %>
+    </td>
+    <td><%= group_fact.year %></td>
+    <td><%= group_fact.quantity %></td>
+    <td class="text-break"><%= group_fact.email %></td>
+    <td class="text-nowrap"><%= group_fact.phone %></td>
+    <td class="text-muted"><%= truncate(group_fact.comments, length: 80) %></td>
+  </tr>
+<% end %>

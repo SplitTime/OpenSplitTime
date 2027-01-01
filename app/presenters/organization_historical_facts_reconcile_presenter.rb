@@ -6,6 +6,7 @@ class OrganizationHistoricalFactsReconcilePresenter < OrganizationPresenter
 
   PAGE_SIZE = 20
   HISTORY_SHOWN = 4
+  FACTS_SHOWN = 3
   KIND_LABELS = { "dns" => "DNS", "dnf" => "DNF" }.freeze
 
   attr_reader :after_id
@@ -54,16 +55,19 @@ class OrganizationHistoricalFactsReconcilePresenter < OrganizationPresenter
     facts_by_hash.fetch(fact.personal_info_hash, [fact])
   end
 
-  # @return [Array<String>] each email, or phone, the group gives
-  def group_values(fact, field)
-    group_facts(fact).filter_map { |group_fact| group_fact[field].presence }.uniq
+  # The group's most recent facts, shown on its card, newest first
+  def shown_group_facts(fact)
+    group_facts(fact).reverse.first(FACTS_SHOWN)
   end
 
-  # @return [String] such as "Lottery application 2025, 2026 · Finished 2019"
-  def group_summary(fact)
-    group_facts(fact).group_by(&:kind).map do |kind, facts|
-      [KIND_LABELS.fetch(kind, kind.humanize), facts.filter_map(&:year).uniq.join(", ")].compact_blank.join(" ")
-    end.join(" · ")
+  # The group's older facts, behind "Show N more"
+  def more_group_facts(fact)
+    group_facts(fact).reverse.drop(FACTS_SHOWN)
+  end
+
+  # @return [String] such as "Lottery application" or "DNS"
+  def kind_label(kind)
+    KIND_LABELS.fetch(kind, kind.humanize)
   end
 
   # The candidates of all the group's facts, each person at their best showing

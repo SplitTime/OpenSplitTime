@@ -24,16 +24,18 @@ RSpec.describe "reconcile an organization's historical facts" do
     login_as owner, scope: :user
   end
 
-  scenario "Sum up each runner and their candidates" do
+  scenario "List each runner's facts and their candidates" do
     create(:historical_fact, organization:, first_name: person.first_name, last_name: person.last_name,
                              gender: person.gender, birthdate: person.birthdate, state_code: person.state_code,
                              kind: :finished, year: 2019)
     visit_page
 
     expect(page).to have_content("2 runners with historical facts to reconcile")
+    fact_count = organization.historical_facts.where(personal_info_hash: known_fact.personal_info_hash).count
     within(known_row) do
-      expect(page).to have_content("Finished 2014, 2015, 2019")
-      expect(page).to have_content("Lottery application 2024, 2026")
+      expect(page).to have_content("#{fact_count} historical facts")
+      expect(page).to have_css("tr", text: /Lottery application\s+2026/)
+      expect(page).to have_content("Show #{fact_count - 3} more")
       expect(page).to have_content("Hardrock 2014 finished, Hardrock 2015 finished")
       expect(page).to have_content("Sure")
       expect(page).to have_link(person.full_name)

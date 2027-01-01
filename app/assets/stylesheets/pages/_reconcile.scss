@@ -2,3 +2,10 @@
 .reconcile-status {
   min-width: 6.5rem;
 }
+
+// A runner's historical facts sit in the card header, on its background. The facts behind "Show N more" are a second
+// table, so both fix their column widths to line up.
+.reconcile-facts {
+  --bs-table-bg: transparent;
+  table-layout: fixed;
+}

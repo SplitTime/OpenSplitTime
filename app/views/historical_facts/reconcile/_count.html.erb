@@ -1,0 +1,15 @@
+<%# locals: (presenter:) -%>
+
+<% count, placeholder_count = presenter.unreconciled_counts %>
+<h3 id="unreconciled_facts_count">
+  <% if count.zero? %>
+    All historical facts have been reconciled
+  <% else %>
+    <%= pluralize(count, "runner") %> with historical facts to reconcile
+  <% end %>
+  <% if placeholder_count.positive? %>
+    <small class="text-muted fs-6">
+      · <%= pluralize(placeholder_count, "placeholder name") %> left unlinked
+    </small>
+  <% end %>
+</h3>

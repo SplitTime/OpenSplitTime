@@ -118,7 +118,7 @@ RSpec.describe "Linking efforts and historical facts to people" do
     end
   end
 
-  describe "historical facts match" do
+  describe "historical facts associate_people and create_people" do
     let(:fact) do
       create(:historical_fact, organization: organization, first_name: "Zebulon", last_name: "Hiddenname",
                                gender: :male, kind: :dns, year: 2025, email: "organizer@trailmail.net")
@@ -129,9 +129,12 @@ RSpec.describe "Linking efforts and historical facts to people" do
     end
 
     def match(fact, person_id)
-      perform_enqueued_jobs(only: HistoricalFactsReconcileJob) do
-        patch match_organization_historical_facts_path(organization),
-              params: { historical_fact_id: fact.id, person_id: person_id, next_historical_fact_id: fact.id }
+      if person_id == "new"
+        post create_people_organization_historical_facts_path(organization),
+             params: { fact_ids: [fact.id] }, as: :turbo_stream
+      else
+        patch associate_people_organization_historical_facts_path(organization),
+              params: { ids: { fact.id => person_id } }, as: :turbo_stream
       end
     end
 
@@ -139,7 +142,9 @@ RSpec.describe "Linking efforts and historical facts to people" do
       expect { match(fact, person.id) }.not_to(change { contact_details })
 
       expect(fact.reload.person).to eq(person)
-      expect(flash[:success]).to eq("Matching facts with Z. H.")
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(%(action="remove" target="reconcile_row_historical_fact_#{fact.id}"))
+      expect(response.body).not_to include("Hiddenname")
     end
 
     [{ birthdate: "1980-05-17" }, { phone: "3034180001" }].each do |known|
@@ -165,12 +170,23 @@ RSpec.describe "Linking efforts and historical facts to people" do
       expect(person.reload).to have_attributes(email: nil, claimant: nil)
     end
 
-    it "refuses someone who is not a possible match" do
+    it "refuses someone who is not a possible match, and shows the runner's card again" do
       match(unrelated_fact, person.id)
 
       expect(unrelated_fact.reload.person_id).to be_nil
-      expect(flash[:danger]).to include("not a possible match")
-      expect(flash[:danger]).not_to include("Hiddenname")
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("not a possible match")
+      expect(response.body).to include(%(action="replace" target="reconcile_row_historical_fact_#{unrelated_fact.id}"))
+      expect(response.body).not_to include("Hiddenname")
+    end
+
+    it "refuses facts someone has already linked, and takes their card away" do
+      fact.update_columns(person_id: people(:bruno_fadel).id)
+      match(fact, person.id)
+
+      expect(fact.reload.person_id).to eq(people(:bruno_fadel).id)
+      expect(response.body).to include("already been reconciled")
+      expect(response.body).to include(%(action="remove" target="reconcile_row_historical_fact_#{fact.id}"))
     end
 
     it "brings the person's details up to date when an admin links them with only a name to go on" do
@@ -181,12 +197,11 @@ RSpec.describe "Linking efforts and historical facts to people" do
       expect(person.reload.email).to eq("organizer@trailmail.net")
     end
 
-    it "refuses facts that don't exist, and the page it returns to still opens" do
-      patch match_organization_historical_facts_path(organization),
-            params: { historical_fact_id: "0", person_id: person.id }
-      follow_redirect!
+    it "refuses facts that don't exist" do
+      patch associate_people_organization_historical_facts_path(organization),
+            params: { ids: { "0" => person.id } }, as: :turbo_stream
 
-      expect(response).to have_http_status(:ok)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("Those historical facts were not found")
     end
 
@@ -196,35 +211,36 @@ RSpec.describe "Linking efforts and historical facts to people" do
       match(other_fact, person.id)
 
       expect(other_fact.reload.person_id).to be_nil
-      expect(flash[:danger]).to eq("Those historical facts were not found.")
+      expect(response.body).to include("Those historical facts were not found.")
     end
 
-    it "links every fact with the same personal details, and goes on to the next fact" do
+    it "links every fact with the same personal details" do
       same_runner = create(:historical_fact, organization: organization, first_name: "Zebulon", last_name: "Hiddenname",
                                              gender: :male, kind: :dnf, year: 2024)
-      perform_enqueued_jobs(only: HistoricalFactsReconcileJob) do
-        patch match_organization_historical_facts_path(organization),
-              params: { historical_fact_id: fact.id, person_id: person.id, next_historical_fact_id: unrelated_fact.id }
-      end
+      match(fact, person.id)
 
       expect([fact, same_runner].map { |record| record.reload.person }).to all eq(person)
-      expect(response).to redirect_to(
-        reconcile_organization_historical_facts_path(organization, historical_fact_id: unrelated_fact.id)
-      )
     end
 
-    it "confirms the match when there are no more facts to review" do
-      patch match_organization_historical_facts_path(organization),
-            params: { historical_fact_id: fact.id, person_id: person.id }
+    it "returns to the reconcile page when asked for HTML" do
+      patch associate_people_organization_historical_facts_path(organization),
+            params: { ids: { fact.id => person.id } }
 
-      expect(response).to redirect_to(organization_historical_facts_path(organization))
-      expect(flash[:success]).to eq("Matching facts with Z. H.")
-      expect(flash[:warning]).to be_nil
+      expect(fact.reload.person).to eq(person)
+      expect(response).to redirect_to(reconcile_organization_historical_facts_path(organization))
     end
 
     it "creates a new person" do
       expect { match(unrelated_fact, "new") }.to change(Person, :count).by(1)
       expect(unrelated_fact.reload.person).to have_attributes(first_name: "Nobody", last_name: "Atall")
+    end
+
+    it "makes no person for a placeholder name" do
+      placeholder = create(:historical_fact, organization: organization, first_name: "Anonymous",
+                                             last_name: "Participant", gender: :male, kind: :dns, year: 2025)
+
+      expect { match(placeholder, "new") }.not_to change(Person, :count)
+      expect(response.body).to include("Placeholder names are not eligible to link to a Person record.")
     end
   end
 

@@ -1,0 +1,14 @@
+<%# locals: (presenter:) -%>
+
+<% presenter.page_records.each do |fact| %>
+  <%= render partial: "historical_facts/reconcile/fact_group", locals: { presenter: presenter, fact: fact, error: nil } %>
+<% end %>
+
+<% if presenter.next_after_id %>
+  <%= turbo_frame_tag "reconcile_after_#{presenter.next_after_id}",
+                      src: reconcile_organization_historical_facts_path(presenter.organization,
+                                                                        after: presenter.next_after_id),
+                      loading: :lazy do %>
+    <p class="text-muted text-center py-3">Loading more runners…</p>
+  <% end %>
+<% end %>

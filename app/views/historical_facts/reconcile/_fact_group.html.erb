@@ -1,0 +1,21 @@
+<%# locals: (presenter:, fact:, error:) -%>
+
+<%= render layout: "reconcile/card",
+           locals: { presenter: presenter,
+                     record: fact,
+                     error: error,
+                     edit_path: organization_historical_facts_path(presenter.organization,
+                                                                   filter: { search: fact.full_name }),
+                     edit_label: "edit the historical facts" } do %>
+  <div>
+    <strong class="fs-5"><%= fact.full_name %></strong>
+    <span class="text-muted">
+      <%= [fact.bio, fact.flexible_geolocation].compact_blank.join(" • ") %>
+    </span>
+  </div>
+  <% contacts = presenter.group_values(fact, :email) + presenter.group_values(fact, :phone) %>
+  <% if contacts.any? %>
+    <div class="small text-muted"><%= contacts.join(" • ") %></div>
+  <% end %>
+  <div class="small mt-1"><%= presenter.group_summary(fact) %></div>
+<% end %>

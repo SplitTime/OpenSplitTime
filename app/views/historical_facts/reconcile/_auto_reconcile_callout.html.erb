@@ -1,0 +1,14 @@
+<%# locals: (organization:) -%>
+
+<%= render partial: "shared/callout_with_link",
+           locals: {
+             callout_color: "info",
+             icon_color: "info",
+             icon_name: "info-circle",
+             main_text: t(".main_text"),
+             detail_paragraphs: [t(".detail_paragraph")],
+             link: button_to("Auto Reconcile",
+                             auto_reconcile_organization_historical_facts_path(organization),
+                             method: :patch,
+                             class: "btn btn-warning"),
+           } %>

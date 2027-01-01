@@ -2,13 +2,16 @@ module Api
   module V1
     class EventGroupsController < ::Api::V1::BaseController
       include BackgroundNotifiable
+
       before_action :set_resource, except: [:index, :create]
 
       # GET /api/v1/event_groups/1
       def show
         authorize @resource
 
-        event_group = EventGroup.includes(organization: :stewards, events: [:efforts, :splits]).where(id: @resource.id).first
+        event_group = EventGroup.includes(organization: :stewards,
+                                          events: [:splits,
+                                                   { efforts: :person }]).where(id: @resource.id).first
         serialize_and_render(event_group)
       end
 
@@ -64,7 +67,7 @@ module Api
         raw_times.update_all(reviewed_by: current_user.id, reviewed_at: Time.current)
         report_raw_times_available(event_group)
 
-        render json: { data: { rawTimeRows: raw_time_rows.map { |row| row.serialize } } }, status: :ok
+        render json: { data: { rawTimeRows: raw_time_rows.map(&:serialize) } }, status: :ok
       end
 
       # This endpoint accepts a single raw_time_row and returns an identical raw_time_row
@@ -82,7 +85,8 @@ module Api
 
           render json: { data: { rawTimeRow: enriched_row.serialize } }, status: :ok
         else
-          render json: { errors: [{ title: "Request must be in the form of {data: {rawTimeRow: {rawTimes: [{...}]}}}" }] }, status: :unprocessable_content
+          title = "Request must be in the form of {data: {rawTimeRow: {rawTimes: [{...}]}}}"
+          render json: { errors: [{ title: title }] }, status: :unprocessable_content
         end
       end
 
@@ -90,7 +94,8 @@ module Api
       # related split_time data where appropriate, and returns the others.
       #
       # In all instances, raw_times having bad split_name or bib_number data will be returned.
-      # When params[:force_submit] is false/nil, all times having bad data status and all duplicate times will be returned.
+      # When params[:force_submit] is false/nil, all times having bad data status and all duplicate times
+      # will be returned.
       # When params[:force_submit] is true, bad and duplicate times will be forced through.
 
       # POST /api/v1/event_groups/1/submit_raw_time_rows
@@ -106,8 +111,8 @@ module Api
           if raw_times_data[:raw_time_row]
             raw_time_rows << parse_raw_times_data(raw_times_data)
           else
-            errors << { title: "Request must be in the form of {data: {0: {rawTimeRow: {...}}, 1: {rawTimeRow: {...}}}}",
-                        detail: { attributes: raw_times_data } }
+            title = "Request must be in the form of {data: {0: {rawTimeRow: {...}}, 1: {rawTimeRow: {...}}}}"
+            errors << { title: title, detail: { attributes: raw_times_data } }
           end
         end
 
@@ -116,7 +121,8 @@ module Api
           # If params[:force_submit] is a String, convert it to boolean
           force_submit = force_submit.to_boolean if force_submit.respond_to?(:to_boolean)
           response = Interactors::SubmitRawTimeRows.perform!(event_group: event_group, raw_time_rows: raw_time_rows,
-                                                             force_submit: force_submit, mark_as_reviewed: true, current_user_id: current_user.id)
+                                                             force_submit: force_submit, mark_as_reviewed: true,
+                                                             current_user_id: current_user.id)
           problem_rows = response.resources[:problem_rows]
           report_raw_times_available(event_group)
 

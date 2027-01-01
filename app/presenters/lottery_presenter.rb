@@ -166,7 +166,7 @@ class LotteryPresenter < BasePresenter
   # @return [ActiveRecord::Relation<LotteryEntrant>]
   def lottery_entrants_filtered
     lottery_entrants
-      .includes([:division_ranking, :service_detail, { division: { lottery: :organization } }])
+      .includes([:division_ranking, :person, :service_detail, { division: { lottery: :organization } }])
       .search(search_text)
       .order(:last_name)
   end

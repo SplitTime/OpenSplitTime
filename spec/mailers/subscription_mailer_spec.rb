@@ -26,7 +26,16 @@ RSpec.describe SubscriptionMailer, type: :mailer do
       end
 
       it "renders an aid-station mention specific to effort subscriptions" do
-        expect(mail.body.encoded).to match(/aid station/)
+        expect(mail.body.encoded).to include("aid station")
+      end
+
+      it "uses the initials of a participant who hides their name" do
+        effort.person.update!(obscure_name: true)
+        effort.reload
+
+        expect(mail.subject).to start_with("You're following T. J. at")
+        expect(mail.body.encoded).to include("T. J.", "each time T. passes")
+        expect(mail.body.encoded).not_to match(/Tuan|Jacobs/i)
       end
     end
   end

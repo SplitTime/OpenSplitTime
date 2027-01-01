@@ -10,6 +10,9 @@ module Api
 
       # GET /api/v1/events/:id
       def show
+        if prepared_params[:include]&.include?("efforts")
+          ActiveRecord::Associations::Preloader.new(records: [@event], associations: { efforts: :person }).call
+        end
         serialize_and_render(@event)
       end
 

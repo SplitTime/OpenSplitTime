@@ -25,7 +25,7 @@ class RefreshPendingSubscriptionJob < ApplicationJob
       message: I18n.t(
         "subscriptions.confirmed",
         protocol: subscription.protocol,
-        name: subscription.subscribable.name,
+        name: subscription.subscribable.name_for_subscribers,
       ),
     )
   end

@@ -29,10 +29,12 @@ RSpec.describe "CourseGroupBestEfforts" do
       expect(export_job.file).to be_attached
 
       csv = CSV.parse(export_job.file.download, headers: true)
-      expected_headers = BestEffortSegmentParameters.csv_export_attributes.map(&:humanize)
+      expected_headers = ["Overall rank", "Gender rank", "First name", "Last name", "Gender", "Age", "Age group",
+                          "Age group rank", "City", "State code", "Country code", "Course name", "Year", "Place",
+                          "Elapsed time", "Finish count"]
 
       # Serializing a real segment exercises every attribute — "Place" is the one that regressed (#2157).
-      expect(csv.headers).to match_array(expected_headers)
+      expect(csv.headers).to eq(expected_headers)
       expect(csv.size).to be_positive
       expect(csv.first.fetch("Place")).to be_present
     end

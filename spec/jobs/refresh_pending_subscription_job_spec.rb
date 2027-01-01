@@ -45,6 +45,17 @@ RSpec.describe RefreshPendingSubscriptionJob do
         )
         job.perform(subscription.id)
       end
+
+      it "uses the initials of a participant who hides their name" do
+        effort.update!(first_name: "Distinct", last_name: "Surname")
+        effort.person.update!(obscure_name: true)
+        allow(Turbo::StreamsChannel).to receive(:broadcast_replace_to)
+        job.perform(subscription.id)
+
+        expect(Turbo::StreamsChannel).to have_received(:broadcast_replace_to).with(
+          effort, hash_including(target: "flash", locals: hash_including(message: a_string_including("for D. S. is now active"))),
+        )
+      end
     end
 
     context "when the subscription is pending but remains pending after save" do

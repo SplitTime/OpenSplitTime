@@ -3,7 +3,21 @@ module Api
     class EffortTimesRowSerializer < ::Api::V1::BaseSerializer
       set_type :effort_times_rows
 
-      attributes(*EffortTimesRow::EXPORT_ATTRIBUTES, :display_style, :stopped, :dropped, :finished)
+      attributes(*EffortTimesRow::EXPORT_ATTRIBUTES.excluding(:first_name, :last_name, :age),
+                 :display_style, :stopped, :dropped, :finished)
+
+      attribute :first_name do |row, params|
+        row.display_first_name_conditionally_obscured(params[:current_user])
+      end
+
+      attribute :last_name do |row, params|
+        row.display_last_name_conditionally_obscured(params[:current_user])
+      end
+
+      attribute :age do |row, params|
+        row.display_age_conditionally_obscured(params[:current_user])
+      end
+
       attribute :absolute_times, if: proc { |row| row.show_absolute_times? }
 
       attribute :elapsed_times, if: proc { |row|

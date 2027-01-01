@@ -305,7 +305,7 @@ class EffortsController < ApplicationController
   # POST /efforts/mini_table
   def mini_table
     if params[:effort_ids].present? && params[:target].present?
-      mini_table = EffortsMiniTable.new(policy_scope(Effort).where(id: params[:effort_ids]))
+      mini_table = EffortsMiniTable.new(policy_scope(Effort).where(id: params[:effort_ids]).preload(:person))
       render turbo_stream: turbo_stream.update(params[:target], partial: "efforts/efforts_mini_table",
                                                                 locals: { effort_rows: mini_table.effort_rows })
     else

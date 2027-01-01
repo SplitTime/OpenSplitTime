@@ -86,7 +86,7 @@ class UserSettingsController < ApplicationController
 
     flash[:success] = t("subscriptions.create.success", # rubocop:disable Rails/ActionControllerFlashBeforeRender
                         protocol: "sms",
-                        name: subscribable.name,
+                        name: subscribable.name_for_subscribers,
                         endpoint: subscription.endpoint)
   end
 
@@ -104,7 +104,7 @@ class UserSettingsController < ApplicationController
     subscribable = pending_subscribable
     return if subscribable.nil? || current_user.sms_opted_in? || flash[:warning].present?
 
-    flash.now[:warning] = t(subscribe_pending_locale_key, name: subscribable.name)
+    flash.now[:warning] = t(subscribe_pending_locale_key, name: subscribable.name_for_subscribers)
   end
 
   # Set after the form is submitted: if the user came from a subscribable
@@ -114,7 +114,7 @@ class UserSettingsController < ApplicationController
     subscribable = pending_subscribable
     return if subscribable.nil? || current_user.sms_opted_in?
 
-    flash[:warning] = t(subscribe_failed_locale_key, name: subscribable.name) # rubocop:disable Rails/ActionControllerFlashBeforeRender
+    flash[:warning] = t(subscribe_failed_locale_key, name: subscribable.name_for_subscribers) # rubocop:disable Rails/ActionControllerFlashBeforeRender
   end
 
   def subscribe_pending_locale_key

@@ -37,7 +37,7 @@ class SubscriptionsController < ApplicationController
       flash_key = protocol == "sms" ? "subscriptions.create.success" : "subscriptions.create.pending_confirmation"
       flash.now[:success] = t(flash_key,
                               protocol: protocol,
-                              name: @subscribable.name,
+                              name: @subscribable.name_for_subscribers,
                               endpoint: @subscription[:endpoint])
       render :create, locals: { subscription: @subscription, subscribable: @subscribable, protocol: protocol }
     elsif @subscription.subscribable.is_a?(Event)

@@ -134,9 +134,7 @@ module PersonalInfo
   end
 
   def obscure_name_applied_for?(user)
-    return false if user&.authorized_to_edit?(self)
-
-    obscure_name_applied?
+    obscure_name_applied? && !user&.authorized_to_edit?(self)
   end
 
   def hide_age_applied?
@@ -144,9 +142,7 @@ module PersonalInfo
   end
 
   def hide_age_applied_for?(user)
-    return false if user&.authorized_to_edit?(self)
-
-    hide_age_applied?
+    hide_age_applied? && !user&.authorized_to_edit?(self)
   end
 
   def obscure_name_source

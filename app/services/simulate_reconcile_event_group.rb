@@ -15,6 +15,8 @@ class SimulateReconcileEventGroup
   NICKNAMES = [%w[Robert Bob male], %w[William Bill male], %w[Michael Mike male], %w[Katherine Kate female],
                %w[Elizabeth Liz female], %w[Jennifer Jen female]].freeze
 
+  YOUNGEST_AGE = 10
+
   def self.perform(**)
     new(**).perform
   end
@@ -95,7 +97,7 @@ class SimulateReconcileEventGroup
 
   def name_change
     runner = identity(gender: "female")
-    create_person(runner.except(:phone).merge(last_name: FFaker::Name.last_name))
+    create_person(runner.except(:phone).merge(last_name: next_last_name))
     runner.except(:phone)
   end
 
@@ -163,25 +165,43 @@ class SimulateReconcileEventGroup
 
   def identity(gender: %w[male female].sample)
     first_name = FFaker::Name.send("first_name_#{gender}")
-    last_name = FFaker::Name.last_name
+    last_name = next_last_name
     {
       first_name:,
       last_name:,
       gender:,
-      birthdate: FFaker::Time.between(65.years.ago, 22.years.ago).to_date,
+      birthdate:,
       email: "#{first_name}.#{last_name}#{rand(10..99)}@runners.test".downcase.delete("^a-z0-9.@"),
-      phone: "#{rand(2..9)}#{format('%09d', rand(10**9))}",
+      phone: "#{rand(200..999)}#{rand(200..499)}#{format('%04d', rand(10**4))}",
       country_code: "US",
       state_code: Carmen::Country.coded("US").subregions.map(&:code).sample,
       city: FFaker::Address.city,
     }
   end
 
+  # Never January 1, which the matching treats as filler, as it does a phone number with a 555 exchange.
+  def birthdate
+    date = FFaker::Time.between(65.years.ago, 30.years.ago).to_date
+    date.yday == 1 ? date.next_day : date
+  end
+
+  # Every runner gets a different last name until the list runs out, starting with those nobody in the database has, so
+  # that no two people share a full name by chance.
+  def next_last_name
+    @last_names ||= begin
+      taken = Person.distinct.pluck(:last_name).to_set
+      FFaker::Name::LAST_NAMES.uniq.shuffle.partition { |name| taken.exclude?(name) }.flatten.cycle
+    end
+    @last_names.next
+  end
+
   # A person with one to three past efforts in earlier event groups, as a runner with a history has. `born` gives
-  # those efforts' ages when the person record has no birthdate.
+  # those efforts' ages when the person record has no birthdate. The matching treats a birthdate as filler when it
+  # makes someone a small child at one of their efforts, so events before the runner was old enough are left out.
   def create_person(attributes, born: attributes[:birthdate])
     person = Person.create!(attributes)
-    history_events.sample(rand(1..3)).each do |event|
+    events = history_events.select { |event| event.scheduled_start_time > born + YOUNGEST_AGE.years }
+    events.sample(rand(1..3)).each do |event|
       age = ((event.scheduled_start_time - born.in_time_zone) / 1.year).to_i
       event.efforts.create!(attributes.except(:obscure_name).merge(person:, age:))
     end
